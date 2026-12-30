@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import BrandLogo from '@/components/ui/BrandLogo'
 import useAuthStore from '@/store/authStore'
 import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
@@ -9,14 +10,18 @@ import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { verSucursales } from './menuRoles'
 import OnboardingPrimeraVez from './OnboardingPrimeraVez'
 import AvisoFacturaHotclick from './AvisoFacturaHotclick'
+import AvisoFacturaPedidos from './AvisoFacturaPedidos'
+import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import EntradaPagina from './motion/EntradaPagina'
+import { SEGMENTO_DINERO_Y_PLAN, puedeSegmento, usePuedeSegmento } from '@/utils/capacidades'
+import AvisoFaltaUbicacion from '@/prototipo/emprendedor/ui/AvisoFaltaUbicacion'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
 
 const ACCIONES = [
   { segmento: 'productos', titulo: 'PRODUCTOS SUBIDOS', detalle: 'Gestioná tu catálogo' },
   { segmento: 'encargos', titulo: 'ENCARGOS', detalle: 'Cotizá pedidos a medida', conBadge: true },
-  { segmento: 'recoleccion', titulo: 'RECOLECCIÓN Y ENTREGA', detalle: 'HotClick recolecta y entrega' },
+  { segmento: 'recoleccion', titulo: 'HOTCLICK LO LLEVA', detalle: 'HotClick pasa por tu paquete y lo entrega' },
   { segmento: 'reportes', titulo: 'VER REPORTES', detalle: 'Ventas y rendimiento' },
   { segmento: 'opciones', titulo: 'OPCIONES', detalle: 'Ajustes de tu negocio' },
 ] as const
@@ -33,30 +38,39 @@ type AccionMenu = {
  * Una sola EntradaPagina; layouts móvil/desktop como variantes responsive.
  */
 export default function MenuPage() {
+  const { t } = useTranslation()
   const plan = useSellerPlan()
   const ruta = useSellerRuta()
+  const puedeSeg = usePuedeSegmento()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
   const userRole = useAuthStore((s) => s.userRole)
+  const capacidades = useAuthStore((s) => s.capacidades)
   const esPlus = plan.id === 'negocioPlus'
-  const acciones: AccionMenu[] = esPlus && verSucursales(userRole)
+  const verPos = puedeSegmento(capacidades, 'pos')
+  const verPedidos = puedeSegmento(capacidades, 'pedidos')
+  const acciones: AccionMenu[] = (esPlus && verSucursales(userRole) && puedeSegmento(capacidades, 'sucursales'))
     ? [
         ...ACCIONES.slice(0, 3),
         { segmento: 'sucursales', titulo: 'MIS SUCURSALES', detalle: 'Ventas e inventario del grupo' },
         ...ACCIONES.slice(3),
       ]
     : [...ACCIONES]
+  const accionesVisibles = acciones.filter((accion) => puedeSegmento(capacidades, accion.segmento))
 
   return (
     <EntradaPagina>
       <div className="px-6 pt-6 empty:hidden md:px-12">
-        <AvisoFacturaHotclick to={`${ruta('cobro')}?tab=factura`} />
+        {puedeSeg('bodegas') && <AvisoFaltaUbicacion to={ruta('bodegas/nueva')} className="mb-3" />}
+        <AvisoFacturaHotclick to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=factura`} />
+        <AvisoFacturaPedidos to={`${ruta(SEGMENTO_DINERO_Y_PLAN)}?tab=pedidos`} />
+        <GuiaTiendaLista planPanel={plan.id} basePath={plan.basePath} />
       </div>
-      <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-[90px] md:hidden">
+      <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center px-6 pb-8 pt-4 md:hidden">
         <HeroMenu badge={plan.badge} />
         <OnboardingPrimeraVez rol={plan.id} />
-        <ListaStagger className="mt-12 flex w-full flex-col gap-3">
-          {acciones.map((accion) => (
+        <ListaStagger className="mt-6 flex w-full flex-col gap-3">
+          {accionesVisibles.map((accion) => (
             <ItemMenu key={accion.segmento}>
               {accion.conBadge ? (
                 <Link
@@ -81,30 +95,34 @@ export default function MenuPage() {
               )}
             </ItemMenu>
           ))}
-          <ItemMenu>
-            <Boton variante="oscuro" to={ruta('pos')} dataMm="seller-menu-pos">
-              Abrí la caja (POS)
-            </Boton>
-          </ItemMenu>
-          <ItemMenu>
-            <Boton variante="contorno" to={ruta('pedidos')} dataMm="seller-menu-pedidos">
-              Mirá los pedidos
-            </Boton>
-          </ItemMenu>
+          {verPos ? (
+            <ItemMenu>
+              <Boton variante="oscuro" to={ruta('pos')} dataMm="seller-menu-pos">
+                Abrí la caja (POS)
+              </Boton>
+            </ItemMenu>
+          ) : null}
+          {verPedidos ? (
+            <ItemMenu>
+              <Boton variante="contorno" to={ruta('pedidos')} dataMm="seller-menu-pedidos">
+                Mirá los pedidos
+              </Boton>
+            </ItemMenu>
+          ) : null}
         </ListaStagger>
       </div>
 
       <div className="hidden px-12 py-12 md:block">
         <div className="mb-2">
-          <span className="inline-flex rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[10px] font-bold text-hc-primary">
+          <span className="inline-flex rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[10px] font-bold text-hc-primary-text">
             {plan.badge}
           </span>
         </div>
         <h1 className="font-display text-[30px] font-bold">Hola, {userName}</h1>
-        <p className="mt-1 text-base text-hc-muted">Así va tu tienda hoy</p>
+        <p className="mt-1 text-base text-hc-muted">{t('admin.vendedor.menu.asiVaTuTienda')}</p>
         <OnboardingPrimeraVez rol={plan.id} />
         <ListaStagger className={`mt-8 grid gap-6 ${esPlus ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
-          {acciones.map((accion) => (
+          {accionesVisibles.map((accion) => (
             <ItemMenu key={accion.segmento}>
               <Link
                 to={ruta(accion.segmento)}
@@ -123,24 +141,28 @@ export default function MenuPage() {
           ))}
         </ListaStagger>
         <ListaStagger className="mt-8 flex flex-wrap gap-5">
-          <ItemMenu>
-            <Link
-              to={ruta('pos')}
-              data-mm="seller-menu-pos"
-              className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
-            >
-              Abrí la caja (POS)
-            </Link>
-          </ItemMenu>
-          <ItemMenu>
-            <Link
-              to={ruta('pedidos')}
-              data-mm="seller-menu-pedidos"
-              className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] border border-hc-border bg-hc-surface px-5 text-[15px] font-bold text-hc-text"
-            >
-              Mirá los pedidos
-            </Link>
-          </ItemMenu>
+          {verPos ? (
+            <ItemMenu>
+              <Link
+                to={ruta('pos')}
+                data-mm="seller-menu-pos"
+                className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
+              >
+                Abrí la caja (POS)
+              </Link>
+            </ItemMenu>
+          ) : null}
+          {verPedidos ? (
+            <ItemMenu>
+              <Link
+                to={ruta('pedidos')}
+                data-mm="seller-menu-pedidos"
+                className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] border border-hc-border bg-hc-surface px-5 text-[15px] font-bold text-hc-text"
+              >
+                Mirá los pedidos
+              </Link>
+            </ItemMenu>
+          ) : null}
         </ListaStagger>
       </div>
     </EntradaPagina>
@@ -173,7 +195,7 @@ function HeroMenu({ badge }: { badge: string }) {
       />
       <BrandLogo size={45} wordmarkSize={30} />
       <div className="mt-2">
-        <span className="inline-flex rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[9px] font-bold text-hc-primary">
+        <span className="inline-flex rounded-[5px] bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[9px] font-bold text-hc-primary-text">
           {badge}
         </span>
       </div>

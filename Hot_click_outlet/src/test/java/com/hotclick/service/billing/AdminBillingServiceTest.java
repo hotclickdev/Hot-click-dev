@@ -130,7 +130,7 @@ class AdminBillingServiceTest {
         when(ledgerRepo.findByEmpresaIdOrderByFechaEventoDesc(eq(10L), any(PageRequest.class)))
             .thenReturn(List.of());
         when(comisionEfectiva.desglose(any(), any(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(new com.hotclick.service.fiscal.ComisionEfectiva.Desglose(
-            new BigDecimal("9.00"), new BigDecimal("14.00"), new BigDecimal("23.00"),
+            new BigDecimal("10.00"), new BigDecimal("13.00"), new BigDecimal("23.00"),
             com.hotclick.service.fiscal.SituacionFiscal.NO_INSCRITO));
 
         Map<String, Object> out = service.detalleEmpresa(10L);

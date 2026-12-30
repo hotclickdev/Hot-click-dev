@@ -116,6 +116,7 @@ class CuentaNoActivaTenantOtpClerkTest {
         ReflectionTestUtils.setField(h, "miembroEmpresaRepository", miembros);
         ReflectionTestUtils.setField(h, "empresaRepository", empresas);
         ReflectionTestUtils.setField(h, "authSupport", authSupport);
+        ReflectionTestUtils.setField(h, "adminDosPasosPolicy", new AdminDosPasosPolicy()); // apagada por defecto
         return h;
     }
 

@@ -42,7 +42,7 @@ class TelegramFinanzasTextoLibreTest {
         ReflectionTestUtils.setField(svc, "datosQueryService", datos);
         ReflectionTestUtils.setField(svc, "vinculacionService", vinc);
         ReflectionTestUtils.setField(svc, "menuBuilder", menu);
-        when(ia.chatSyncConAcciones(anyLong(), anyString(), any(), anyBoolean(), anyBoolean())).thenReturn(null); // IA caída
+        when(ia.chatSyncConAcciones(anyLong(), anyString(), any(), anyBoolean(), anyBoolean(), any())).thenReturn(null); // IA caída
         when(datos.mensajeFinanzasMes(EMPRESA)).thenReturn("FINANZAS-REALES");
         when(vinc.vinculacionActiva(CHAT)).thenReturn(Optional.empty());
     }
@@ -51,7 +51,7 @@ class TelegramFinanzasTextoLibreTest {
     @DisplayName("no-dueño pregunta por ganancias: NO se llama mensajeFinanzasMes ni se envía el dato")
     void noDuenoNoRecibeFinanzas() {
         for (String texto : new String[]{"cuánta ganancia hice", "finanzas del mes", "dame la utilidad", "ticket promedio"}) {
-            svc.responderConIa(CHAT, EMPRESA, texto, "Ana", false, false);
+            svc.responderConIa(CHAT, EMPRESA, texto, "Ana", false, false, 5L);
         }
         verify(datos, never()).mensajeFinanzasMes(any());
         verify(bot, never()).enviarMensaje(eq(CHAT), contains("FINANZAS-REALES"), any());
@@ -61,14 +61,14 @@ class TelegramFinanzasTextoLibreTest {
     @Test
     @DisplayName("un ADMIN que gestiona (puedeGestionar=true) pero no es dueño tampoco recibe finanzas")
     void adminNoRecibeFinanzas() {
-        svc.responderConIa(CHAT, EMPRESA, "cuánta ganancia hice", "Ana", true, false);
+        svc.responderConIa(CHAT, EMPRESA, "cuánta ganancia hice", "Ana", true, false, 5L);
         verify(datos, never()).mensajeFinanzasMes(any());
     }
 
     @Test
     @DisplayName("el dueño sí recibe las finanzas en el fallback")
     void duenoRecibeFinanzas() {
-        svc.responderConIa(CHAT, EMPRESA, "cuánta ganancia hice", "Ana", true, true);
+        svc.responderConIa(CHAT, EMPRESA, "cuánta ganancia hice", "Ana", true, true, 5L);
         verify(bot).enviarMensaje(eq(CHAT), contains("FINANZAS-REALES"), any());
     }
 }

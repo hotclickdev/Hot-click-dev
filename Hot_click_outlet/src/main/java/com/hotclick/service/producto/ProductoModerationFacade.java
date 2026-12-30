@@ -28,6 +28,11 @@ public class ProductoModerationFacade {
 
     /** Sube la foto de producto pasando por el filtro de imágenes (ver ImageModerationService). */
     public String subirImagen(MultipartFile file) throws java.io.IOException {
-        return imageModerationService.subirPublica(file, "productos", "PRODUCTO");
+        return subirImagen(file, null);
+    }
+
+    /** Foto grande y, si viene, su miniatura WebP en la misma subida y con el mismo filtro. */
+    public String subirImagen(MultipartFile file, MultipartFile thumb) throws java.io.IOException {
+        return imageModerationService.subirPublicaConMiniatura(file, thumb, "productos", "PRODUCTO");
     }
 }

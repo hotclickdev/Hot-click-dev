@@ -20,7 +20,7 @@ test.describe('Tienda pública — no disponible', () => {
     await expect(page.getByRole('link', { name: 'Pedido de esta tienda' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Ver productos en HotClick' })).toHaveAttribute(
       'href',
-      '/productos',
+      '/categorias',
     )
   })
 

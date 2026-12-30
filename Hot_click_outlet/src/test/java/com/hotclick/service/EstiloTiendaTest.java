@@ -78,7 +78,8 @@ class EstiloTiendaTest {
     void vendedorGuardaSuEstilo() {
         Empresa e = new Empresa();
         e.setId(1L);
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
         when(empresaRepository.save(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Map<String, String> body = new LinkedHashMap<>();
@@ -95,7 +96,8 @@ class EstiloTiendaTest {
         Empresa e = new Empresa();
         e.setId(1L);
         e.setEstiloTienda("moda");
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
 
         Map<String, String> body = new LinkedHashMap<>();
         body.put("estiloTienda", "neon");
@@ -110,7 +112,8 @@ class EstiloTiendaTest {
         Empresa e = new Empresa();
         e.setId(1L);
         e.setEstiloTienda("moda");
-        when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findById(1L)).thenReturn(Optional.of(e));
+        org.mockito.Mockito.lenient().when(empresaRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(e));
         when(empresaRepository.save(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Map<String, String> body = new LinkedHashMap<>();

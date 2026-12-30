@@ -24,7 +24,7 @@ export default function MarcaComprador({ tamano }: MarcaCompradorProps) {
     <Link to="/" aria-label={t('comprador.header.marcaAria')} className="flex shrink-0 items-center gap-2">
       <img src={isotipo} alt="" className={`${medidas.isotipo} object-contain`} />
       <span className={`font-display font-extrabold whitespace-nowrap ${medidas.texto}`}>
-        <span className="text-hc-red-500">Hot</span>
+        <span style={{ color: 'var(--hc-wordmark-hot)' }}>Hot</span>
         <span className="text-hc-blue-600">Click</span>
       </span>
     </Link>

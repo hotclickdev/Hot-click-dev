@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/utils/sentryClient', () => ({
+vi.mock('@/utils/sentryDiferido', () => ({
   syncSentryUser: vi.fn(),
 }))
 vi.mock('@/utils/analytics', () => ({
@@ -128,6 +128,15 @@ describe('authStore impersonación', () => {
     useAuthStore.getState().salirImpersonacion()
     expect(useAuthStore.getState().impersonacionModo).toBeNull()
     expect(useAuthStore.getState().impersonacionEscrituraHasta).toBeNull()
+  })
+
+  it('entrar con motivo deja la sesión en escritura con su vencimiento', () => {
+    useAuthStore.getState().login(authData())
+    useAuthStore.getState().impersonar({
+      accessToken: 'imp.escritura', rol: 'EMPRENDEDOR', empresaId: 7, modo: 'ESCRITURA', expiraEn: 1_700_000_000_000,
+    })
+    expect(useAuthStore.getState().impersonacionModo).toBe('ESCRITURA')
+    expect(useAuthStore.getState().impersonacionEscrituraHasta).toBe(1_700_000_000_000)
   })
 
   it('habilitar escritura sin sesión de soporte no cambia nada', () => {

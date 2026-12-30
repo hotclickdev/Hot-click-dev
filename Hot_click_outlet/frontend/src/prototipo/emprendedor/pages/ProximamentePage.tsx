@@ -1,5 +1,6 @@
 import { ChevronLeftIcon, ClockIcon } from '@heroicons/react/24/outline'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import EntradaPagina from '@/prototipo/compartido/motion/EntradaPagina'
 import { RUTA_EMPRENDEDOR } from '../constants'
 
@@ -7,6 +8,7 @@ import { RUTA_EMPRENDEDOR } from '../constants'
  * Paso 10 Próximamente (Figma 33:138). El mock usaba emoji de reloj; acá hay ícono SVG.
  */
 export default function ProximamentePage() {
+  const { t } = useTranslation()
   return (
     <EntradaPagina>
       <main className="flex min-h-dvh flex-col items-center gap-[18px] px-5 pt-8 text-center">
@@ -18,9 +20,9 @@ export default function ProximamentePage() {
         <div className="mt-16 flex size-[72px] items-center justify-center rounded-full bg-[var(--hc-danger-bg)]">
           <ClockIcon className="size-8 text-hc-primary" />
         </div>
-        <h1 className="font-display text-lg font-bold">Próximamente</h1>
+        <h1 className="font-display text-lg font-bold">{t('admin.vendedor.proximamente.titulo')}</h1>
         <p className="text-[13px] text-hc-muted">
-          Esta función está en desarrollo. Muy pronto vas a poder usarla desde acá.
+          {t('admin.vendedor.proximamente.texto')}
         </p>
       </main>
     </EntradaPagina>

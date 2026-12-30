@@ -14,7 +14,8 @@ type EscaneoCallbacks = {
   isAlive: () => boolean
 }
 
-const FORMATOS_NATIVOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] as const
+/** `qr_code`: el QR de retiro de Telegram. El detector nativo solo lee los formatos pedidos (ZXing ya lee QR). */
+const FORMATOS_NATIVOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code'] as const
 
 export function preferNativeDetector(
   globalObj: { BarcodeDetector?: NativeDetectorCtor } = window as { BarcodeDetector?: NativeDetectorCtor },

@@ -4,6 +4,8 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.Plan;
 import com.hotclick.repository.EmpresaRepository;
+import com.hotclick.service.fiscal.ComisionEfectivaService;
+import com.hotclick.service.fiscal.ComisionTestSupport;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -32,6 +34,8 @@ class WebhookIdempotencyTest {
     @Mock        private WalletService     walletService;
     @Mock        private WalletDlqTxOps    dlqTxOps;
     @Mock        private EmpresaRepository empresaRepo;
+    /** Fuente única del % (sin extra fiscal): el % efectivo queda igual al del plan. */
+    @Spy         private ComisionEfectivaService comisionEfectiva = ComisionTestSupport.sinExtra();
 
     private Pedido pedido;
 

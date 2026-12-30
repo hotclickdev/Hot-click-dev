@@ -9,12 +9,14 @@ import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.producto.CategoriaCatalogoQueries;
+import com.hotclick.service.producto.CategoriaPublicaService;
 import com.hotclick.service.producto.CategoriaSlugs;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.InputSanitizer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,6 +40,7 @@ public class CategoriaController {
     @Autowired private CompanyScope        companyScope;
     @Autowired private InputSanitizer      sanitizer;
     @Autowired private CategoriaCatalogoQueries categoriaCatalogoQueries;
+    @Autowired private CategoriaPublicaService  categoriaPublicaService;
 
     // Sin @Cacheable: el resultado varía según el usuario autenticado (empresa) vs público.
     // Cachear con clave única causaría que un usuario contamine el caché del otro.
@@ -53,7 +56,7 @@ public class CategoriaController {
         return ResponseEntity.ok(ResponseDTO.success("Categorías", cats));
     }
 
-    @Cacheable(value = "categorias-publicas", key = "'public'")
+    @Cacheable(value = "categorias-publicas", key = "'public'", sync = true)
     @GetMapping("/publicas")
     public ResponseEntity<ResponseDTO> listarPublicas() {
         var cats = categoriaRepository.findPublicasByEstado(Constants.ESTADO_ACTIVO);
@@ -64,6 +67,14 @@ public class CategoriaController {
     public ResponseEntity<ResponseDTO> listarConProductos() {
         return ResponseEntity.ok(ResponseDTO.success("Categorías con productos",
             categoriaCatalogoQueries.categoriasConProductos()));
+    }
+
+    /** Página /categoria/{slug}: totales y negocios (con tope). Los productos van por GET /api/productos?categoria=. */
+    @GetMapping("/publicas/{slug}")
+    public ResponseEntity<ResponseDTO> obtenerPublica(@PathVariable String slug) {
+        return categoriaPublicaService.porSlug(slug)
+            .map(categoria -> ResponseEntity.ok(ResponseDTO.success("Categoría", categoria)))
+            .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(ResponseDTO.error("Categoría no encontrada")));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPRENDEDOR')")
@@ -89,8 +100,7 @@ public class CategoriaController {
             );
             String padreIdStr = body.get("padreId");
             if (padreIdStr != null && !padreIdStr.isBlank()) {
-                categoriaRepository.findById(Long.parseLong(padreIdStr))
-                    .ifPresent(cat::setCategoriaPadre);
+                cat.setCategoriaPadre(resolverPadre(padreIdStr, cat));
             }
             return ResponseEntity.ok(ResponseDTO.success("Categoría creada", categoriaRepository.save(cat)));
         } catch (Exception e) {
@@ -147,13 +157,7 @@ public class CategoriaController {
                 if (padreIdStr == null || padreIdStr.isBlank()) {
                     cat.setCategoriaPadre(null);
                 } else {
-                    Categoria padre = categoriaRepository.findById(Long.parseLong(padreIdStr))
-                        .orElseThrow(() -> new RecursoNoEncontradoException("Categoría padre no encontrada"));
-                    // Tenant isolation: padre y hijo deben pertenecer a la misma empresa
-                    if (padre.getEmpresaId() != null && !padre.getEmpresaId().equals(cat.getEmpresaId())) {
-                        throw new SecurityException("La categoría padre pertenece a otra empresa");
-                    }
-                    cat.setCategoriaPadre(padre);
+                    cat.setCategoriaPadre(resolverPadre(padreIdStr, cat));
                 }
             }
             return ResponseEntity.ok(ResponseDTO.success("Categoría actualizada", categoriaRepository.save(cat)));
@@ -176,6 +180,19 @@ public class CategoriaController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
+    }
+
+    /**
+     * Resuelve la categoría padre: debe existir y ser global o del mismo negocio que la categoría.
+     * Inexistente y de otro negocio dan el mismo error, para no revelar qué ids existen.
+     */
+    private Categoria resolverPadre(String padreIdStr, Categoria cat) {
+        Categoria padre = categoriaRepository.findById(Long.parseLong(padreIdStr.trim()))
+            .orElseThrow(() -> new RecursoNoEncontradoException("Categoría padre no encontrada"));
+        if (padre.getEmpresaId() != null && !padre.getEmpresaId().equals(cat.getEmpresaId())) {
+            throw new RecursoNoEncontradoException("Categoría padre no encontrada");
+        }
+        return padre;
     }
 
     /** ADMIN: categoría global. EMPRENDEDOR: atada a su empresa. */

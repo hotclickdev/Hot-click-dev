@@ -27,6 +27,6 @@ class CspMapaBodegaTest extends BaseIntegrationTest {
         assertThat(directiva(csp, "img-src")).contains("https://tile.openstreetmap.org");
         assertThat(directiva(csp, "connect-src")).contains("https://nominatim.openstreetmap.org");
         assertThat(directiva(csp, "script-src")).doesNotContain("openstreetmap");
-        assertThat(res.getHeader("Permissions-Policy")).contains("geolocation=(self)").contains("camera=()");
+        assertThat(res.getHeader("Permissions-Policy")).contains("geolocation=(self)").contains("camera=(self)");
     }
 }

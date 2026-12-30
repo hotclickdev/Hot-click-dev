@@ -58,7 +58,16 @@ export const SKIP_LABELS = {
 };
 
 export const PROD_HOST_RE =
-  /(?:^|[/.])(?:hotclick\.lat|www\.hotclick\.lat|18\.227\.68\.15)(?:[:/]|$)/i;
+  /(?:^|[/.])(?:hotclick\.lat|www\.hotclick\.lat)(?:[:/]|$)/i;
+
+// Repo público: no se versiona la IP del servidor. Cualquier IPv4 literal que
+// no sea loopback ni de red privada se trata como posible producción.
+const PRIVATE_V4 = [/^127\./, /^10\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^169\.254\./, /^0\./];
+
+function isPublicIpv4Host(host) {
+  if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)) return false;
+  return !PRIVATE_V4.some((re) => re.test(host));
+}
 
 export const SENSITIVE_EXTRACT_RE = /(?:^|\/)(Payment|Auth|Pos|Sinpe|Wallet)[^/]*\.(java|ts|tsx)$/i;
 
@@ -214,7 +223,7 @@ export function isProductionBaseUrl(url) {
   if (!raw) return false;
   try {
     const host = new URL(raw).hostname;
-    return PROD_HOST_RE.test(host) || PROD_HOST_RE.test(raw);
+    return PROD_HOST_RE.test(host) || PROD_HOST_RE.test(raw) || isPublicIpv4Host(host);
   } catch {
     return PROD_HOST_RE.test(raw);
   }

@@ -187,6 +187,17 @@ if (jwtSecret.length() < 64) {
 }
 ```
 
+En producción (`app.url` pública por https o perfil `prod`/`production`) el arranque se **rechaza** si el secreto
+coincide con un valor de tutorial o de ejemplo (`SecretosConocidos`: lista de huellas SHA-256, nunca los valores en
+claro) o tiene baja entropía (menos de 12 caracteres distintos o un bloque repetido). El mensaje solo dice
+«secreto JWT demasiado conocido» o «demasiado predecible», sin el valor. Lo mismo aplica a `TOTP_ENCRYPTION_KEY`.
+
+Comprobar un secreto sin la app (solo lectura) y compararlo con la lista:
+```bash
+printf %s "$JWT_SECRET" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9' | sha256sum   # huella normalizada
+printf %s "$JWT_SECRET" | fold -w1 | LC_ALL=C sort -u | wc -l                      # caracteres distintos (>= 12)
+```
+
 **Generación de clave segura:**
 ```bash
 openssl rand -base64 64

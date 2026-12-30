@@ -82,10 +82,15 @@ for (const ancho of ANCHOS) {
 
     test('aviso flotante con nombre largo dentro de la pantalla', async ({ page }) => {
       await simularApi(page, { favorito: true })
-      await page.goto('/productos')
+      await page.goto('/productos?q=a')
       const aviso = page.getByRole('status').filter({ hasText: 'Solo quedan 3 unidades' }).first()
       await expect(aviso).toBeVisible()
-      await expect.poll(() => aviso.evaluate((e) => e.getBoundingClientRect().right <= document.documentElement.clientWidth - 16)).toBe(true)
+      // 124daf926: el aviso del visitante es la tarjeta Figma centrada a 92vw (≈15,6 px de margen a 390).
+      await expect.poll(() => aviso.evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        const w = document.documentElement.clientWidth
+        return r.left >= 15 && r.right <= w - 15
+      })).toBe(true)
       await textoSinCorte(aviso.locator('p'))
     })
 

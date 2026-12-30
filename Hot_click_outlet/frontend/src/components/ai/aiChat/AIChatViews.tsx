@@ -85,7 +85,7 @@ export function AIChatMessageList({
               {m.rol === 'assistant' && !m.typing && !m.failed && m.texto && (
                 <button type="button"
                   onClick={() => copyMessage(m.texto ?? '', i)}
-                  className="absolute -bottom-1 right-0 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg"
+                  className="absolute -bottom-1 right-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity p-1 rounded-lg"
                   style={{ background: '#F3F4F6', color: '#6B7280' }}
                   title={copiedIdx === i ? 'Copiado' : 'Copiar respuesta'}
                 >

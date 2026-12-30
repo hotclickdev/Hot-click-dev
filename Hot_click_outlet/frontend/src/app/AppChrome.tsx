@@ -1,8 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { posponerAvisoSw } from '@/app/swUpdate'
 import { useLocation, useNavigationType } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
 import useCartStore from '@/store/cartStore'
+import useChatStore from '@/store/chatStore'
 import { escucharCarritoEntrePestanas, revisarPagoPendiente } from '@/utils/carritoPagoPendiente'
 import WhatsAppFab from '@/components/ui/WhatsAppFab'
 import { esRutaVisitante, whatsappOculto } from '@/components/ui/flotantes/flotantesHelpers'
@@ -11,6 +13,8 @@ import { usePantallaSinConexion } from '@/components/ui/flotantes/pantallaSinCon
 import { useAbandonedCart } from '@/hooks/useAbandonedCart'
 import { useWishlistAlert } from '@/hooks/useWishlistAlert'
 import { useBranding } from '@/hooks/useBranding'
+import { useAvisoCargaFallida } from '@/hooks/useAvisoCargaFallida'
+import { useHuboInteraccion, useModuloDiferido } from '@/hooks/useModuloDiferido'
 import { initAnalytics } from '@/utils/initAnalytics'
 import { identifyUser, analytics } from '@/utils/analytics'
 import { trackPageView } from '@/utils/ga4'
@@ -19,12 +23,13 @@ import { sincronizarRastreoConConsentimiento } from '@/utils/rastreoAnalitica'
 import { trackAiPage } from '@/components/ai/aiChat/aiChatBehavior'
 import { chatModalVisible, surfaceFromPath } from '@/components/ai/aiChat/chatSurface'
 import { esRutaTienda } from '@/utils/rutaTienda'
+import { esRutaPanel } from '@/utils/rutaPanel'
 import { esRutaClaudeclick, esRutaPrototipo, esRutaVendedorFigma, esRutaVisitanteFigma } from '@/utils/rutaPrototipo'
 import { cambiaDePagina, destinoScroll, guardarPosicion, irAPosicion, posicionGuardada } from '@/app/restauracionScroll'
 
-// QA 30-nov, M4: el asistente baja después de la página, no en el JS inicial.
-const ChatModal = lazy(() => import('@/components/ai/ChatModal'))
-
+// QA 30-nov, M4: el asistente no va en el JS inicial. Baja tras la primera interacción o al abrirlo.
+const importarAsistente = () => import('@/components/ai/ChatModal')
+const cerrarAsistente = () => useChatStore.getState().close()
 
 /**
  * Scroll en cada cambio de ruta: un enlace nuevo empieza arriba y «Atrás»/«Adelante» vuelve a la posición
@@ -68,11 +73,12 @@ export function ScrollToTop() {
 
   useEffect(() => {
     // /r/{token}: QR de retiro. El token es un secreto de un solo uso: no va a analítica ni a tracking.
-    if (pathname.startsWith('/r/')) return
+    if (pathname.startsWith('/r/') || pathname.startsWith('/repartidor/')) return
     captureAttributionFromLocation(search, pathname)
     trackPageView(pathname)
-    if (!pathname.startsWith('/admin') && !pathname.startsWith('/plataforma') && !pathname.startsWith('/pos')) analytics.visita()
-    if (pathname.startsWith('/admin') || pathname.startsWith('/plataforma') || pathname.startsWith('/pos') || esRutaClaudeclick(pathname)) return
+    // Paneles (la caja incluida) no son visitas al marketplace ni páginas para el asistente.
+    if (esRutaPanel(pathname)) return
+    analytics.visita()
     const ficha = pathname.match(/^\/productos\/([^/]+)/)
     trackAiPage(surfaceFromPath(pathname), ficha?.[1])
   }, [pathname, search])
@@ -84,12 +90,7 @@ export function ScrollToTop() {
  */
 export function PageFade({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  return (
-    <div key={pathname} style={{ animation: 'pagefade 0.18s ease both' }}>
-      <style>{`@keyframes pagefade { from { opacity:0 } to { opacity:1 } }`}</style>
-      {children}
-    </div>
-  )
+  return <div key={pathname} className="hc-pagina-entra">{children}</div>
 }
 
 /**
@@ -106,8 +107,13 @@ export function ConditionalWhatsAppFab() {
 /** Asistente del marketplace: ver `chatModalVisible` (la ficha lo necesita para sus chips). */
 export function ConditionalChatModal() {
   const { pathname } = useLocation()
-  if (!chatModalVisible(pathname, esRutaTienda(pathname), esRutaClaudeclick(pathname))) return null
-  return <Suspense fallback={null}><ChatModal /></Suspense>
+  const visible = chatModalVisible(pathname, esRutaTienda(pathname), esRutaClaudeclick(pathname))
+  const abierto = useChatStore((s) => s.isOpen)
+  const interactuo = useHuboInteraccion()
+  const { modulo, fallo } = useModuloDiferido(importarAsistente, visible && (interactuo || abierto))
+  useAvisoCargaFallida(fallo && abierto, cerrarAsistente)
+  const ChatModal = modulo?.default
+  return visible && ChatModal ? <ChatModal /> : null
 }
 
 /**
@@ -145,6 +151,7 @@ function BrandingFetch() {
 
 /** Banner para aplicar update del SW sin reload silencioso mid-wizard. */
 export function ServiceWorkerRefresh() {
+  const { t } = useTranslation()
   const [disponible, setDisponible] = useState(false)
   // Está fuera del BrowserRouter: la ruta se lee del navegador cuando llega el aviso.
   const pathname = globalThis.location?.pathname ?? '/'
@@ -163,7 +170,7 @@ export function ServiceWorkerRefresh() {
     // Visitante con sesión (sin sesión se actualiza solo): aviso claro derivado de Figma `29:2036`. ⚠️ COMPARTIDO.
     return (
       <div role="status" className="fixed bottom-20 left-1/2 z-[60] flex w-[min(92vw,24rem)] -translate-x-1/2 flex-col gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px] leading-[normal] shadow-[0_8px_24px_rgba(20,23,28,0.12)] md:bottom-6">
-        <p className="text-[14px] font-semibold text-hc-n-900">Hay una versión nueva de HotClick.</p>
+        <p className="text-[14px] font-semibold text-hc-n-900">{t('comprador.app.swNueva')}</p>
         <div className="flex gap-2">
           <button
             type="button"
@@ -172,14 +179,14 @@ export function ServiceWorkerRefresh() {
               void import('@/app/swUpdate').then(({ aplicarSwUpdate }) => aplicarSwUpdate(true))
             }}
           >
-            Actualizar
+            {t('comprador.app.swActualizar')}
           </button>
           <button
             type="button"
             className="flex-1 rounded-[12px] border border-hc-n-200 px-3 py-[11px] text-[14px] font-semibold text-hc-n-900"
             onClick={() => { posponerAvisoSw(); setDisponible(false) }}
           >
-            Ahora no
+            {t('comprador.app.swAhoraNo')}
           </button>
         </div>
       </div>
@@ -191,7 +198,7 @@ export function ServiceWorkerRefresh() {
       className="fixed bottom-20 left-1/2 z-[60] flex w-[min(92vw,24rem)] -translate-x-1/2 flex-col gap-2 rounded-xl border border-hc-border bg-hc-surface p-3 shadow-lg md:bottom-6"
       role="status"
     >
-      <p className="text-sm font-medium text-hc-text">Hay una versión nueva de HotClick.</p>
+      <p className="text-sm font-medium text-hc-text">{t('comprador.app.swNueva')}</p>
       <div className="flex gap-2">
         <button
           type="button"
@@ -200,14 +207,14 @@ export function ServiceWorkerRefresh() {
             void import('@/app/swUpdate').then(({ aplicarSwUpdate }) => aplicarSwUpdate(true))
           }}
         >
-          Actualizar
+          {t('comprador.app.swActualizar')}
         </button>
         <button
           type="button"
           className="min-h-11 flex-1 rounded-[14px] border border-hc-border px-3 text-sm font-medium text-hc-muted"
           onClick={() => { posponerAvisoSw(); setDisponible(false) }}
         >
-          Ahora no
+          {t('comprador.app.swAhoraNo')}
         </button>
       </div>
     </div>

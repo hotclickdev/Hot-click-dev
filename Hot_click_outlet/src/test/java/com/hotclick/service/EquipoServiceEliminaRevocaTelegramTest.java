@@ -5,6 +5,7 @@ import com.hotclick.model.MiembroEmpresa;
 import com.hotclick.model.TelegramBloqueoEmpresa;
 import com.hotclick.model.TelegramVinculacion;
 import com.hotclick.model.Usuario;
+import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.TelegramBloqueoEmpresaRepository;
 import com.hotclick.repository.TelegramVinculacionRepository;
@@ -58,6 +59,9 @@ class EquipoServiceEliminaRevocaTelegramTest {
         u.setId(U);
         Empresa e = new Empresa();
         e.setId(EMPRESA);
+        EmpresaRepository er = mock(EmpresaRepository.class);
+        when(er.findByIdForUpdate(EMPRESA)).thenReturn(Optional.of(e));
+        ReflectionTestUtils.setField(equipo, "empresaRepository", er);
         lector = new MiembroEmpresa(u, e, "LECTOR");
         lector.setEstado(1);
         // Como en BD: solo devuelve la membresía mientras está activa (por eso el orden importa).

@@ -70,6 +70,7 @@ public class CarritoAbandonadoController {
     /**
      * Checks if there is a PENDIENTE cart for a given session.
      * Called by the frontend after login to offer cart restoration.
+     * Sin carrito es el caso normal: 200 con {@code data: null}, no 404 (QA C-12: error rojo en consola en cada login).
      */
     @GetMapping("/abandoned/session/{sessionId}")
     public ResponseEntity<ResponseDTO> porSession(@PathVariable String sessionId) {
@@ -79,7 +80,7 @@ public class CarritoAbandonadoController {
                 Map<String, Object> body = Map.of("id", c.getId(), "items", items);
                 return ResponseEntity.ok(ResponseDTO.success("ok", body));
             })
-            .orElse(ResponseEntity.notFound().build());
+            .orElseGet(() -> ResponseEntity.ok(ResponseDTO.success("sin carrito", null)));
     }
 
     /**

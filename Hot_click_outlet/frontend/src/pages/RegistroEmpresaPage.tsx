@@ -12,6 +12,7 @@ import {
   type RegistroEmpresaForm,
   telefonoOpcional,
   errorRegistroLegible,
+  faltantesPasoAdmin,
 } from './registro-empresa/registroEmpresaHelpers'
 import RegistroEmpresaAside from './registro-empresa/RegistroEmpresaAside'
 import StepDatosEmpresa from './registro-empresa/StepDatosEmpresa'
@@ -21,16 +22,19 @@ import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { destinoVender, RUTA_PANEL_VENDEDOR, RUTA_REGISTRO_EMPRESA, RUTA_REGISTRAR_NEGOCIO } from '@/utils/destinoVender'
 import { mensajeErrorAuth } from './auth/authHelpers'
 import { exigeDeclaracion } from '@/utils/fiscal'
-import { cumplePoliticaContrasena, MENSAJE_POLITICA_CONTRASENA } from '@/utils/politicaContrasena'
+import { MENSAJE_POLITICA_CONTRASENA } from '@/utils/politicaContrasena'
 import type { TurnstileInstance } from '@marsidev/react-turnstile'
 import EmprendeCupoBanner from './emprende/EmprendeCupoBanner'
-import { leerPlanQuery, esPlanPago } from './registro-empresa/planQueryParam'
+import { leerPlanQuery, esPlanPago, planIdToNombreBackend } from './registro-empresa/planQueryParam'
 import { useUbicacionDespachoForm } from '@/hooks/useUbicacionDespachoForm'
 import {
   MENSAJE_UBICACION_INCOMPLETA,
   payloadUbicacionRegistro,
   ubicacionIniciada,
 } from '@/prototipo/compartido/ubicacionDespachoHelpers'
+
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
+const FALLBACK_TURNSTILE = 'No pudimos comprobar que sos una persona'
 
 const STEP_TITLES = ['Tu empresa', 'Tu cuenta de acceso']
 const STEP_DESCS = [
@@ -86,6 +90,7 @@ export default function RegistroEmpresaPage() {
   const [aceptaTerminos, setAceptaTerminos] = useState(false)
   const [declaraMayoriaEdad, setDeclaraMayoriaEdad] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileError, setTurnstileError] = useState(false)
   const turnstileRef = useRef<TurnstileInstance | null>(null)
   const [form, setForm] = useState<RegistroEmpresaForm>({
     nombreEmpresa: '', correoEmpresa: '', telefonoEmpresa: '',
@@ -133,17 +138,42 @@ export default function RegistroEmpresaPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!aceptaTerminos || !declaraMayoriaEdad) {
-      setError('Debés aceptar los términos y declarar que sos mayor de 18 años')
-      return
-    }
-    if (!form.correoAdmin.trim()) {
-      setError('El correo es requerido')
-      return
-    }
-    if (!cumplePoliticaContrasena(form.passwordAdmin)) {
-      setError(MENSAJE_POLITICA_CONTRASENA)
-      return
+    setTurnstileError(false)
+    const faltan = faltantesPasoAdmin({
+      form,
+      aceptaTerminos,
+      declaraMayoriaEdad,
+      turnstileObligatorio: Boolean(TURNSTILE_SITE_KEY),
+      turnstileToken,
+    })
+    if (faltan.length > 0) {
+      if (faltan.includes('terminos') || faltan.includes('mayoriaEdad')) {
+        if (faltan.includes('terminos') && faltan.includes('mayoriaEdad')) {
+          setError(t('register.negocio.errTerminosYMayoriaEdad'))
+        } else if (faltan.includes('terminos')) {
+          setError(t('register.negocio.errTerminos'))
+        } else {
+          setError(t('register.negocio.errMayoriaEdad'))
+        }
+        return
+      }
+      if (faltan.includes('nombre')) {
+        setError(t('register.negocio.errNombreRequerido'))
+        return
+      }
+      if (faltan.includes('correo')) {
+        setError(t('register.negocio.errCorreoRequerido'))
+        return
+      }
+      if (faltan.includes('contrasena')) {
+        setError(MENSAJE_POLITICA_CONTRASENA)
+        return
+      }
+      if (faltan.includes('turnstile')) {
+        setTurnstileError(true)
+        setError(t('register.negocio.turnstileFallo', FALLBACK_TURNSTILE))
+        return
+      }
     }
     setLoading(true)
     authService.registrarConsentimiento('REGISTRO')
@@ -160,6 +190,7 @@ export default function RegistroEmpresaPage() {
         situacionFiscal:      form.situacionFiscal,
         ...(exigeDeclaracion(form.situacionFiscal) ? { aceptaDeclaracionFiscal: form.aceptaDeclaracionFiscal } : {}),
         ...(ubicacionIniciada(ubicacion.ubicacion) ? payloadUbicacionRegistro(ubicacion.ubicacion) : {}),
+        ...(planQuery ? { plan: planIdToNombreBackend(planQuery) } : {}),
         declaraMayoriaEdad: true,
         ...(turnstileToken ? { turnstileToken } : {}),
       })
@@ -188,15 +219,15 @@ export default function RegistroEmpresaPage() {
   return (
     <>
     <Seo
-      title="Registrá tu emprendimiento — Vendé en HOTCLICK Costa Rica"
-      description="Creá tu tienda en HOTCLICK. Empezás con el plan Emprendedor sin costo de alta; comisiones y planes se ven al registrarte."
+      title={t('register.negocio.seoTitulo')}
+      description={t('register.negocio.seoDescripcion')}
       url="https://hotclick.lat/registro-empresa"
     />
     <div className="min-h-screen flex" style={{ fontFamily: 'var(--hc-font-text)' }}>
 
       <RegistroEmpresaAside />
 
-      <div className="flex-1 flex flex-col overflow-y-auto" style={{ background: 'var(--hc-bg)' }}>
+      <main id="main-content" className="flex-1 flex flex-col overflow-y-auto" style={{ background: 'var(--hc-bg)' }}>
 
         <div className="flex items-center justify-between px-6 py-4 shrink-0"
           style={{ borderBottom: '1px solid var(--hc-border)' }}>
@@ -207,7 +238,7 @@ export default function RegistroEmpresaPage() {
             </span>
           </Link>
           <div className="flex items-center gap-2.5">
-            <span style={{ color: 'var(--hc-muted)', fontSize: '0.8rem' }}>¿Ya tenés cuenta?</span>
+            <span style={{ color: 'var(--hc-muted)', fontSize: '0.8rem' }}>{t('register.alreadyAccount')}</span>
             <Link
               to={rutaLoginConRetorno(RUTA_REGISTRAR_NEGOCIO)}
               className="hc-btn hc-btn-ghost hc-btn-sm"
@@ -222,7 +253,7 @@ export default function RegistroEmpresaPage() {
 
           <div className="text-center mb-8 w-full max-w-[460px]">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-4"
-              style={{ background: 'rgba(231,59,51,0.08)', border: '1px solid rgba(231,59,51,0.22)', color: 'var(--hc-primary-text)', letterSpacing: '0.06em' }}>
+              style={{ background: 'rgba(231,59,51,0.04)', border: '1px solid rgba(231,59,51,0.22)', color: 'var(--hc-primary-text)', letterSpacing: '0.06em' }}>
               <span className="w-1.5 h-1.5 rounded-full bg-hc-primary animate-pulse"></span>
               <span>Registro de emprendimiento</span>
             </div>
@@ -290,13 +321,22 @@ export default function RegistroEmpresaPage() {
                       loading={loading}
                       aceptaTerminos={aceptaTerminos}
                       declaraMayoriaEdad={declaraMayoriaEdad}
-                      turnstileToken={turnstileToken}
                       turnstileRef={turnstileRef}
+                      turnstileError={turnstileError}
+                      resetTurnstile={resetTurnstile}
                       onCampo={actualizarCampo}
                       onTelefono={(val) => setForm((p) => ({ ...p, telefonoAdmin: val }))}
                       onAceptaChange={setAceptaTerminos}
                       onDeclaraMayoriaEdad={setDeclaraMayoriaEdad}
-                      onTurnstileToken={setTurnstileToken}
+                      onTurnstileToken={(token) => {
+                        setTurnstileToken(token)
+                        if (token) {
+                          setTurnstileError(false)
+                          setError((prev) => (
+                            prev === t('register.negocio.turnstileFallo', FALLBACK_TURNSTILE) ? '' : prev
+                          ))
+                        }
+                      }}
                       onSubmit={handleSubmit}
                       onAtras={() => { setStep(0); setError('') }}
                     />
@@ -307,11 +347,11 @@ export default function RegistroEmpresaPage() {
 
             <p className="text-center text-xs mt-6" style={{ color: 'var(--hc-muted)' }}>
               © {new Date().getFullYear()} HotClick · Costa Rica ·{' '}
-              <Link to="/informacion" className="hover:underline" style={{ color: 'var(--hc-accent)' }}>Términos</Link>
+              <Link to="/informacion" className="hover:underline" style={{ color: 'var(--hc-accent)' }}>{t('footer.terminosShort')}</Link>
             </p>
           </div>
         </div>
-      </div>
+      </main>
     </div>
     </>
   )

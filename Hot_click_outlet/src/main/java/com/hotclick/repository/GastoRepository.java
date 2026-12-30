@@ -6,12 +6,17 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface GastoRepository extends JpaRepository<Gasto, Long> {
 
     List<Gasto> findByEmpresaIdOrderByFechaDesc(Long empresaId);
 
-    @Query("SELECT g FROM Gasto g WHERE g.empresa.id = :empresaId " +
+    /** Un gasto con quien lo registró ya cargado: la respuesta se arma fuera de la transacción (open-in-view=false). */
+    @Query("SELECT g FROM Gasto g LEFT JOIN FETCH g.usuario WHERE g.id = :id")
+    Optional<Gasto> findConUsuarioById(@Param("id") Long id);
+
+    @Query("SELECT g FROM Gasto g LEFT JOIN FETCH g.usuario WHERE g.empresa.id = :empresaId " +
            "AND (:desde IS NULL OR g.fecha >= :desde) " +
            "AND (:hasta IS NULL OR g.fecha <= :hasta) " +
            "ORDER BY g.fecha DESC")

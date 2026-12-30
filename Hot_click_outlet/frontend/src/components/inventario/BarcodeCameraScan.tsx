@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { crearDetectorCamara } from './barcodeCameraDetector'
 import { normalizarCodigoBarras } from './barcodeHid'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 
 type Props = {
   onScan: (codigo: string) => void
@@ -9,15 +11,26 @@ type Props = {
   crudo?: boolean
 }
 
-const ERROR_CAMARA = 'No se pudo abrir la cámara. Revisá el permiso o usá la pistola.'
-const ERROR_DETECTOR = 'Tu navegador no puede leer códigos con la cámara. Usá la pistola Bluetooth.'
+/** Claves i18n de los dos errores posibles; se traducen al pintar. */
+const ERROR_CAMARA = 'admin.escaner.errorCamara'
+const ERROR_DETECTOR = 'admin.escaner.errorDetector'
+
+/**
+ * Escape sobre esta pantalla cierra solo la cámara, sea cual sea la ventana que la montó; la capa de
+ * abajo decide lo suyo aparte (una capa por tecla).
+ */
+export function escapeCierraCamara(tecla: string): boolean {
+  return tecla === 'Escape'
+}
 
 /**
  * Cámara fullscreen: BarcodeDetector nativo (Chrome) o ZXing en Android sin API nativa.
  * Un solo código válido; callbacks vía ref para no reiniciar el stream.
  */
 export default function BarcodeCameraScan({ onScan, onClose, crudo = false }: Props) {
+  const { t } = useTranslation()
   const videoRef = useRef<HTMLVideoElement>(null)
+  const raizRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const alive = useRef(true)
@@ -26,6 +39,16 @@ export default function BarcodeCameraScan({ onScan, onClose, crudo = false }: Pr
   const onCloseRef = useRef(onClose)
   onScanRef.current = onScan
   onCloseRef.current = onClose
+
+  useFocusTrap(raizRef, true, 'primero')
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (escapeCierraCamara(e.key)) onCloseRef.current()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     alive.current = true
@@ -87,21 +110,29 @@ export default function BarcodeCameraScan({ onScan, onClose, crudo = false }: Pr
   }, [crudo])
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col" style={{ backgroundColor: '#000' }}>
+    <div
+      ref={raizRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('admin.escaner.titulo')}
+      className="fixed inset-0 z-50 flex flex-col"
+      style={{ backgroundColor: '#000' }}
+    >
       <div className="flex items-center justify-between p-3">
-        <p className="text-sm text-white font-semibold">Escanear con cámara</p>
-        <button type="button" onClick={onClose} className="text-white text-sm px-3 py-1 rounded-lg"
+        <p className="text-sm text-white font-semibold">{t('admin.escaner.titulo')}</p>
+        <button type="button" onClick={onClose} className="min-h-11 min-w-11 text-white text-sm px-3 py-1 rounded-lg"
           style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
-          Cerrar
+          {t('common.close')}
         </button>
       </div>
       {error ? (
-        <p className="text-center text-sm text-red-300 p-6">{error}</p>
+        <p role="alert" className="text-center text-sm text-red-300 p-6">{t(error)}</p>
       ) : (
         <video ref={videoRef} className="flex-1 w-full object-cover" playsInline muted />
       )}
       <p className="text-center text-xs text-white/70 p-3">
-        Centrá el código de barras. Mejor luz o acercá el código. Si no detecta, usá la pistola Bluetooth.
+        {t('admin.escaner.ayuda')}
       </p>
     </div>
   )

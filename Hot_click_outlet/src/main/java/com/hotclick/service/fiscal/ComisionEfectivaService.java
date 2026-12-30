@@ -30,7 +30,7 @@ public class ComisionEfectivaService {
 
     public ComisionEfectiva.Desglose desglose(BigDecimal planPct, String situacionFiscal, boolean verificado) {
         return ComisionEfectiva.calcular(planPct, SituacionFiscal.desde(situacionFiscal).orElse(null), verificado,
-            config.reglas().extraNoInscritoPct());
+            config.facturaRecargoActivo() ? BigDecimal.ZERO : config.reglas().extraNoInscritoPct());
     }
 
     /** Porcentaje efectivo (plan + extra si no hay inscripción verificada), con 2 decimales. */

@@ -55,14 +55,32 @@ public class PaymentService {
     @Autowired private com.hotclick.service.payment.ReservaAntiBotService reservaAntiBot;
     @Autowired private com.hotclick.service.analytics.AtribucionPedidoService atribucionPedidoService;
 
-    @Transactional
+    /**
+     * CONC-01: tope de compras simultáneas con la pasarela y de espera de locks (ver {@link CheckoutContencion}).
+     * OBLIGATORIO en Spring: es quien abre la transacción del checkout (este método ya no lleva {@code @Transactional}),
+     * así que sin el bean la aplicación no arranca en vez de comprar sin transacción.
+     */
+    @Autowired private CheckoutContencion contencion;
+
+    /**
+     * Compra con tarjeta (ONVO). Una sola transacción, como siempre; la abre {@link CheckoutContencion} para tomar
+     * antes el cupo con la pasarela y fijar el tope de espera de locks. La rama {@code contencion == null} solo la
+     * recorren las pruebas unitarias que arman el servicio a mano con repositorios simulados (sin base de datos): en
+     * Spring el campo es obligatorio y nunca es null.
+     */
     public PaymentCheckoutResponse checkout(PaymentCheckoutRequest req, String correoUsuario) {
+        if (contencion == null) return iniciarCheckout(req, correoUsuario);
+        return contencion.ejecutar(true, () -> iniciarCheckout(req, correoUsuario));
+    }
+
+    private PaymentCheckoutResponse iniciarCheckout(PaymentCheckoutRequest req, String correoUsuario) {
         checkoutValidator.validateCartNotEmpty(req);
         CheckoutValidator.exigirDireccionSiHayEnvio(req);
 
         String provider = checkoutValidator.resolveProvider(req, providerFactory);
         String emailEfectivo = checkoutValidator.resolveEffectiveEmail(correoUsuario, req);
         Usuario usuario = guestUserResolver.resolve(emailEfectivo, req.getGuestPhone());
+        if (!esInvitado(correoUsuario)) req.setGuestName(null);
 
         Bodega bodegaDefault = checkoutValidator.resolverBodegaDefault(req.getBodegaId());
 
@@ -127,6 +145,10 @@ public class PaymentService {
     }
 
     /** Chequeo de sobreventa para un pago manual registrado sin Pago previo (no confirma). */
+    public void acreditarContraEntregaConfirmada(com.hotclick.model.Pedido pedido, Pago pago) {
+        orderConfirmationService.acreditarContraEntregaConfirmada(pedido, pago);
+    }
+
     public boolean revisarSobreventa(Pago pago) {
         return orderConfirmationService.revisarSobreventa(pago);
     }

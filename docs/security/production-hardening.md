@@ -26,6 +26,7 @@ boolean isProduction = appUrl != null
 | `TOTP_ENCRYPTION_KEY` vacío | WARNING | CRITICAL | Log nivel correspondiente |
 | `TOTP_ENCRYPTION_KEY` ≠ 64 hex chars | CRITICAL | CRITICAL | Log error siempre |
 | `CORS_ALLOWED_ORIGINS` contiene `localhost` en prod | — | WARNING | Log warning |
+| `JWT_SECRET` o `TOTP_ENCRYPTION_KEY` de tutorial/ejemplo, o con muy poca entropía | sin check | CRITICAL | **La app no arranca** (única excepción; el mensaje nunca incluye el valor) |
 
 ### Output en startup
 

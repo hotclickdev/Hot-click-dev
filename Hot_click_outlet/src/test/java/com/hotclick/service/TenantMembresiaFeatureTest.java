@@ -81,6 +81,25 @@ class TenantMembresiaFeatureTest {
         limites.verificarFeature(7L, "crm");
     }
 
+    @Test
+    @DisplayName("H-37: Compras de un PyME sin pagar pide activar la membresía, no «requiere plan PYME»")
+    void mensajeSinFeature() {
+        Empresa empresa = new Empresa();
+        empresa.setEstadoPlan(Constants.ESTADO_PLAN_REQUIERE_MEMBRESIA);
+        when(empresaRepo.findById(7L)).thenReturn(Optional.of(empresa));
+        TenantService service = servicio();
+        String msgPlan = "El módulo de Compras requiere un plan PYME o superior.";
+
+        TenantContext.set(7L);
+        assertThat(service.mensajeSinFeature(msgPlan)).isEqualTo(TenantService.MSG_ACTIVA_MEMBRESIA);
+
+        empresa.setEstadoPlan("ACTIVO");
+        assertThat(service.mensajeSinFeature(msgPlan)).isEqualTo(msgPlan);
+
+        TenantContext.clear();
+        assertThat(service.mensajeSinFeature(msgPlan)).isEqualTo(msgPlan);
+    }
+
     private TenantService servicio() {
         return new TenantService(empresaRepo, productoRepo, usuarioRepo, bodegaRepo, flagService, infoBuilder,
             new TenantLimitChecker(empresaRepo));

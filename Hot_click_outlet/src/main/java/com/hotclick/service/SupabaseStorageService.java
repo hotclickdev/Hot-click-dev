@@ -284,6 +284,11 @@ public class SupabaseStorageService {
         return clave.isBlank() || clave.contains("..") ? null : clave;
     }
 
+    /** Guarda una miniatura WebP ya validada en el bucket público. */
+    public void subirMiniaturaPublica(byte[] bytes, String claveMiniatura) {
+        uploadHelper.subirPublicoConClave(bytes, claveMiniatura, "image/webp", bucket);
+    }
+
     /** Prefijo de las URLs públicas del bucket (sin barra final), o vacío si no está configurado. */
     public String prefijoUrlPublica() {
         return publicUrl == null ? "" : com.hotclick.service.storage.StorageUrlHelper.sinBarraFinal(publicUrl);
@@ -292,6 +297,11 @@ public class SupabaseStorageService {
     /** Lee un objeto del bucket público (re-moderación y vista del admin). Máx. 10 MB. */
     public byte[] leerPublico(String clave) {
         return uploadHelper.leerPrivado(clave, bucket);
+    }
+
+    /** Borra un objeto del bucket público. Sin reintentos ni fallback: quien llama decide qué hacer si falla. */
+    public void eliminarPublico(String clave) {
+        uploadHelper.eliminarPrivado(clave, bucket);
     }
 
     // ── Videos del espacio de contenido ───────────────────────────────────────

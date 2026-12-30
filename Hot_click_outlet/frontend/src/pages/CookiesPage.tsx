@@ -1,7 +1,8 @@
+import { useTranslation } from 'react-i18next'
 import Seo from '@/components/seo/Seo'
 import PaginaLegal, { TarjetaLegal, type EnlaceLegal } from '@/components/comprador/PaginaLegal'
 import { BloqueInformativo } from '@/components/comprador/PaginaInformativa'
-import { IDENTIDAD_COMERCIANTE, POLITICAS_ACTUALIZADAS } from '@/legal/identidadComerciante'
+import { IDENTIDAD_COMERCIANTE, fechaPoliticas } from '@/legal/identidadComerciante'
 
 function claseCategoria(categoria: string) {
   if (categoria === 'Técnica') return 'bg-hc-green-50 text-hc-success-text'
@@ -71,9 +72,10 @@ const clausulas = [
 ]
 
 /** Anexo con la tabla de cookies, en una tarjeta de la plantilla informativa (derivado de Figma `28:1660`). */
-function AnexoTablaCookies() {
+function AnexoTablaCookies({ titulo }: { titulo: string }) {
   return (
-    <BloqueInformativo id="tabla" titulo="Tabla de cookies por categoría">
+    <BloqueInformativo id="tabla" titulo={titulo}>
+      <div lang="es">
       <TarjetaLegal etiqueta="Anexo">
         <div className="-mx-[14px] overflow-x-auto px-[14px]">
           <table className="w-full border-collapse text-[13px] leading-[18px] text-hc-n-600">
@@ -101,35 +103,40 @@ function AnexoTablaCookies() {
           </table>
         </div>
       </TarjetaLegal>
+      </div>
     </BloqueInformativo>
   )
 }
 
-const ENLACES: EnlaceLegal[] = [
-  { to: '/envios', texto: 'Envíos' },
-  { to: '/devoluciones', texto: 'Devoluciones' },
-  { to: '/terminos', texto: 'Términos' },
-  { to: '/privacidad', texto: 'Privacidad' },
-]
+const L = 'comprador.legal.cookies'
 
 export default function CookiesPage() {
+  const { t, i18n } = useTranslation()
+  // Marco traducido; el cuerpo de cada cláusula y el anexo quedan en español (versión vinculante).
+  const secciones = clausulas.map((c) => ({ ...c, title: t(`${L}.secciones.${c.id}`) }))
+  const enlaces: EnlaceLegal[] = [
+    { to: '/envios', texto: t('comprador.migas.envios') },
+    { to: '/devoluciones', texto: t('comprador.migas.devoluciones') },
+    { to: '/terminos', texto: t('comprador.migas.terminos') },
+    { to: '/privacidad', texto: t('comprador.migas.privacidad') },
+  ]
   return (
     <>
       <Seo
-        title="Política de Cookies — HotClick Costa Rica"
-        description="Cookies y tecnologías de seguimiento en HotClick: técnicas, analítica (GA4, PostHog, Clarity), publicidad (Meta) y cómo gestionar tu consentimiento conforme a la Ley 8968."
+        title={t(`${L}.seoTitulo`)}
+        description={t(`${L}.seoDesc`)}
         url="https://hotclick.lat/cookies"
       />
       <PaginaLegal
-        titulo="Cookies"
-        encabezado="Política de Cookies"
-        subtitulo={`PRODHAB · Ley N.° 8968 · Última actualización: ${POLITICAS_ACTUALIZADAS}`}
+        titulo={t(`${L}.titulo`)}
+        encabezado={t(`${L}.encabezado`)}
+        subtitulo={t(`${L}.subtitulo`, { fecha: fechaPoliticas(i18n.language ?? 'es') })}
         intro={<p>De conformidad con la <strong>Ley N.° 8968</strong> y los principios de transparencia y consentimiento informado reconocidos por la PRODHAB, HotClick informa al usuario sobre las tecnologías de seguimiento empleadas en la Plataforma.</p>}
-        secciones={clausulas}
-        anexo={<AnexoTablaCookies />}
-        pregunta="¿Desea ejercer sus derechos ARCO sobre sus datos de navegación?"
+        secciones={secciones}
+        anexo={<AnexoTablaCookies titulo={t(`${L}.tablaTitulo`)} />}
+        pregunta={t(`${L}.pregunta`)}
         correo={IDENTIDAD_COMERCIANTE.correo}
-        enlaces={ENLACES}
+        enlaces={enlaces}
       />
     </>
   )

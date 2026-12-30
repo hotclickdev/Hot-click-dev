@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
-  METODOS_COBRO_DEMO,
   TIPOS_METODO_COBRO,
   decidirFuenteMetodosCobro,
+  formatearIban,
   mascaraDesdeDato,
+  normalizarIban,
   validarDatoMetodo,
 } from './metodosCobroDatos'
 
 describe('TIPOS_METODO_COBRO', () => {
-  it('el alta solo ofrece SINPE e IBAN', () => {
-    expect(TIPOS_METODO_COBRO.map((t) => t.tipo)).toEqual(['sinpe', 'iban'])
+  it('el alta solo ofrece IBAN', () => {
+    expect(TIPOS_METODO_COBRO.map((t) => t.tipo)).toEqual(['iban'])
   })
 })
 
@@ -46,13 +47,22 @@ describe('decidirFuenteMetodosCobro', () => {
     expect(r.metodos).toEqual([])
   })
 
-  it('petición fallida → demo con flag explícito', () => {
-    const r = decidirFuenteMetodosCobro({ ok: false })
-    expect(r.fuente).toBe('demo')
-    expect(r.metodos.map((m) => m.tipo)).toEqual(
-      METODOS_COBRO_DEMO.map((m) => m.tipo),
-    )
-    expect(r.metodos.every((m) => m.id.startsWith('demo-'))).toBe(true)
+  it('H-75: 403 (miembro que no es el dueño) → sin-acceso y sin cuentas de ejemplo', () => {
+    const r = decidirFuenteMetodosCobro({ ok: false, status: 403 })
+    expect(r.fuente).toBe('sin-acceso')
+    expect(r.metodos).toEqual([])
+  })
+
+  it('H-75: 401 → sin-acceso', () => {
+    expect(decidirFuenteMetodosCobro({ ok: false, status: 401 }).fuente).toBe('sin-acceso')
+  })
+
+  it('H-75: otro fallo (red, 500) → error y lista vacía, nunca demo', () => {
+    for (const status of [undefined, 500, 502]) {
+      const r = decidirFuenteMetodosCobro({ ok: false, status })
+      expect(r.fuente).toBe('error')
+      expect(r.metodos).toEqual([])
+    }
   })
 })
 
@@ -67,5 +77,17 @@ describe('mascaraDesdeDato', () => {
   it('enmascara SINPE e IBAN sin mostrar el número completo', () => {
     expect(mascaraDesdeDato('sinpe', '00000000')).toBe('••••-0000')
     expect(mascaraDesdeDato('iban', 'CR21000012344521')).toContain('****')
+  })
+})
+
+describe('IBAN a la vista al escribir', () => {
+  it('lo muestra completo en grupos de 4 y en mayúsculas', () => {
+    expect(formatearIban('cr21000012345678901234')).toBe('CR21 0000 1234 5678 9012 34')
+  })
+  it('al guardar se normaliza sin espacios', () => {
+    expect(normalizarIban('cr21 0000 1234 5678 9012 34')).toBe('CR21000012345678901234')
+  })
+  it('sigue aceptando un IBAN con espacios en la validación', () => {
+    expect(validarDatoMetodo('iban', 'CR21 0000 1234 5678 9012 34')).toBeNull()
   })
 })

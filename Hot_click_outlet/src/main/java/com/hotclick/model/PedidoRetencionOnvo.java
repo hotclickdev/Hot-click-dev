@@ -18,6 +18,12 @@ public class PedidoRetencionOnvo {
     /** La sesión pagada no se pudo confirmar a nombre de la cuenta esperada: lo resuelve un ADMIN a mano. */
     public static final String POR_REVISAR = "POR_REVISAR";
 
+    /**
+     * El pedido se reembolsó por COMPLETO: HotClick no cobra comisión ni recargo por él y la retención queda cerrada
+     * (no se liquida al negocio ni cuenta como comisión cobrada). Es solo la marca; el dinero en ONVO se devuelve a mano.
+     */
+    public static final String REEMBOLSADA = "REEMBOLSADA";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_retencion")
@@ -51,6 +57,7 @@ public class PedidoRetencionOnvo {
     public void setOnvoSessionId(String v) { this.onvoSessionId = v; }
     public String getEstado() { return estado; }
     public void setEstado(String v) { this.estado = v; }
+    public boolean reembolsada() { return REEMBOLSADA.equals(estado); }
     public boolean porRevisar() { return POR_REVISAR.equals(estado); }
     public BigDecimal getFeePct() { return feePct; }
     public void setFeePct(BigDecimal v) { this.feePct = v; }

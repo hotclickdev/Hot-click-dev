@@ -5,6 +5,7 @@ import IconoFigma from '@/components/comprador/IconoFigma'
 import { formatPrice } from '@/utils/format'
 import { leerUltimoPedido } from '@/utils/ultimoPedido'
 import { WHATSAPP } from '@/pages/checkout/checkoutHelpers'
+import { enlaceSoporte } from '@/config/soporteTelefono'
 import { ICONOS_PAGO } from './iconosPago'
 import { BotonPago, IconoEstado, MarcoPago } from './PiezasPago'
 import AyudaPagoAsistente from './AyudaPagoAsistente'
@@ -24,7 +25,7 @@ export default function FalloPago({ motivo, numeroPedido, onReintentar, reintent
   const { t } = useTranslation()
   const navigate = useNavigate()
   const ultimo = leerUltimoPedido()
-  const textoWa = encodeURIComponent(t('payment.fallo.whatsappTexto', { pedido: numeroPedido }))
+  const textoWa = t('payment.fallo.whatsappTexto', { pedido: numeroPedido })
   const productos = ultimo?.unidades
   const consejos = [t('payment.fallo.consejo1'), t('payment.fallo.consejo2'), t('payment.fallo.consejo3')]
 
@@ -55,9 +56,7 @@ export default function FalloPago({ motivo, numeroPedido, onReintentar, reintent
           {t('payment.fallo.cambiarMetodo')}
         </BotonPago>
         <a
-          href={`https://wa.me/${WHATSAPP}?text=${textoWa}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          {...enlaceSoporte(WHATSAPP, textoWa)}
           className="relative flex items-center justify-center gap-2 text-[14px] font-semibold leading-[normal] text-hc-blue-600 after:absolute after:-inset-y-3 after:inset-x-0"
         >
           <IconoFigma src={ICONOS_PAGO.falloSoporte} size={16} />

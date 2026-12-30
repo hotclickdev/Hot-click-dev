@@ -45,10 +45,35 @@ public interface CodigoOtpRepository extends JpaRepository<CodigoOtp, Long> {
                                      @Param("estadoVigente") Integer estadoVigente,
                                      @Param("estadoCanjeado") Integer estadoCanjeado);
 
+    /**
+     * Reserva un intento antes de comparar. El filtro y la suma son una sola sentencia: por muchas peticiones que
+     * lleguen a la vez, solo {@code maximo} consiguen fila. 0 = sin cupo o el código ya no está activo.
+     */
     @Modifying
     @Transactional
-    @Query("UPDATE CodigoOtp o SET o.attempts = o.attempts + 1 WHERE o.idOtpCode = :id")
-    void incrementarAttempts(@Param("id") Long id);
+    @Query("UPDATE CodigoOtp o SET o.attempts = o.attempts + 1 " +
+           "WHERE o.idOtpCode = :id AND o.activeFlag = true AND o.attempts < :maximo")
+    int reservarIntento(@Param("id") Long id, @Param("maximo") int maximo);
+
+    /** Igual que {@link #reservarIntento}, para el canje: código ya verificado y sin canjear. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE CodigoOtp o SET o.attempts = o.attempts + 1 " +
+           "WHERE o.idOtpCode = :id AND o.estado = :estadoVigente AND o.attempts < :maximo")
+    int reservarIntentoCanje(@Param("id") Long id,
+                             @Param("estadoVigente") Integer estadoVigente,
+                             @Param("maximo") int maximo);
+
+    /** Valor guardado del contador (la entidad en memoria puede estar atrasada). */
+    @Query("SELECT o.attempts FROM CodigoOtp o WHERE o.idOtpCode = :id")
+    int intentosDe(@Param("id") Long id);
+
+    /** Consumo de un solo uso: 0 si otra petición ya lo consumió o se invalidó. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE CodigoOtp o SET o.activeFlag = false, o.usedAt = :usadoEn " +
+           "WHERE o.idOtpCode = :id AND o.activeFlag = true")
+    int consumir(@Param("id") Long id, @Param("usadoEn") LocalDateTime usadoEn);
 
     @Modifying
     @Transactional

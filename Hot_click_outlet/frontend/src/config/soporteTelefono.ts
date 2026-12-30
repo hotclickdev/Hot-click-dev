@@ -21,3 +21,11 @@ export function urlWa(digitos: string, mensaje?: string): string | null {
   if (!digitos) return null
   return `https://wa.me/${digitos}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''}`
 }
+
+/** Atributos de un `<a>` de soporte: WhatsApp en otra pestaña, o /contacto si no hay teléfono (QA C-007). */
+export type EnlaceSoporte = { href: string; target?: '_blank'; rel?: 'noopener noreferrer' }
+
+export function enlaceSoporte(digitos: string, mensaje?: string): EnlaceSoporte {
+  const wa = urlWa(digitos, mensaje)
+  return wa ? { href: wa, target: '_blank', rel: 'noopener noreferrer' } : { href: '/contacto' }
+}

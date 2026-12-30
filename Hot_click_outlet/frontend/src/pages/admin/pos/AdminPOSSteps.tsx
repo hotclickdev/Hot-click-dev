@@ -12,14 +12,13 @@ export default function AdminPOSSteps({ pos }: { pos: AdminPOSController }) {
   const toast = useToast()
   return (
     <>
-      {pos.step === 'apertura' && <StepApertura onAbrir={pos.handleAbrir} loading={pos.saving} />}
+      {pos.step === 'apertura' && <StepApertura onAbrir={() => { void pos.handleAbrir() }} loading={pos.saving} />}
 
       {pos.step === 'venta' && (
         <StepVenta
           cartItems={pos.cartItems}
           onAdd={pos.agregarProducto}
           onSetCantidad={pos.setCantidad}
-          onSetPrecio={pos.setPrecio}
           onRemove={pos.quitarItem}
           descuento={pos.descuento}
           onSetDescuento={pos.setDescuento}
@@ -47,8 +46,9 @@ export default function AdminPOSSteps({ pos }: { pos: AdminPOSController }) {
           cotizacionPendiente={pos.cotizacionPendiente}
           cartItems={pos.cartItems}
           descuento={pos.descuento}
-          facturaElectronica={pos.facturaElectronica}
-          onFacturaElectronica={pos.setFacturaElectronica}
+          comprobante={pos.comprobante}
+          onComprobante={pos.setComprobante}
+          comprobanteListo={pos.comprobanteListo}
           onBack={() => pos.setStep('venta')}
           onConfirmar={pos.handleConfirmarPago}
           loading={pos.loadingVenta}

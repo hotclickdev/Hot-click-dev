@@ -7,6 +7,7 @@ describe('MentalModelCoach Omitir', () => {
     const src = readFileSync(new URL('./MentalModelCoach.tsx', import.meta.url), 'utf8')
     const i = src.indexOf('setMmApagado(true)')
     expect(i).toBeGreaterThan(0)
-    expect(src.slice(i, i + 400)).toContain('Omitir')
+    // El texto del botón sale de i18n (admin.vendedor.guias.paso.omitir).
+    expect(src.slice(i, i + 400)).toContain('guias.paso.omitir')
   })
 })

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Compra } from './crmDatos'
 import { etiquetaEstado, fechaOGuion, montoOGuion, numeroOGuion, textoOGuion, tonoEstado } from './crmDatos'
@@ -6,19 +7,21 @@ import { Card } from './ui/Card'
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from './ui/Table'
 
 function Miniatura({ url, alt }: { url: string | null; alt: string }) {
-  if (!url) {
+  const [rota, setRota] = useState(false)
+  if (!url || rota) {
     return <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-hc-n-100 text-xs text-hc-n-600">—</span>
   }
-  return <img src={url} alt={alt} loading="lazy" decoding="async" className="size-12 shrink-0 rounded-xl border border-hc-n-200 object-cover" />
+  return <img src={url} alt={alt} loading="lazy" decoding="async" onError={() => setRota(true)} className="size-12 shrink-0 rounded-xl border border-hc-n-200 object-cover" />
 }
 
 function Productos({ compra }: { compra: Compra }) {
-  if (compra.lineas.length === 0) return <span className="text-hc-n-600">—</span>
+  const lineas = compra.lineas ?? []
+  if (lineas.length === 0) return <span className="text-hc-n-600">—</span>
   return (
     <ul className="flex flex-col gap-2">
-      {compra.lineas.map((l, i) => (
-        <li key={`${compra.id}-${l.productoId ?? i}`} className="flex min-w-0 items-center gap-3">
-          <Miniatura url={l.imagenUrl} alt={textoOGuion(l.nombre)} />
+      {lineas.map((l, i) => (
+        <li key={`${compra.id}-${i}`} className="flex min-w-0 items-center gap-3">
+          <Miniatura key={l.imagenUrl ?? i} url={l.imagenUrl} alt="" />
           <span className="min-w-0">
             <span className="block truncate font-semibold text-hc-n-900">{textoOGuion(l.nombre)}</span>
             {l.descripcion && <span className="block max-w-[38ch] truncate text-xs text-hc-n-600">{l.descripcion}</span>}
@@ -32,14 +35,16 @@ function Productos({ compra }: { compra: Compra }) {
   )
 }
 
-function Negocio({ compra }: { compra: Compra }) {
+const ENLACE_AMPLIO = 'inline-block px-3 py-3 -mx-3'
+
+function Negocio({ compra, amplia = false }: { compra: Compra; amplia?: boolean }) {
   if (!compra.negocio) return <>—</>
-  return <Link className="font-semibold text-hc-blue-600" to={`/plataforma/crm/negocios/${compra.negocio.id}`}>{textoOGuion(compra.negocio.nombre)}</Link>
+  return <Link className={`font-semibold text-hc-blue-600 ${amplia ? ENLACE_AMPLIO : ''}`} to={`/plataforma/crm/negocios/${compra.negocio.id}`}>{textoOGuion(compra.negocio.nombre)}</Link>
 }
 
-function Comprador({ compra }: { compra: Compra }) {
+function Comprador({ compra, amplia = false }: { compra: Compra; amplia?: boolean }) {
   if (!compra.comprador) return <>—</>
-  return <Link className="font-semibold text-hc-blue-600" to={`/plataforma/crm/compradores/${compra.comprador.id}`}>{textoOGuion(compra.comprador.nombre)}</Link>
+  return <Link className={`font-semibold text-hc-blue-600 ${amplia ? ENLACE_AMPLIO : ''}`} to={`/plataforma/crm/compradores/${compra.comprador.id}`}>{textoOGuion(compra.comprador.nombre)}</Link>
 }
 
 /** Compras con imagen y texto del producto: tabla en escritorio, tarjetas en móvil. */
@@ -62,8 +67,8 @@ export default function ComprasLista({ compras, ocultar = [] }: { compras: Compr
               <Productos compra={c} />
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="flex flex-col gap-0.5">
-                  {verNegocio && <Negocio compra={c} />}
-                  {verComprador && <Comprador compra={c} />}
+                  {verNegocio && <Negocio compra={c} amplia />}
+                  {verComprador && <Comprador compra={c} amplia />}
                 </span>
                 <span className="font-display text-[17px] font-extrabold text-hc-n-900">{montoOGuion(c.total)}</span>
               </div>

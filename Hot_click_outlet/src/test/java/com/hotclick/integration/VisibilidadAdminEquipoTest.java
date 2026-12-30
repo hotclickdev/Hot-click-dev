@@ -52,9 +52,29 @@ class VisibilidadAdminEquipoTest extends BaseIntegrationTest {
     }
 
     private int cambiar(String token) throws Exception {
+        return cambiar(token, false);
+    }
+
+    private int cambiar(String token, boolean visible) throws Exception {
         return mockMvc.perform(put("/api/empresa/perfil/visibilidad").header("Authorization", token)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"visibilidadPublica\":false}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"visibilidadPublica\":" + visible + "}"))
             .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("S-984-1: oculta por la plataforma, ni el PROPIETARIO ni el ADMIN de equipo la republican")
+    void ocultaPorPlataformaNoSeRepublica() throws Exception {
+        emp.setVisibilidadPublica(false);
+        emp.setOcultaPorPlataforma(true);
+        empresaRepository.saveAndFlush(emp);
+
+        for (String rol : new String[]{"PROPIETARIO", "ADMIN"}) {
+            assertThat(cambiar(token(rol, emp, emp), true)).as(rol).isEqualTo(400);
+        }
+
+        Empresa guardada = empresaRepository.findById(emp.getId()).orElseThrow();
+        assertThat(guardada.getVisibilidadPublica()).isFalse();
+        assertThat(guardada.isOcultaPorPlataforma()).isTrue();
     }
 
     @Test

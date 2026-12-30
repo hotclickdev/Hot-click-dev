@@ -77,6 +77,26 @@ class PedidoPruebaMetricasTest extends BaseIntegrationTest {
         assertThat(txRepository.findPedidosPrueba(List.of(real.getId(), prueba.getId()))).containsExactly(prueba.getId());
     }
 
+    /** Simulacion (dia 14): un pedido cancelado y reembolsado, o pendiente sin pagar, no suma en total de ventas del panel. */
+    @Test
+    void totalVentasSoloSumaPedidosCobrados() {
+        Pedido cancelado = crear("ORD-PMET-3", false);
+        cancelado.setEstadoPedido(Constants.PEDIDO_CANCELADO);
+        cancelado.setTotalPedido(38000);
+        pedidoRepository.saveAndFlush(cancelado);
+        Pedido pendiente = crear("ORD-PMET-4", false);
+        pendiente.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
+        pendiente.setTotalPedido(9000);
+        pedidoRepository.saveAndFlush(pendiente);
+        Long id = empresa.getId();
+        assertThat(pedidoRepository.sumTotalVentasByEmpresaId(id)).isEqualTo(15000);
+        assertThat(pedidoRepository.sumTotalVentas()).isEqualTo(15000);
+        assertThat(pedidoRepository.countTotalPedidosByEmpresaId(id)).isEqualTo(3);
+        java.util.Set<String> jpql = java.util.Arrays.stream(PedidoRepository.ESTADOS_COBRADOS_JPQL.replaceAll("[()' ]", "").split(","))
+            .collect(java.util.stream.Collectors.toSet());
+        assertThat(jpql).isEqualTo(com.hotclick.service.crm.CrmAdminService.ESTADOS_PAGADOS);
+    }
+
     /** Ciclo 3: la consola CRM no lista ni suma pedidos de prueba. */
     @Test
     void crmExcluyePedidosDePrueba() {

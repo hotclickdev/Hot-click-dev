@@ -38,6 +38,22 @@ export function identificacionSinpeValida(valor: string | null | undefined, tipo
   return v.length <= 20 && FORMATO_POR_TIPO[tipo as number].test(v)
 }
 
+/** Cédula física como se escribe en Costa Rica: `1-0111-0111`, `101110111` o ya con el cero. */
+const CEDULA_FISICA_ESCRITA = /^0?([1-9])[\s-]?(\d{4})[\s-]?(\d{4})$/
+
+/** La cédula física pasa al formato que pide ONVO (`0#-####-####`); lo demás queda igual. */
+export function normalizarIdentificacionSinpe(valor: string, tipo: number): string {
+  const v = valor.trim()
+  const m = tipo === 0 ? CEDULA_FISICA_ESCRITA.exec(v) : null
+  return m ? `0${m[1]}-${m[2]}-${m[3]}` : v
+}
+
+/** Clave i18n del error de una identificación escrita que no sirve; null si está vacía o bien. */
+export function claveErrorIdentificacionSinpe(valor: string, tipo: number): string | null {
+  if (!valor.trim() || identificacionSinpeValida(normalizarIdentificacionSinpe(valor, tipo), tipo)) return null
+  return tipo === 0 ? 'pos.pago.sinpeCedulaFisicaInvalida' : 'pos.pago.sinpeCedulaInvalida'
+}
+
 const PREFIJO_CR = '+506'
 
 /** SINPE del comprador a E.164 (`+506` + 8 dígitos); null si no queda en 8 dígitos. */
@@ -54,6 +70,7 @@ export function normalizarNumeroSinpe(telefono: string | null | undefined): stri
 export function datosSinpeOnvo(identificacion: string, tipo: number, telefono: string):
   { identificacion: string; tipoIdentificacion: number; telefono: string } | null {
   const numero = normalizarNumeroSinpe(telefono)
-  if (!identificacionSinpeValida(identificacion, tipo) || !numero) return null
-  return { identificacion: identificacion.trim(), tipoIdentificacion: tipo, telefono: numero }
+  const cedula = normalizarIdentificacionSinpe(identificacion, tipo)
+  if (!identificacionSinpeValida(cedula, tipo) || !numero) return null
+  return { identificacion: cedula, tipoIdentificacion: tipo, telefono: numero }
 }

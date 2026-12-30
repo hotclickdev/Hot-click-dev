@@ -133,4 +133,19 @@ public interface AiUsoRepository extends JpaRepository<AiUso, Long> {
                           @Param("ts") int tokensSalida,
                           @Param("cl") long tokensCacheLectura,
                           @Param("ce") long tokensCacheEscritura);
+
+    /**
+     * Devuelve UNA consulta reservada que no llegó a dar respuesta. Atómico y sin pasar de 0
+     * ({@code llamadas > 0}); el caller debe llamarlo a lo sumo una vez por reserva ({@code ReservaConsultaIa}).
+     * Retorna las filas afectadas (0 si no había nada que devolver).
+     */
+    @Modifying
+    @Query(value = """
+        UPDATE hot_click_ai_uso_tb
+           SET llamadas = llamadas - 1
+         WHERE fk_id_empresa = :empId AND anio = :anio AND mes = :mes AND llamadas > 0
+        """, nativeQuery = true)
+    int liberarSlot(@Param("empId") Long empresaId,
+                    @Param("anio") int anio,
+                    @Param("mes") int mes);
 }

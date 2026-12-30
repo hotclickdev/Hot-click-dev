@@ -79,7 +79,10 @@ type PieCarritoMovilProps = {
   total: number
   onContinuar: () => void
   onWhatsApp: () => void
-  /** BAJO 360 px: se oculta mientras el resumen (que ya tiene su botón) está en pantalla, para no taparlo. */
+  /**
+   * BAJO 360 px: se oculta mientras el resumen está en pantalla, para no taparlo. El resumen móvil trae su propio
+   * botón «Continuar compra» (H-86), así que siempre queda uno visible.
+   */
   oculto?: boolean
 }
 
@@ -87,7 +90,7 @@ type PieCarritoMovilProps = {
 export function PieCarritoMovil({ total, onContinuar, onWhatsApp, oculto = false }: PieCarritoMovilProps) {
   const { t } = useTranslation()
   return (
-    <div data-pie-carrito aria-hidden={oculto || undefined} className={`sticky bottom-0 z-40 ${oculto ? 'hidden' : 'flex'} flex-col gap-[10px] border-t border-hc-n-200 bg-hc-n-0 px-4 pb-6 pt-3`}>
+    <div data-pie-carrito aria-hidden={oculto || undefined} className={`sticky bottom-0 z-40 ${oculto ? 'hidden' : 'flex'} flex-col gap-[10px] border-t border-hc-n-200 bg-hc-n-0 px-4 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-3`}>
       <button
         type="button"
         onClick={onWhatsApp}

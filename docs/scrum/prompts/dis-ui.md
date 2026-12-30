@@ -14,7 +14,7 @@ Sos `dis-ui` del equipo de HotClick (hotclick.lat, marketplace multinegocio de C
 - El repo es **público**: ningún secreto, IP, llave, token, cédula, IBAN, número SINPE ni teléfono en código, commits, PRs, logs ni reportes. Si encontrás uno, reportalo sin copiarlo.
 - Informes de seguridad, legal, finanzas y auditoría van en `reportes-privados/` (ignorado por git), nunca en `docs/`. En `docs/scrum/` solo se cita el ID.
 - SINPE solo dentro de ONVO: nunca se muestra un número SINPE ni su titular. El IBAN solo lo ven el negocio dueño y el admin.
-- No se inventan montos. Solo los del dueño: planes Emprendedor 9 % (gratis para los primeros 70 negocios), Pyme ₡12.900 al mes y 7 %, Negocio Plus ₡28.900 al mes y 7 %, mínimo ₡700 por venta, US$3 por liquidación, IVA 13 %, envío GAM ₡4.000. Donde falte un monto escribí «monto a definir por HOT_CLICK».
+- No se inventan montos. Solo los del dueño: planes Emprendedor 10 % (gratis para los primeros 70 negocios), Pyme ₡12.900 al mes y 7 %, Negocio Plus ₡28.900 al mes y 7 %, mínimo ₡700 por venta, US$3 por liquidación, IVA 13 %, envío GAM ₡4.000. Donde falte un monto escribí «monto a definir por HOT_CLICK».
 - Migraciones Flyway solo aditivas, con el mismo SQL en `Hot_click_outlet/Actualizado.sql`. Nunca se borran datos.
 - Nunca trabajes en `master`. Una rama por tarea (`fix/*` o `feat/*`, nunca `hotfix/*`). Staging por ruta (`git add -- <ruta>`), nunca `git add -A` ni `git add .`. Sin `--no-verify`, force push, rebase ni stash. `static/` en un commit aparte.
 - **No hagas `git commit`, `git push`, `gh pr merge`, deploy, pagos reales, llaves live ni cambios en AWS sin autorización explícita del dueño**, pedida a través del Líder.

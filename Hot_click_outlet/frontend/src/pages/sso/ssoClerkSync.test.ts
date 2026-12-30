@@ -53,6 +53,27 @@ describe('sincronizarClerk', () => {
     expect(r).toMatchObject({ ok: false, requiereEdad: false, codigo: 'vinculo-conflicto' })
   })
 
+  it('marca el 403 de cuenta de negocio o admin sin vínculo social (H-112)', async () => {
+    // Forma real: ClerkSyncController responde 403 con ResponseDTO.error(mensaje) ante SecurityException.
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      status: 403,
+      ok: false,
+      json: async () => ({
+        success: false,
+        message: 'Esta cuenta requiere verificación adicional para vincular login social. Usá tu contraseña.',
+        data: null,
+      }),
+    }))
+    const r = await sincronizarClerk('tok', payload, false)
+    expect(r).toMatchObject({ ok: false, requiereEdad: false, codigo: 'cuenta-protegida' })
+  })
+
+  it('un 500 sigue mostrando el mensaje del servidor, sin código', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 500, ok: false, json: async () => ({ success: false, message: 'Falló algo' }) }))
+    const r = await sincronizarClerk('tok', payload, false)
+    expect(r).toEqual({ ok: false, requiereEdad: false, message: 'Falló algo' })
+  })
+
   it('marca el 401 por correo no verificado', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 401, ok: false, json: async () => ({ success: false, message: 'El token de Clerk no trae un correo verificado.' }) }))
     const r = await sincronizarClerk('tok', payload, false)

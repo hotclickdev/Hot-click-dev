@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import api from '@/services/api'
+import useAuthStore from '@/store/authStore'
 import type { TenantFeatures, TenantInfo, TenantUso } from '@/types/tienda'
 
 type TenantState = {
@@ -22,12 +23,17 @@ type TenantState = {
   loading: boolean
   loadError: boolean
   estadoEmpresa: string | null
+  /** Plan elegido al registrarse; solo informa, no es el plan activo. */
+  planSolicitado: string | null
   visibilidadPublica: boolean | null
+  /** La ocultó un administrador de HotClick: el negocio no la puede volver a publicar (S-984-1). */
+  ocultaPorPlataforma: boolean
   /** `GET /tenant/info`: true solo si este negocio recibiría hoy el primer mes gratis. Ausente = false. */
   primerMesGratisDisponible: boolean
   loadTenantInfo: () => Promise<void>
   loadTenantUso: () => Promise<void>
-  setEmpresaStatus: (status: { estadoEmpresa?: string | null; visibilidadPublica?: boolean }) => void
+  /** Sin `ocultaPorPlataforma` se conserva el último valor conocido. */
+  setEmpresaStatus: (status: { estadoEmpresa?: string | null; visibilidadPublica?: boolean; ocultaPorPlataforma?: boolean }) => void
   hasFeature: (feature: string) => boolean
   isAtLimit: (entidad: 'productos' | 'usuarios') => boolean
   usoPorcentaje: (entidad: 'productos' | 'usuarios') => number
@@ -79,13 +85,21 @@ const useTenantStore = create<TenantState>((set, get) => ({
   loadError: false,
 
   estadoEmpresa: null,
+  planSolicitado: null,
   visibilidadPublica: null,
+  ocultaPorPlataforma: false,
   primerMesGratisDisponible: false,
 
   // ── Acciones ─────────────────────────────────────────────────────────────
 
   loadTenantInfo: async () => {
     if (get().loading) return
+    // QA C-17: el servidor no le da /tenant/info al CAJERO («Solo caja»); pedirlo solo dejaba un 403 de fondo en
+    // cada pantalla de la caja. Queda como cargado con los valores por defecto (lo mismo que tras el 403).
+    if (useAuthStore.getState().userRole === 'CAJERO') {
+      set({ loaded: true, loading: false, loadError: false })
+      return
+    }
     set({ loading: true })
     try {
       const { data } = await api.get<TenantInfo>('/tenant/info')
@@ -94,6 +108,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
         planId:       data.planId       ?? null,
         estadoPlan:   data.estadoPlan   ?? 'ACTIVO',
         estadoEmpresa: data.estadoEmpresa ?? get().estadoEmpresa,
+        planSolicitado: data.planSolicitado ?? null,
         trialDias:    data.trialDias    ?? -1,
         fechaVenc:    data.fechaVenc    ?? null,
         timezone:     data.timezone     ?? 'America/Costa_Rica',
@@ -121,9 +136,10 @@ const useTenantStore = create<TenantState>((set, get) => ({
     } catch { /* silencioso */ }
   },
 
-  setEmpresaStatus: ({ estadoEmpresa, visibilidadPublica }) => set({
+  setEmpresaStatus: ({ estadoEmpresa, visibilidadPublica, ocultaPorPlataforma }) => set({
     estadoEmpresa: estadoEmpresa ?? null,
     visibilidadPublica: visibilidadPublica === true,
+    ocultaPorPlataforma: ocultaPorPlataforma ?? get().ocultaPorPlataforma,
   }),
 
   /**
@@ -171,7 +187,7 @@ const useTenantStore = create<TenantState>((set, get) => ({
     trialDias: -1, fechaVenc: null, features: {},
     usoProductos: 0, usoUsuarios: 0,
     loaded: false, loading: false, loadError: false,
-    estadoEmpresa: null, visibilidadPublica: null, primerMesGratisDisponible: false,
+    estadoEmpresa: null, planSolicitado: null, visibilidadPublica: null, ocultaPorPlataforma: false, primerMesGratisDisponible: false,
   }),
 }))
 

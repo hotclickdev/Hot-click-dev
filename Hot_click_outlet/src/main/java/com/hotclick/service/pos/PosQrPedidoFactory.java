@@ -48,6 +48,7 @@ public class PosQrPedidoFactory {
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private PosQrSessionService                sessionService;
     @Autowired private VentaAvisoService                  ventaAvisoService;
+    @Autowired private com.hotclick.controller.crm.CrmAccessGuard crmAccessGuard;
     @Autowired private PosQrStockReserva                  stockReserva;
     @Autowired(required = false) private PosSinpeOnvoService sinpeOnvo;
 
@@ -56,7 +57,7 @@ public class PosQrPedidoFactory {
             List<Map<String, Object>> items = leerItems(sesion);
             Empresa empresa = sesion.getEmpresa();
             Usuario cajero  = sesion.getUsuario();
-            Usuario cliente = resolverCliente(sesion.getClienteId());
+            Usuario cliente = resolverCliente(sesion.getClienteId(), empresa == null ? null : empresa.getId());
             Bodega bodega   = resolverBodega(sesion.getBodegaId(), empresa.getId());
 
             // ALTO 2: la reserva propia se devuelve y se vuelve a validar con bloqueo. Si no alcanza, se cobró
@@ -98,9 +99,20 @@ public class PosQrPedidoFactory {
         return sessionService.getMapper().readValue(sesion.getItemsJson(), new TypeReference<>() {});
     }
 
-    Usuario resolverCliente(Long clienteId) {
-        if (clienteId == null) return clienteMostradorResolver.mostrador();
-        return usuarioRepo.findById(clienteId).orElseGet(clienteMostradorResolver::mostrador);
+    /**
+     * El cobro ya se hizo, así que no se falla: si el cliente ya no es de la cartera del negocio (o no existe)
+     * la venta queda a nombre del cliente de mostrador y nunca se cuelga de un cliente ajeno.
+     */
+    Usuario resolverCliente(Long clienteId, Long empresaId) {
+        if (clienteId == null || Constants.ID_USUARIO_MOSTRADOR.equals(clienteId)) {
+            return clienteMostradorResolver.mostrador();
+        }
+        Usuario cliente = usuarioRepo.findById(clienteId).orElse(null);
+        if (cliente == null || !crmAccessGuard.clientePerteneceAEmpresa(cliente, empresaId)) {
+            log.warn("[POS-QR] Cliente fuera de la cartera del negocio; la venta usa mostrador (empresa={})", empresaId);
+            return clienteMostradorResolver.mostrador();
+        }
+        return cliente;
     }
 
     Bodega resolverBodega(Long bodegaId, Long empresaId) {
@@ -123,6 +135,7 @@ public class PosQrPedidoFactory {
         pedido.setEmpresa(empresa);
         pedido.setOrigen(OrigenPedido.POS.codigo());
         pedido.setEstadoPedido("ENTREGADO");
+        com.hotclick.service.pedido.PedidoFechaEntrega.registrarSiEntregado(pedido);
         pedido.setMetodoEnvio("RETIRO");
         pedido.setMetodoPago(metodoPago);
         pedido.setCostoEnvio(0);
@@ -131,6 +144,10 @@ public class PosQrPedidoFactory {
         pedido.setMontoImpuesto(0);
         pedido.setEstado(Constants.ESTADO_ACTIVO);
         pedido.setNotas(notaConCajero(sesion.getNotas(), cajero));
+        if (sesion.isFacturaElectronica() && sesion.getReceptorFacturaIdentificacion() != null) {
+            pedido.setReceptorFactura(sesion.getReceptorFacturaTipo(), sesion.getReceptorFacturaIdentificacion(),
+                sesion.getReceptorFacturaNombre(), sesion.getReceptorFacturaCorreo());
+        }
         // P-04: SINPE POS cobrado por ONVO con llave de prueba queda fuera de facturación, métricas y wallet.
         if (sinpeOnvo != null && sinpeOnvo.esCobroDePrueba(sesion)) pedido.setEsPrueba(true);
         return pedido;
@@ -247,6 +264,7 @@ public class PosQrPedidoFactory {
 
     private void marcarPagado(PosQrSesion sesion, Pedido saved) {
         sesion.setEstado("PAGADO");
+        sesion.limpiarReceptorFactura(); // ya quedó copiado al pedido
         sesion.setFechaPago(LocalDateTime.now(Constants.ZONA_CR));
         sesion.setPedidoId(saved.getId());
         posQrRepo.save(sesion);

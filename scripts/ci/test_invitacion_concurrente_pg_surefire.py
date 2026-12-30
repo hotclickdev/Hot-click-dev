@@ -11,6 +11,7 @@ gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
 SUITE = "com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest"
+CASOS = ["dosAceptacionesSimultaneas", "dosInvitacionesPorElUltimoLugar"]
 
 
 def _xml(casos, skipped=0, failures=0, errors=0, tests=None, hijo_en=None):
@@ -41,38 +42,42 @@ class GateInvitacionPg(unittest.TestCase):
             os.utime(self.xml, (t, t))
 
     def test_pasa_exacto(self):
-        self.escribir(_xml(["dosAceptacionesSimultaneas"]))
+        self.escribir(_xml(CASOS))
         self.assertEqual(gate.main(self.xml, self.marca), 0)
+
+    def test_falla_si_falta_un_caso(self):
+        self.escribir(_xml(CASOS[:1]))
+        self.assertEqual(gate.main(self.xml, self.marca), 1)
 
     def test_falla_si_falta_el_xml(self):
         self.assertEqual(gate.main(self.xml, self.marca), 1)
 
     def test_falla_si_falta_la_marca(self):
-        self.escribir(_xml(["dosAceptacionesSimultaneas"]))
+        self.escribir(_xml(CASOS))
         self.assertEqual(gate.main(self.xml, os.path.join(self.dir, "no-existe")), 1)
 
     def test_falla_si_xml_viejo(self):
-        self.escribir(_xml(["dosAceptacionesSimultaneas"]), viejo=True)
+        self.escribir(_xml(CASOS), viejo=True)
         self.assertEqual(gate.main(self.xml, self.marca), 1)
 
     def test_falla_si_skipped(self):
-        self.escribir(_xml(["dosAceptacionesSimultaneas"], skipped=1, hijo_en=("dosAceptacionesSimultaneas", "skipped")))
+        self.escribir(_xml(CASOS, skipped=1, hijo_en=(CASOS[0], "skipped")))
         self.assertEqual(gate.main(self.xml, self.marca), 1)
 
     def test_falla_si_failures_o_errors(self):
-        self.escribir(_xml(["dosAceptacionesSimultaneas"], failures=1))
+        self.escribir(_xml(CASOS, failures=1))
         self.assertEqual(gate.main(self.xml, self.marca), 1)
-        self.escribir(_xml(["dosAceptacionesSimultaneas"], errors=1))
+        self.escribir(_xml(CASOS, errors=1))
         self.assertEqual(gate.main(self.xml, self.marca), 1)
 
     def test_falla_si_cuenta_distinta(self):
-        self.escribir(_xml(["dosAceptacionesSimultaneas", "otro"]))
+        self.escribir(_xml([*CASOS, "otro"]))
         self.assertEqual(gate.main(self.xml, self.marca), 1)
         self.escribir(_xml([]))
         self.assertEqual(gate.main(self.xml, self.marca), 1)
 
     def test_falla_si_el_caso_no_es_el_esperado(self):
-        self.escribir(_xml(["otroCaso"]))
+        self.escribir(_xml([CASOS[0], "otroCaso"]))
         self.assertEqual(gate.main(self.xml, self.marca), 1)
 
     def test_falla_con_xml_ilegible(self):

@@ -85,8 +85,8 @@ class FiscalControllersAutorizacionTest {
     @DisplayName("Bean Validation de los cuerpos")
     void validacion() {
         Validator v = Validation.buildDefaultValidatorFactory().getValidator();
-        assertThat(v.validate(new ReglasFiscalesRequest("SIMPLIFICADO", new BigDecimal("14.00"), 7, 20000, 0))).isEmpty();
-        assertThat(v.validate(new ReglasFiscalesRequest("RARO", new BigDecimal("14.00"), 7, 20000, 0))).isNotEmpty();
+        assertThat(v.validate(new ReglasFiscalesRequest("SIMPLIFICADO", new BigDecimal("13.00"), 7, 20000, 0))).isEmpty();
+        assertThat(v.validate(new ReglasFiscalesRequest("RARO", new BigDecimal("13.00"), 7, 20000, 0))).isNotEmpty();
         assertThat(v.validate(new ReglasFiscalesRequest("SIMPLIFICADO", new BigDecimal("51"), 7, 20000, 0))).isNotEmpty();
         assertThat(v.validate(new ReglasFiscalesRequest("SIMPLIFICADO", new BigDecimal("14.00"), 0, 20000, 0))).isNotEmpty();
         assertThat(v.validate(new ReglasFiscalesRequest("SIMPLIFICADO", null, 7, 20000, 0))).isNotEmpty();

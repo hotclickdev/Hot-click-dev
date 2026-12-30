@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -26,7 +26,7 @@ import { runDrift, buildIssueBody as buildDriftBody } from './flyway-jpa-drift.m
 import { runSpaStale, buildIssueBody as buildSpaBody } from './spa-stale.mjs';
 import { fetchSentryIssues, buildDigestBody, collectHealthFallback } from './sentry-digest.mjs';
 import { classifyOpenPr, buildPrComment, buildHumanIssue, ciPassed } from './dependabot-weekly.mjs';
-import { analyzeCommitGate, formatVerdict, runTouchedTests } from './commit-gate.mjs';
+import { analyzeCommitGate, commentFromFile, formatVerdict, publishVerdict, runTouchedTests } from './commit-gate.mjs';
 import { buildDiagnosis, pickFailedJobName, runDiagnosis } from './ci-red-diagnose.mjs';
 import { buildOutageBody, runHealthPager } from './health-pager.mjs';
 import { evaluateDependabot } from './lib.mjs';
@@ -288,6 +288,25 @@ describe('E4 commit-gate', () => {
     });
     assert.equal(conBlocker.flyway.ok, true);
     assert.equal(conBlocker.verdict, 'BLOQUEADO');
+  });
+
+  it('el paso que ejecuta tests del PR no recibe token; el comentario va en un paso aparte', () => {
+    const wf = readFileSync(new URL('../../.github/workflows/commit-gate.yml', import.meta.url), 'utf8');
+    const pasos = wf.split(/\n(?= {6}- name:)/);
+    const tests = pasos.find((p) => p.includes('COMMIT_GATE_RUN_TESTS'));
+    const comentar = pasos.find((p) => p.includes('--comentar'));
+    assert.doesNotMatch(tests, /secrets\.|github\.token/);
+    assert.match(comentar, /GH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
+    assert.match(wf, /persist-credentials: false/);
+
+    const file = join(mkdtempSync(join(tmpdir(), 'e4-')), 'c.md');
+    const llamadas = [];
+    const upsert = (...args) => { llamadas.push(args); return true; };
+    assert.equal(commentFromFile(file, upsert), false);
+    publishVerdict('VEREDICTO: LISTO', file, upsert);
+    assert.equal(llamadas.length, 0);
+    assert.equal(commentFromFile(file, upsert), true);
+    assert.deepEqual(llamadas, [['hotclick-e4-commit-gate', '## E4 Commit-gate\n\nVEREDICTO: LISTO']]);
   });
 
   it('BLOQUEADO por agent log / .env; LISTO en diff limpio', () => {

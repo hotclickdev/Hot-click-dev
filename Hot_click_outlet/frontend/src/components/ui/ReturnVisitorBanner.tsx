@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { textosAvisoVuelta } from './avisoVueltaTextos'
 import useCartStore from '@/store/cartStore'
 import useWishlistStore from '@/store/wishlistStore'
 import IconoFigma from '@/components/comprador/IconoFigma'
@@ -31,6 +33,7 @@ function getVisitInfo(): VisitInfo {
 export default function ReturnVisitorBanner() {
   const [visible, setVisible] = useState(false)
   const [info, setInfo]       = useState<VisitInfo | null>(null)
+  const { t } = useTranslation()
   const location  = useLocation()
   const cartItems = useCartStore((s) => s.items)
   const wishCount = useWishlistStore((s) => s.items.length)
@@ -55,19 +58,12 @@ export default function ReturnVisitorBanner() {
     setVisible(false)
   }
 
-  if (!info || oculto) return null
-
-  const days = info.daysSince
-  let greeting = `¡Volviste después de ${days} días!`
-  if (days === 0) greeting = '¡Bienvenido de vuelta!'
-  else if (days === 1) greeting = '¡Volviste! Te extrañamos.'
+  if (!info || oculto || !visible) return null
 
   if (!visible) return null
   const conPedido = cartItems.length > 0
   const cantidad = conPedido ? cartItems.length : wishCount
-  const detalle = conPedido
-    ? `Tenés ${cantidad} producto${cantidad > 1 ? 's' : ''} en el pedido.`
-    : `Tenés ${cantidad} producto${cantidad > 1 ? 's' : ''} en tus favoritos.`
+  const { saludo: greeting, detalle, enlace } = textosAvisoVuelta(t, info.daysSince, conPedido, cantidad)
 
   return (
     <div className="mx-auto w-full max-w-[1232px] px-4 pt-3 lg:pt-4">
@@ -79,12 +75,12 @@ export default function ReturnVisitorBanner() {
           <span className="font-semibold text-hc-n-900">{greeting}</span>{' '}{detalle}
         </p>
         <Link to={conPedido ? '/carrito' : '/wishlist'} onClick={dismiss} className="shrink-0 text-[13px] font-semibold text-hc-blue-600">
-          {conPedido ? 'Ver pedido' : 'Ver favoritos'}
+          {enlace}
         </Link>
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Cerrar"
+          aria-label={t('avisoVuelta.cerrar')}
           className="relative flex size-4 shrink-0 items-center justify-center text-hc-n-600 after:absolute after:-inset-3"
         >
           <IconoFigma src={ICONOS_COMPRADOR.instalarCerrar} size={16} />

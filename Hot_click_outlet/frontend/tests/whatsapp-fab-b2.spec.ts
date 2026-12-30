@@ -90,7 +90,7 @@ test.describe('WhatsApp flotante — móvil 390', () => {
 
   // 2-oct-2026: Figma solo dibuja el botón en el Home (51:2262); el resto del visitante no lo monta.
   test('catálogo, categorías y servicios no montan el botón y dejan el hueco de la barra', async ({ page }) => {
-    for (const ruta of ['/productos', '/categorias']) {
+    for (const ruta of ['/productos?q=taza', '/categorias']) {
       await preparar(page, ruta)
       await expect(barra(page)).toBeVisible()
       await expect(fab(page)).toHaveCount(0)
@@ -107,7 +107,8 @@ test.describe('WhatsApp flotante — móvil 390', () => {
   test('sin conexión no monta el botón y deja la barra', async ({ page }) => {
     await preparar(page, '/sin-conexion')
     await expect(barra(page)).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+    // 86c0b86dd: logo y migas también se llaman «Inicio»; el activo es el de la barra.
+    await expect(barra(page).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
     await expect(fab(page)).toHaveCount(0)
     await expect(page.locator('footer')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()

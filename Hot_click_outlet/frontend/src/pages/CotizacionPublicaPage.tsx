@@ -15,7 +15,7 @@ const TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]'
 const ETIQUETA_MONO = 'font-mono text-[10px] font-medium text-hc-n-600'
 
 function Pantalla({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-hc-n-50 leading-[normal]">{children}</div>
+  return <main id="main-content" className="min-h-screen bg-hc-n-50 leading-[normal]">{children}</main>
 }
 
 /** Cotización pública (Figma `55:2332`). Solo se muestra y se consulta por WhatsApp: aceptarla no existe en el backend. */
@@ -45,7 +45,7 @@ export default function CotizacionPublicaPage() {
           icono={<IcoBuscarCaja size={28} />}
           titulo="Cotización no encontrada"
           texto="El enlace puede haber expirado o ser inválido."
-          accion={{ texto: 'Ir al catálogo', to: '/productos' }}
+          accion={{ texto: 'Ir al catálogo', to: '/categorias' }}
         />
       </Pantalla>
     )

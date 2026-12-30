@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   construirEventos, estadoGlobal, etiquetaPedido, fechaConAnio, fechaCorta, haceCuanto, iniciales,
-  pedidoEnCurso, productosPendientesDeOpinar, resumenDePedidos,
+  pedidoEnCurso, productosPendientesDeOpinar, resumenDePedidos, textoProductosPedido,
 } from './cuentaHelpers'
 import type { PedidoCliente } from '../../pedidos/pedidoHelpers'
 
@@ -41,6 +41,14 @@ describe('pedidos del comprador', () => {
   it('el pedido en curso es el primero que no terminó, con todos sus paquetes', () => {
     expect(pedidoEnCurso(GRUPO)?.map((p) => p.id)).toEqual([1, 2, 3])
     expect(pedidoEnCurso([{ id: 5, estadoPedido: 'ENTREGADO' }])).toBeNull()
+  })
+
+  it('nombra el producto del pedido en vez de repetir el estado (QA C-008, C-009)', () => {
+    const t = (clave: string, v?: Record<string, unknown>) => `${clave}:${String(v?.nombre)}+${String(v?.mas)}`
+    expect(textoProductosPedido(t, [{ items: [{ nombreProducto: 'Taza' }, { producto: { nombreProducto: 'Taza' } }] }])).toBe('Taza')
+    expect(textoProductosPedido(t, [{ items: [{ nombreProducto: 'Taza' }] }, { items: [{ nombreProducto: 'Café' }, { nombreProducto: 'Libreta' }] }]))
+      .toBe('cuenta.activo.productosMas:Taza+2')
+    expect(textoProductosPedido(t, [{ items: [{ nombreProducto: '  ' }] }])).toBe('')
   })
 })
 

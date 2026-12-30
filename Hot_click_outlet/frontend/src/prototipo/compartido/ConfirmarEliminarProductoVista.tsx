@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Boton, IconoEstado } from './ui'
 import EntradaPagina from './motion/EntradaPagina'
 
@@ -24,12 +25,13 @@ export default function ConfirmarEliminarProductoVista({
   onCancelar,
   encabezado,
 }: Props) {
+  const { t } = useTranslation()
   return (
     <>
       {encabezado}
       <EntradaPagina className="mx-auto flex w-full max-w-sm flex-col items-center gap-4">
         <IconoEstado variante="alerta" />
-        <h1 className="font-display text-xl font-bold">¿Eliminar este producto?</h1>
+        <h1 className="font-display text-xl font-bold">{t('admin.vendedor.producto.eliminarTitulo')}</h1>
         <p className="text-sm text-hc-muted">
           {cargando ? 'Cargando…' : `${nombre} se va a eliminar de tu catálogo. Esta acción no se puede deshacer.`}
         </p>

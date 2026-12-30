@@ -76,10 +76,11 @@ public class NegocioEmailBuilder {
     public String buildInvitacionMiembro(String correo, String nombre, String rolEnEmpresa,
                                          String nombreEmpresa, boolean cuentaNueva, String token) {
         String rolLabel = switch (rolEnEmpresa) {
-            case "EDITOR" -> "Editor — puede editar productos y pedidos";
-            case "LECTOR" -> "Lector — solo visualización";
-            case "ADMIN"  -> "Admin — acceso completo";
-            case "CAJERO" -> "Cajero — solo opera el punto de venta";
+            // Mismos nombres y alcances que la pantalla «Mi Equipo» (claves equipoRoles.* del frontend).
+            case "EDITOR" -> "Empleado: vende en la caja, atiende pedidos y maneja productos y stock";
+            case "LECTOR" -> "Empleado · solo lectura: mira pedidos, productos y stock sin cambiar nada";
+            case "ADMIN"  -> "Empleado · administrador: lo mismo que un Empleado y además cambia la visibilidad de la tienda";
+            case "CAJERO" -> "Empleado · solo caja: solo cobra en la caja (POS)";
             default -> rolEnEmpresa;
         };
 
@@ -104,6 +105,22 @@ public class NegocioEmailBuilder {
             + "</div>"
             + pasoBlock
             + layout.cta(ctaUrl, "Aceptar invitación")
+            + layout.footer("¿Tenés alguna pregunta?");
+    }
+
+    /** Aviso al dueño: soporte de HotClick invitó a alguien al equipo. Sin enlaces, tokens ni datos del soporte. */
+    public String buildAvisoSoporteInvitoMiembro(String nombreDueno, String nombreEmpresa,
+                                                 String nombreInvitado, String correoEnmascarado) {
+        return layout.abrirHtml()
+            + layout.header("Soporte invitó a alguien a tu equipo", "Queda registrado en tu negocio")
+            + layout.abrirCuerpo()
+            + "<p style='margin:0 0 6px;color:#14171C;font-size:16px'>Hola, <strong>" + layout.esc(nombreDueno) + "</strong>.</p>"
+            + "<p style='margin:0 0 20px;color:#4D5560;font-size:14px;line-height:1.6'>El equipo de soporte de HotClick invitó a <strong style='color:#14171C'>"
+            + layout.esc(nombreInvitado) + "</strong> (" + layout.esc(correoEnmascarado) + ") a sumarse a tu negocio <strong style='color:#14171C'>"
+            + layout.esc(nombreEmpresa) + "</strong> como Empleado de solo lectura.</p>"
+            + "<p style='color:#4D5560;background:#F8F9FB;border:1px solid #E4E7EC;border-radius:10px;padding:14px;margin:16px 0;font-size:14px;line-height:1.6'>"
+            + "La persona recibe un correo con un enlace para crear su propia contraseña. Hasta que acepte, no entra a tu negocio. "
+            + "Si no esperabas esto, podés cancelar la invitación en la sección Equipo de tu panel o escribirnos.</p>"
             + layout.footer("¿Tenés alguna pregunta?");
     }
 
@@ -182,7 +199,7 @@ public class NegocioEmailBuilder {
                 + "<p style='margin:0 0 24px;color:#4D5560;font-size:14px;line-height:1.6'>Publicamos tu reseña"
                 + (productoNombre != null ? " de <strong style='color:#14171C'>" + layout.esc(productoNombre) + "</strong>" : "")
                 + ". Gracias por ayudar a otros compradores.</p>"
-                + layout.cta(layout.urlSitio("/productos"), "Seguir comprando")
+                + layout.cta(layout.urlSitio("/categorias"), "Seguir comprando")
                 + layout.footer("¿Tenés alguna pregunta?");
         }
         return layout.abrirHtml()
@@ -226,5 +243,24 @@ public class NegocioEmailBuilder {
             + layout.esc(mascaraNueva) + "</strong>. La cuenta vigente no cambia hasta que HotClick lo apruebe.</p>"
             + layout.cta(layout.urlSitio("/admin"), "Ver métodos de cobro")
             + layout.footer("Si no fuiste vos, escribinos ya.");
+    }
+
+    /**
+     * Recordatorio de la factura de la quincena que el negocio le debe a HotClick. Sin multas: explica por qué importa
+     * (sin ese comprobante HotClick no puede respaldar el IVA) y lleva al panel, donde está el aviso para subir el XML.
+     */
+    public String buildRecordatorioFacturaHotclick(String nombre, String periodo, String fechaLimite, Integer montoCrc,
+                                                   int numero, int tope) {
+        return layout.abrirHtml()
+            + layout.header("Tu factura a HotClick está pendiente", "Recordatorio " + numero + " de " + tope)
+            + layout.abrirCuerpo()
+            + "<p style='margin:0 0 6px;color:#14171C;font-size:16px'>Hola, <strong>" + layout.esc(nombre) + "</strong>.</p>"
+            + layout.parrafo("Todavía no recibimos la factura electrónica de tus ventas de la quincena del "
+                + layout.esc(periodo) + ". El plazo era el " + layout.esc(fechaLimite) + ".")
+            + layout.tablaMontos(layout.filaMonto("Monto a facturar", layout.monto(montoCrc), true))
+            + layout.parrafo("Sin esa factura HotClick no puede respaldar ante Hacienda el IVA de esas ventas. "
+                + "Emitila en tu sistema de facturación y subí el XML en Mi dinero, pestaña Factura a HotClick.")
+            + layout.cta(layout.urlSitio("/admin"), "Ir al panel")
+            + layout.footer("¿Tenés dudas con la factura?");
     }
 }

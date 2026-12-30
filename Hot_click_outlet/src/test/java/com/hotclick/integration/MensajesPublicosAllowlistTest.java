@@ -159,13 +159,13 @@ class MensajesPublicosAllowlistTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Import /url: un NumberFormatException del JDK responde 400 genérico; una validación propia se ve")
     void importUrl() throws Exception {
-        doAnswer(numberFormatDeLibreria()).when(catalogoImportService).extraerDeUrl(any());
+        doAnswer(numberFormatDeLibreria()).when(catalogoImportService).extraerDeUrl(any(), any());
         String body = mockMvc.perform(post("/api/admin/importar/url").header("Authorization", tokenAprobada)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"url\":\"https://x.test\"}"))
             .andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString();
         assertGenerico(body);
 
-        doThrow(new IllegalArgumentException("La URL no es válida")).when(catalogoImportService).extraerDeUrl(any());
+        doThrow(new IllegalArgumentException("La URL no es válida")).when(catalogoImportService).extraerDeUrl(any(), any());
         assertTrue(mockMvc.perform(post("/api/admin/importar/url").header("Authorization", tokenAprobada)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"url\":\"https://x.test\"}"))
             .andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString()
@@ -175,8 +175,8 @@ class MensajesPublicosAllowlistTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Import /pdf y /csv: un NumberFormatException del JDK responde 400 genérico")
     void importPdfCsv() throws Exception {
-        doAnswer(numberFormatDeLibreria()).when(catalogoImportService).extraerDePdf(any());
-        doAnswer(numberFormatDeLibreria()).when(catalogoImportService).extraerDeCsv(any());
+        doAnswer(numberFormatDeLibreria()).when(catalogoImportService).extraerDePdf(any(), any());
+        doAnswer(numberFormatDeLibreria()).when(catalogoImportService).extraerDeCsv(any(), any());
         var archivo = new org.springframework.mock.web.MockMultipartFile("archivo", "a.bin", "application/octet-stream", new byte[]{1});
 
         for (String ruta : new String[]{"pdf", "csv"}) {
