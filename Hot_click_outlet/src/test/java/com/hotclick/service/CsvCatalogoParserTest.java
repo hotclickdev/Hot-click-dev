@@ -1,6 +1,7 @@
 package com.hotclick.service;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,6 +47,14 @@ class CsvCatalogoParserTest {
         var lista = CsvCatalogoParser.parsear("nombre;precio;descripcion\nSilla;10;\"dos\n\"\"lineas\"\"\"\n").orElseThrow();
         assertThat(lista).singleElement()
             .satisfies(p -> assertThat(p.getDescripcionCorta()).isEqualTo("dos\n\"lineas\""));
+    }
+
+    @Test
+    @Timeout(10)
+    void muchasComillasEnUnCampoNoCuestanCuadratico() {
+        String comillas = "\"".repeat(1_000_000);
+        var lista = CsvCatalogoParser.parsear("nombre,precio\nx" + comillas + ",100\n").orElseThrow();
+        assertThat(lista).singleElement().satisfies(p -> assertThat(p.getPrecioVenta()).isEqualTo(100));
     }
 
     @Test

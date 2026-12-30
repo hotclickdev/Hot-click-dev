@@ -156,7 +156,8 @@ public final class CsvCatalogoParser {
                 if (c == '"' && i + 1 < texto.length() && texto.charAt(i + 1) == '"') { cur.append('"'); i++; }
                 else if (c == '"') comillas = false;
                 else cur.append(c);
-            } else if (c == '"' && cur.toString().isBlank()) {
+            } else if (c == '"' && cur.chars().allMatch(Character::isWhitespace)) {
+                // Sin copiar el campo en cada comilla: con miles de ellas seguidas el costo sería cuadrático.
                 cur.setLength(0);
                 comillas = true;
             } else if (c == sep) {
