@@ -42,6 +42,11 @@ import java.util.Map;
  *   /api/auth/reenviar-verificacion → 3 / 300s
  *   /api/auth/refresh            → 30 / 60s
  *   /api/auth/change-password    →  5 / 300s
+ *   /api/auth/verificar-correo-negocio → 5 / 60s
+ *   /api/auth/verify-registration      → 5 / 60s
+ *   /api/auth/clerk-sync               → 10 / 60s
+ *   DELETE /api/public/shopping-assistant/session/** → 20 / 60s (un bucket por IP + prefijo)
+ *   DELETE /api/cart/abandoned/**                    → 20 / 60s (por id o por token, mismo bucket)
  *   /api/empresa/equipo          →  5 / 60s   (invitar al equipo, incluye CAJERO: cada POST puede mandar un correo;
  *                                              sin tope se bombardea una dirección)
  *   /api/auth/equipo-invitacion/** → 10 / 60s (consultar + aceptar-cuenta-nueva comparten UN bucket por IP + prefijo:
@@ -65,7 +70,8 @@ import java.util.Map;
  *   /api/admin/ai/chat                    → 20 / 60s
  *
  * Limits (GET y HEAD, per IP — endpoints públicos sin auth; HEAD comparte el bucket de GET porque
- * Spring MVC lo enruta al handler de GET. OPTIONS no ejecuta handler y PUT/PATCH/DELETE no están limitados aquí):
+ * Spring MVC lo enruta al handler de GET. OPTIONS no ejecuta handler y PUT/PATCH no están limitados aquí;
+ * DELETE solo en las rutas públicas de DELETE_PREFIX_LIMITS):
  *   /api/hacienda/contribuyente/** →  10 / 60s  (proxy a API externa de CR)
  *   /api/convenios/publicos        →  60 / 60s
  *   /api/marcas/publicas           →  60 / 60s
@@ -175,6 +181,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/reenviar-verificacion", new Limit(3, 300)),
         Map.entry("/api/auth/refresh",            new Limit(30,   60)),
         Map.entry("/api/auth/change-password",    new Limit(5,   300)),
+        // Códigos de verificación de correo y sync de Clerk: públicas
+        Map.entry("/api/auth/verificar-correo-negocio", new Limit(5,  60)),
+        Map.entry("/api/auth/verify-registration",      new Limit(5,  60)),
+        Map.entry("/api/auth/clerk-sync",               new Limit(10, 60)),
         // Invitar al equipo (envía un correo con enlace): frena el bombardeo de una dirección, como forgot-password
         Map.entry("/api/empresa/equipo",          new Limit(5,    60)),
         // D216: invitar como soporte (también manda correos y prueba códigos 2FA): tope más bajo
@@ -294,6 +304,17 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         new GetLimit("/api/productos",                  120,  60)
     );
 
+    // Borrado público: un bucket por IP + prefijo (cambiar el token o el id no abre otro cupo)
+    private static final List<PrefixLimit> DELETE_PREFIX_LIMITS = List.of(
+        new PrefixLimit("/api/public/shopping-assistant/session/", null, 20, 60),
+        new PrefixLimit("/api/cart/abandoned/", null, 20, 60)
+    );
+
+    private static final String MSG_INTENTOS =
+        "Demasiados intentos. Esperá un momento antes de volver a intentar.";
+    private static final String MSG_SOLICITUDES =
+        "Demasiadas solicitudes. Esperá un momento antes de volver a intentar.";
+
     // Configuración pública de solo lectura (igual para todos, sin datos de usuario): el checkout y cada página
     // las piden, y una IP compartida (CGNAT móvil) agotaba el tope de /api/public. Bucket propio y generoso;
     // además se sirven con Cache-Control + ETag. Login, registro, escritura, IA y subidas no entran aquí.
@@ -364,16 +385,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
             if (limit != null) {
                 String key = "ip:" + IpParaLlave.clave(ip) + ":" + bucket; // llave por /64 (B2)
-                if (!rateLimiter.tryAcquire(key, limit.maxRequests(), limit.windowSeconds())) {
-                    log.warn("[RATE-LIMIT] ip={} path={}", ip, RutaLogSegura.enmascarar(path));
-                    try { auditService.logRateLimitTriggered(ip, RutaLogSegura.enmascarar(path)); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
-                    response.setStatus(429);
-                    response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
-                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    response.getWriter().write(
-                        "{\"success\":false,\"message\":\"Demasiados intentos. Esperá un momento antes de volver a intentar.\"}");
-                    return;
-                }
+                if (!permite(response, key, limit, ip, path, "", MSG_INTENTOS)) return;
             }
         } else if ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)) {
             // HEAD: Spring MVC lo enruta al handler de GET y ejecuta el mismo código, así que comparte el
@@ -385,21 +397,37 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                     : GET_LIMITS) {
                 if (config || path.startsWith(gl.prefix())) {
                     String key = "ip:" + IpParaLlave.clave(ip) + ":GET:" + gl.prefix(); // llave por /64 (B2)
-                    if (!rateLimiter.tryAcquire(key, gl.maxRequests(), gl.windowSeconds())) {
-                        log.warn("[RATE-LIMIT] GET ip={} path={}", ip, RutaLogSegura.enmascarar(path));
-                        try { auditService.logRateLimitTriggered(ip, RutaLogSegura.enmascarar(path)); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
-                        response.setStatus(429);
-                        response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
-                        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                        response.getWriter().write(
-                            "{\"success\":false,\"message\":\"Demasiadas solicitudes. Esperá un momento antes de volver a intentar.\"}");
-                        return;
-                    }
+                    Limit limite = new Limit(gl.maxRequests(), gl.windowSeconds());
+                    if (!permite(response, key, limite, ip, path, "GET ", MSG_SOLICITUDES)) return;
                     break; // first prefix wins
+                }
+            }
+        } else if ("DELETE".equalsIgnoreCase(method)) {
+            String ip = clientIpResolver.resolve(request);
+            for (PrefixLimit pl : DELETE_PREFIX_LIMITS) {
+                if (pl.aplica(path)) {
+                    String key = "ip:" + IpParaLlave.clave(ip) + ":DELETE:" + pl.bucket(path);
+                    Limit limite = new Limit(pl.maxRequests(), pl.windowSeconds());
+                    if (!permite(response, key, limite, ip, path, "DELETE ", MSG_INTENTOS)) return;
+                    break;
                 }
             }
         }
 
         chain.doFilter(request, response);
+    }
+
+    /** True si la petición cabe en el tope; si no, deja escrita la respuesta 429 y la auditoría. */
+    private boolean permite(HttpServletResponse response, String key, Limit limit,
+                            String ip, String path, String metodo, String mensaje) throws IOException {
+        if (rateLimiter.tryAcquire(key, limit.maxRequests(), limit.windowSeconds())) return true;
+        String ruta = RutaLogSegura.enmascarar(path);
+        log.warn("[RATE-LIMIT] {}ip={} path={}", metodo, ip, ruta);
+        try { auditService.logRateLimitTriggered(ip, ruta); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
+        response.setStatus(429);
+        response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.getWriter().write("{\"success\":false,\"message\":\"" + mensaje + "\"}");
+        return false;
     }
 }
