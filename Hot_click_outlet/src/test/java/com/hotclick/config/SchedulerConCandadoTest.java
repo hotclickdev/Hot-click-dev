@@ -30,7 +30,8 @@ class SchedulerConCandadoTest {
         for (var bd : scanner.findCandidateComponents("com.hotclick")) {
             Class<?> clase = ClassUtils.resolveClassName(bd.getBeanClassName(), getClass().getClassLoader());
             for (Method m : clase.getDeclaredMethods()) {
-                if (!m.isAnnotationPresent(Scheduled.class)) continue;
+                // getAnnotationsByType también ve @Schedules y los @Scheduled repetidos.
+                if (m.getAnnotationsByType(Scheduled.class).length == 0) continue;
                 total++;
                 if (!m.isAnnotationPresent(SchedulerLock.class)) {
                     sinCandado.add(clase.getSimpleName() + "." + m.getName());
