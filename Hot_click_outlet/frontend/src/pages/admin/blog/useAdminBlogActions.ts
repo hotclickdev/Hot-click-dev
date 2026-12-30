@@ -1,4 +1,5 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react'
+import { useTranslation } from 'react-i18next'
 import { blogService } from '@/services/blogService'
 import { listaBlogDesdeRespuesta, type BlogForm } from './blogHelpers'
 import type { Id, JsonBody } from '@/types/api'
@@ -16,6 +17,7 @@ type AdminBlogActionsDeps = {
  */
 export function useAdminBlogActions(deps: AdminBlogActionsDeps) {
   const { showToast, setLista, setLoading } = deps
+  const { t } = useTranslation()
 
   const fetchLista = useCallback(async () => {
     try {
@@ -37,11 +39,11 @@ export function useAdminBlogActions(deps: AdminBlogActionsDeps) {
   }, [fetchLista, showToast])
 
   const handleDelete = useCallback(async (id?: Id) => {
-    if (!confirm('¿Eliminar esta entrada?')) return
+    if (!confirm(t('fijos.confirm.eliminarEntrada'))) return
     await blogService.delete(id as Id)
     showToast('Eliminada', 'success')
     setLista(prev => prev.filter(e => e.id !== id))
-  }, [setLista, showToast])
+  }, [setLista, showToast, t])
 
   const togglePublicado = useCallback(async (e: BlogForm) => {
     try {
