@@ -67,7 +67,7 @@ function aliasNsfwjs() {
  * `es.json?resto` (ver `src/i18n/textosEsResto.ts`) como módulo propio: Vite 8 no convierte un JSON con query,
  * ni al compilar ni en el servidor de desarrollo. Un export por grupo, así cada archivo compilado lleva solo los textos que nombra.
  */
-function textosEsResto() {
+export function textosEsResto() {
   const id = '\0textos-es-resto'
   const archivo = path.resolve(directorioFrontend, 'src/i18n/locales/es.json')
   return {
