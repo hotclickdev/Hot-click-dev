@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
 import {
   descripcionVisible,
@@ -8,6 +8,7 @@ import {
 import { empresaService } from '@/services/empresaService'
 import { confirmarAntesDeSubir } from '@/utils/avisoDesnudez/confirmarFoto'
 import { armarDescripcion } from './datosNegocioHelpers'
+import { inicialDe, vitrinaTrasGuardar } from './vitrinaGuardado'
 import { urlSubida } from './vitrinaUrl'
 
 export type Vitrina = {
@@ -27,24 +28,33 @@ export function useVitrinaEditable() {
   const toast = useToast()
   const [vitrina, setVitrina] = useState<Vitrina | null>(null)
   const [errorCarga, setErrorCarga] = useState('')
+  const [sinNegocio, setSinNegocio] = useState(false)
   const [subiendo, setSubiendo] = useState<Imagen | ''>('')
   const [guardando, setGuardando] = useState(false)
+  const peticion = useRef(0)
 
-  useEffect(() => {
-    let vivo = true
+  function cargar() {
+    const id = ++peticion.current
+    setSinNegocio(false)
+    setErrorCarga('')
     empresaService.getPerfil()
       .then(({ data }) => {
-        if (!vivo) return
+        if (peticion.current !== id) return
         const empresa = unwrapEmpresa(data)
-        if (!empresa?.id) { setErrorCarga('No se encontró el negocio.'); return }
+        if (!empresa?.id) {
+          setSinNegocio(true)
+          setErrorCarga('No se encontró el negocio.')
+          return
+        }
         setVitrina(vitrinaDesde(empresa.nombreComercial || empresa.nombreEmpresa || '', empresa))
       })
       .catch((err: unknown) => {
         console.error('[vitrina]', err)
-        if (vivo) setErrorCarga('No se pudo cargar tu tienda.')
+        if (peticion.current === id) setErrorCarga('No se pudo cargar tu tienda.')
       })
-    return () => { vivo = false }
-  }, [])
+  }
+
+  useEffect(() => { cargar() }, [])
 
   function cambiar(campo: 'nombre' | 'tagline' | 'descripcion', valor: string) {
     setVitrina((prev) => (prev ? { ...prev, [campo]: valor } : prev))
@@ -56,15 +66,16 @@ export function useVitrinaEditable() {
       toast({ message: 'El nombre de la tienda es requerido', type: 'error' })
       return
     }
+    const nombreEnviado = vitrina.nombre
     const descripcion = armarDescripcion(vitrina.descripcion, vitrina.descRaw)
     setGuardando(true)
     try {
       await empresaService.updatePerfil({
-        nombreComercial: vitrina.nombre.trim(),
+        nombreComercial: nombreEnviado.trim(),
         tagline: vitrina.tagline.trim(),
         descripcion,
       })
-      setVitrina({ ...vitrina, nombre: vitrina.nombre.trim(), descRaw: descripcion, inicial: inicialDe(vitrina.nombre) })
+      setVitrina((prev) => (prev ? vitrinaTrasGuardar(prev, { nombre: nombreEnviado, descripcion }) : prev))
       toast({ message: 'Textos de la tienda guardados', type: 'success' })
     } catch (err: unknown) {
       toast({ message: mensajeErrorEmpresa(err, 'No se pudieron guardar los textos'), type: 'error' })
@@ -75,6 +86,8 @@ export function useVitrinaEditable() {
 
   async function subirImagen(tipo: Imagen, file?: File) {
     if (!file) return
+    if (subiendo) return
+    if (tipo === 'portada' && guardando) return
     setSubiendo(tipo)
     try {
       if (!(await confirmarAntesDeSubir(file))) return
@@ -96,6 +109,7 @@ export function useVitrinaEditable() {
   }
 
   async function quitarPortada() {
+    if (subiendo === 'portada') return
     setGuardando(true)
     try {
       await empresaService.updatePerfil({ ogImagenUrl: '' })
@@ -107,11 +121,7 @@ export function useVitrinaEditable() {
     }
   }
 
-  return { vitrina, errorCarga, subiendo, guardando, cambiar, guardarTextos, subirImagen, quitarPortada }
-}
-
-function inicialDe(nombre: string): string {
-  return (nombre.trim() || 'T').slice(0, 1).toUpperCase()
+  return { vitrina, errorCarga, sinNegocio, subiendo, guardando, cambiar, guardarTextos, subirImagen, quitarPortada, recargar: cargar }
 }
 
 function vitrinaDesde(nombre: string, empresa: { tagline?: string | null; descripcion?: string; logoUrl?: string | null; ogImagenUrl?: string | null }): Vitrina {

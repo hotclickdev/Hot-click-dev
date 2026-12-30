@@ -41,9 +41,11 @@ type Props = Readonly<{
   onPrecioMaxChange: (v: string) => void
   imagenUrl: string
   onImagenChange: (v: string) => void
-  /** Solo en alta: bodega del stock (en edición no se mueve). */
+  /** Bodega del stock; sin `onBodegaChange` no se muestra (dato oculto para el equipo). */
   bodegaId?: string
   onBodegaChange?: (id: string) => void
+  ocultaCostos?: boolean
+  ocultaExistencias?: boolean
   errorSubmit: string | null
 }>
 
@@ -81,6 +83,8 @@ export default function PasosProductoVendedor({
   onImagenChange,
   bodegaId = '',
   onBodegaChange,
+  ocultaCostos = false,
+  ocultaExistencias = false,
   errorSubmit,
 }: Props) {
   const { t } = useTranslation()
@@ -108,14 +112,16 @@ export default function PasosProductoVendedor({
       ) : null}
       {idPaso === 'precios' ? (
         <div className="flex flex-col gap-3">
-          <StepperNumero
-            etiqueta="Precio de compra"
-            value={compra}
-            onChange={onCompraChange}
-            maximo={PRECIO_MAX}
-            placeholder={editar ? undefined : '₡ 0'}
-            errorMensaje={errorPrecioProducto('precio de compra', compra)}
-          />
+          {ocultaCostos ? null : (
+            <StepperNumero
+              etiqueta="Precio de compra"
+              value={compra}
+              onChange={onCompraChange}
+              maximo={PRECIO_MAX}
+              placeholder={editar ? undefined : '₡ 0'}
+              errorMensaje={errorPrecioProducto('precio de compra', compra)}
+            />
+          )}
           <StepperNumero
             etiqueta="Precio de venta"
             value={venta}
@@ -124,7 +130,7 @@ export default function PasosProductoVendedor({
             placeholder={editar ? undefined : '₡ 0'}
             errorMensaje={errorPrecioProducto('precio de venta', venta)}
           />
-          <AvisoVentaBajoCosto compra={compra} venta={venta} />
+          {ocultaCostos ? null : <AvisoVentaBajoCosto compra={compra} venta={venta} />}
         </div>
       ) : null}
       {idPaso === 'cobro' ? (
@@ -140,6 +146,7 @@ export default function PasosProductoVendedor({
           onPrecioMaxChange={onPrecioMaxChange}
           compra={compra}
           onCompraChange={onCompraChange}
+          ocultaCostos={ocultaCostos}
           venta={venta}
           onVentaChange={onVentaChange}
         />
@@ -153,7 +160,7 @@ export default function PasosProductoVendedor({
             placeholder={editar ? undefined : 'Ej: Auriculares con estuche de carga…'}
             clearable
           />
-          {!personalizado ? (
+          {!personalizado && ocultaExistencias ? null : !personalizado ? (
             <Campo
               etiqueta="Stock disponible"
               value={stock}
@@ -171,8 +178,8 @@ export default function PasosProductoVendedor({
               </p>
             ) : null
           )}
-          {!personalizado && !editar && onBodegaChange ? (
-            <ChipsBodegaProducto bodegaId={bodegaId} onChange={onBodegaChange} />
+          {!personalizado && onBodegaChange ? (
+            <ChipsBodegaProducto bodegaId={bodegaId} onChange={onBodegaChange} conservar={editar} />
           ) : null}
         </>
       ) : null}

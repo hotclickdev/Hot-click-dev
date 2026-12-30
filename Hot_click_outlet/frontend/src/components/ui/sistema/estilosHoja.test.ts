@@ -19,4 +19,13 @@ describe('velo de la hoja inferior', () => {
     expect(valores.length).toBeGreaterThanOrEqual(2)
     for (const a of valores) expect(a).toBeLessThan(1)
   })
+
+  it('la hoja deja libre la zona segura inferior (barra de gestos) sin cambiar el relleno base', () => {
+    expect(hoja).toContain('pb-[calc(28px+env(safe-area-inset-bottom,0px))]')
+  })
+
+  it('el alto de la hoja usa 92dvh con 92vh de respaldo que no le gana', () => {
+    expect(hoja).toContain('max-h-[92vh]')
+    expect(hoja).toContain('supports-[height:1dvh]:max-h-[92dvh]')
+  })
 })

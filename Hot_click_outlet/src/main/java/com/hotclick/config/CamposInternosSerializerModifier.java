@@ -14,12 +14,17 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.PedidoItem;
 import com.hotclick.model.Producto;
+import com.hotclick.security.VisibilidadEmpleado;
+import com.hotclick.security.VisibilidadEmpleado.Dato;
 import com.hotclick.service.contacto.ContactoTextoFiltro;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -83,6 +88,22 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
 
     private final transient LongNullablePredicate puedeVerInternos;
     private final transient LongNullablePredicate permiteContactoPublico;
+    private transient Supplier<VisibilidadEmpleado> empleado;
+
+    /** Lo que el dueño puede ocultarle a su equipo, por dato. */
+    static final Set<String> EMPLEADO_COSTOS = Set.of("precioCompra", "margenGanancia", "roiPorcentaje", "costoAlmacenaje",
+        "costoTotalProductos", "utilidadBruta", "margenGananciaPedido", "costoUnitarioMomento", "utilidadItem");
+    static final Set<String> EMPLEADO_EXISTENCIAS = Set.of("stock", "stockActual", "stockDisponible", "stockMinimo",
+        "stockMaximo", "advertenciasStock");
+    /** El catálogo público no los publica: se recortan también cuando el equipo consulta esas rutas. */
+    static final Set<String> EMPLEADO_UMBRALES = Set.of("stockMinimo", "stockMaximo");
+    static final Set<String> EMPLEADO_BODEGA = Set.of("bodega");
+
+    /** Activa el recorte por configuración del dueño; sin llamarlo nada cambia. */
+    public CamposInternosSerializerModifier conEmpleado(Supplier<VisibilidadEmpleado> proveedor) {
+        this.empleado = proveedor;
+        return this;
+    }
 
     public CamposInternosSerializerModifier(LongNullablePredicate puedeVerInternos) {
         this(puedeVerInternos, empresaId -> false);
@@ -112,7 +133,11 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
                     resultado.add(p);
                 }
             }
-            return resultado;
+            List<BeanPropertyWriter> segunEquipo = ocultarAlEmpleado(resultado, Map.of(
+                Dato.COSTOS, EMPLEADO_COSTOS, Dato.EXISTENCIAS, EMPLEADO_EXISTENCIAS, Dato.BODEGA, EMPLEADO_BODEGA),
+                (bean, dato) -> empleado.get().oculta((Producto) bean, dato));
+            return ocultarAlEmpleado(segunEquipo, Map.of(Dato.EXISTENCIAS, EMPLEADO_UMBRALES),
+                (bean, dato) -> empleado.get().oculta(((Producto) bean).getEmpresaId(), dato));
         }
         if (EncargoPersonalizado.class.isAssignableFrom(tipo)) {
             return filtrarTexto(props, ENCARGO_TEXTO_VENDEDOR,
@@ -130,14 +155,21 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
             return filtrarBodega(props);
         }
         if (Pedido.class.isAssignableFrom(tipo)) {
-            return envolver(props, PEDIDO_OCULTOS_AL_COMPRADOR,
-                bean -> puedeVerInternos.test(((Pedido) bean).getEmpresaId()));
+            return ocultarAlEmpleado(envolver(props, PEDIDO_OCULTOS_AL_COMPRADOR,
+                    bean -> puedeVerInternos.test(((Pedido) bean).getEmpresaId())),
+                Map.of(Dato.COSTOS, EMPLEADO_COSTOS, Dato.EXISTENCIAS, EMPLEADO_EXISTENCIAS),
+                (bean, dato) -> empleado.get().oculta(((Pedido) bean).getEmpresaId(), dato));
         }
         if (PedidoItem.class.isAssignableFrom(tipo)) {
-            return envolver(props, PEDIDO_ITEM_INTERNOS, bean -> {
-                Pedido p = ((PedidoItem) bean).getPedido();
-                return p != null && puedeVerInternos.test(p.getEmpresaId());
-            });
+            return ocultarAlEmpleado(envolver(props, PEDIDO_ITEM_INTERNOS, bean -> {
+                    Pedido p = ((PedidoItem) bean).getPedido();
+                    return p != null && puedeVerInternos.test(p.getEmpresaId());
+                }),
+                Map.of(Dato.COSTOS, EMPLEADO_COSTOS),
+                (bean, dato) -> {
+                    Pedido p = ((PedidoItem) bean).getPedido();
+                    return p != null && empleado.get().oculta(p.getEmpresaId(), dato);
+                });
         }
         if (Empresa.class.isAssignableFrom(tipo)) {
             return envolver(props, EMPRESA_CONTACTO, bean -> {
@@ -146,6 +178,24 @@ public class CamposInternosSerializerModifier extends BeanSerializerModifier {
             });
         }
         return props;
+    }
+
+    /** Envuelve encima de los filtros existentes: el campo sale solo si ninguno lo corta. */
+    private List<BeanPropertyWriter> ocultarAlEmpleado(List<BeanPropertyWriter> props, Map<Dato, Set<String>> porDato,
+                                                       BiPredicate<Object, Dato> oculto) {
+        if (empleado == null) return props;
+        List<BeanPropertyWriter> resultado = new ArrayList<>(props);
+        porDato.forEach((dato, nombres) -> resultado.replaceAll(p -> nombres.contains(p.getName())
+            ? conCondicion(p, bean -> !oculto.test(bean, dato)) : p));
+        return resultado;
+    }
+
+    /**
+     * Suma una condición sin perder la que ya tenía el campo: envolver un {@link CampoCondicional} en otro
+     * reemplazaría su filtro (el exterior no llama al interior) y el costo saldría al público.
+     */
+    private static CampoCondicional conCondicion(BeanPropertyWriter p, Predicate<Object> extra) {
+        return new CampoCondicional(p, p instanceof CampoCondicional previo ? previo.visible.and(extra) : extra);
     }
 
     /** Teléfono, correo, encargado, coordenadas, horarios, capacidad y auditoría: solo dueño o ADMIN. */

@@ -67,17 +67,32 @@ api.interceptors.response.use(
     const original = error.config as RetryConfig | undefined
 
     // Soporte vencido: la cookie es del ADMIN, así que renovar repetiría la petición fuera del negocio visto y sin su auditoría.
+    // Solo un 401 con el token de soporte actual cierra la impersonación: un 401 de una
+    // petición del ADMIN en vuelo, o de 2FA/elevar, no debe expulsar de «Ver como el negocio».
+    if (
+      status === 401 &&
+      useAuthStore.getState().impersonando &&
+      !esRutaDosFactores(original?.url) &&
+      original?.headers?.Authorization === `Bearer ${useAuthStore.getState().token}`
+    ) {
+      useAuthStore.getState().salirImpersonacion()
+      globalThis.location.href = '/plataforma'
+      return Promise.reject(error)
+    }
     if (status === 401 && esTokenSoporte(original?.headers?.Authorization)) {
-      const sesion = useAuthStore.getState()
-      if (sesion.impersonando && original?.headers.Authorization === `Bearer ${sesion.token}`) {
-        sesion.salirImpersonacion()
-        globalThis.location.href = '/plataforma'
-      }
       return Promise.reject(error)
     }
 
-    // Renueva el access token con la cookie HttpOnly (no localStorage)
-    if (status === 401 && original && !original._retry && !esRutaDosFactores(original.url)) {
+    // Renueva el access token con la cookie HttpOnly (no localStorage).
+    // Mientras se impersona, la cookie es del ADMIN: solo una petición con el token de soporte
+    // debe renovar (una del ADMIN en vuelo no renueva ni cierra la sesión de soporte).
+    if (
+      status === 401 &&
+      original &&
+      !original._retry &&
+      !esRutaDosFactores(original.url) &&
+      !(useAuthStore.getState().impersonando && !esTokenSoporte(original?.headers?.Authorization))
+    ) {
       original._retry = true
       const stored = getStored()
       const hadSession = !!stored.token
@@ -89,6 +104,12 @@ api.interceptors.response.use(
           { withCredentials: true },
         )
         if (data?.accessToken) {
+          // Se entró a «Ver como» mientras se renovaba al ADMIN: su token se guarda para cuando salga y
+          // la petición no se repite, porque saldría con el token de soporte.
+          if (useAuthStore.getState().impersonando) {
+            useAuthStore.getState().renovarTokenAdmin(data.accessToken)
+            return Promise.reject(error)
+          }
           useAuthStore.getState().updateAccessToken(data.accessToken)
           original.headers.Authorization = `Bearer ${data.accessToken}`
           return api(original)

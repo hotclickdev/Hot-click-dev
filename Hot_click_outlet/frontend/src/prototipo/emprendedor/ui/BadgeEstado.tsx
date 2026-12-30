@@ -1,9 +1,9 @@
 type Tono = 'exito' | 'alerta' | 'marca' | 'info'
 
 const TONOS: Record<Tono, string> = {
-  exito: 'bg-[var(--hc-success-bg)] text-hc-success',
+  exito: 'bg-[var(--hc-success-bg)] text-hc-success-text',
   alerta: 'bg-[var(--hc-warning-bg)] text-hc-warning',
-  marca: 'bg-[var(--hc-danger-bg)] text-hc-primary',
+  marca: 'bg-[var(--hc-danger-bg)] text-hc-primary-text',
   info: 'bg-[var(--hc-info-bg)] text-hc-accent',
 }
 
