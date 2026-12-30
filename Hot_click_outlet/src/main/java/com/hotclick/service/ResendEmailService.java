@@ -11,7 +11,6 @@ import com.sendgrid.helpers.mail.objects.Email;
 import jakarta.annotation.PostConstruct;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
-import org.apache.http.conn.ConnectTimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -22,9 +21,6 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.net.ConnectException;
-import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
@@ -179,39 +175,17 @@ public class ResendEmailService {
             request.setMethod(Method.POST);
             request.setEndpoint("mail/send");
             request.setBody(mail.build());
-            Response response = enviarConReintento(sg, request);
+            Response response = sg.api(request);
             if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
                 throw new IntegracionExternaException("sendgrid", IntegracionExternaException.Tipo.IO_ERROR,
                     "SendGrid respondió " + response.getStatusCode());
             }
         } catch (IntegracionExternaException e) {
             throw e;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IntegracionExternaException("sendgrid", IntegracionExternaException.Tipo.IO_ERROR,
-                "Error al enviar el correo. Intentá de nuevo en unos minutos.", e);
         } catch (Exception e) {
             throw new IntegracionExternaException("sendgrid", IntegracionExternaException.Tipo.IO_ERROR,
                 "Error al enviar el correo. Intentá de nuevo en unos minutos.", e);
         }
-    }
-
-    private static final long ESPERA_REINTENTO_MS = 500;
-
-    /**
-     * Un solo reintento, y solo cuando es seguro que SendGrid no aceptó el correo: 429, 503 o sin conexión.
-     * Un tiempo de lectura agotado u otro 5xx no se reintenta, porque el correo pudo salir y se duplicaría.
-     */
-    private Response enviarConReintento(SendGrid sg, Request request) throws IOException, InterruptedException {
-        try {
-            Response response = sg.api(request);
-            if (response.getStatusCode() != 429 && response.getStatusCode() != 503) return response;
-            log.warn("SendGrid respondió {}; se reintenta una vez", response.getStatusCode());
-        } catch (ConnectException | ConnectTimeoutException | UnknownHostException e) {
-            log.warn("Sin conexión con SendGrid ({}); se reintenta una vez", e.getClass().getSimpleName());
-        }
-        Thread.sleep(ESPERA_REINTENTO_MS);
-        return sg.api(request);
     }
 
     static String enmascararCorreo(String correo) {
