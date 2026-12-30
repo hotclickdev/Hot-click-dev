@@ -158,7 +158,7 @@ public class AdminAsignarController {
             bodegaIdBody  = idOpcional(body.get("bodegaId"), "bodegaId");
         } catch (IllegalArgumentException e) {
             // Id mal formado = error del cliente (400), no 500.
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
         if (eid != null && (usuarioIdBody == null || !usuarioRepository.esClienteDeEmpresa(usuarioIdBody, eid))) {
             // P9-01: el vendedor solo asigna compras a clientes de su negocio

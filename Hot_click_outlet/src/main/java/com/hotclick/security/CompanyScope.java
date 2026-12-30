@@ -191,7 +191,8 @@ public class CompanyScope {
 
     public boolean hasRole(String rolNombre) {
         if (hasAuthority("ROLE_" + rolNombre)) return true;
-        if (isSesionComprador()) return false;
+        // En soporte valen los roles del token (EMPRENDEDOR), no el ADMIN guardado en la base.
+        if (isImpersonating() || isSesionComprador()) return false;
         Usuario user = getCurrentUser();
         if (user == null) return false;
         return user.getRoles().stream()
