@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-Cu_UURq1.js";function t(){return e()}export{t};
