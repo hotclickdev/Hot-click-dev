@@ -1,1 +1,0 @@
-import{I as e}from"./arranque-Cookxpc2.js";var t=e;export{t};
