@@ -1,0 +1,1 @@
+import{lr as e}from"./arranque-bRtS9_3V.js";function t(t,n){return t?!0:(n(e),!1)}export{t};

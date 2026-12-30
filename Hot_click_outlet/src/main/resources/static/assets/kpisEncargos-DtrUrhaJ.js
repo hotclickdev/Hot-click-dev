@@ -1,0 +1,1 @@
+function e(e){return e.aprobados+e.pendientePago}function t(e){if(!e)return null;let t=e.aprobados+e.pendientePago+e.pagados+e.vencidos;return t===0?null:Math.round(e.pagados/t*100)}export{e as n,t};

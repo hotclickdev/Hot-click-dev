@@ -1,0 +1,1 @@
+var e=/^[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20\t\r]/u,t=/^[-+]?\d+(\.\d+)?$/;function n(t){return e.test(t)}function r(e){return typeof e!=`string`||!n(e)||t.test(e)?e:`'${e}`}export{r as n,n as t};
