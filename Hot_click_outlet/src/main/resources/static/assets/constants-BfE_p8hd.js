@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-DcwWSFG4.js";var t=e;export{t};
