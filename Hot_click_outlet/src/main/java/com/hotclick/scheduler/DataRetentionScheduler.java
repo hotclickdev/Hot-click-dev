@@ -58,7 +58,7 @@ public class DataRetentionScheduler {
         this.encargosFoto    = encargosFoto;
     }
 
-    @Scheduled(cron = "0 30 2 * * *")
+    @Scheduled(cron = "0 30 2 * * *", zone = Constants.ZONA_CR_ID)
     @SchedulerLock(name = "data_retention", lockAtMostFor = "PT1H", lockAtLeastFor = "PT15M")
     public void limpiarDatosViejos() {
         long inicio = System.currentTimeMillis();
