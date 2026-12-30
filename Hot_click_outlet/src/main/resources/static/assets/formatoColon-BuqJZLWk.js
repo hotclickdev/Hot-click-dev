@@ -1,0 +1,1 @@
+import{Er as e}from"./arranque-DBh-xlcO.js";function t(t){return e(Math.round(t??0))}export{t};
