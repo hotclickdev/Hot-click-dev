@@ -1,0 +1,1 @@
+import{Rt as e,Z as t,nr as n}from"./arranque-CJiAmt2b.js";function r({userRole:e,rolEquipo:n,capacidades:r}){return e===`LECTOR`||n===`LECTOR`||n===`CAJERO`?!1:t(r,`editar`)}function i(){let t=n(e=>e.userRole),i=n(e=>e.rolEquipo),a=n(e=>e.capacidades);return e()&&r({userRole:t,rolEquipo:i,capacidades:a})}export{i as t};
