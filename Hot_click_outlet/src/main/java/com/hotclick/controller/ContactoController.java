@@ -3,6 +3,8 @@ package com.hotclick.controller;
 import com.hotclick.service.ResendEmailService;
 import com.hotclick.service.TurnstileFormGuard;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class ContactoController {
+
+    private static final Logger log = LoggerFactory.getLogger(ContactoController.class);
 
     @Autowired private ResendEmailService resendEmailService;
     @Autowired private com.hotclick.service.TextModerationService textModerationService;
@@ -29,9 +33,9 @@ public class ContactoController {
         if (!turnstileFormGuard.verificado(body.get("turnstileToken"), httpRequest)) {
             return ResponseEntity.badRequest().body(Map.of("error", TurnstileFormGuard.MSG_ANTI_BOT));
         }
-        String nombre  = body.getOrDefault("nombre",  "").trim();
-        String correo  = body.getOrDefault("correo",  "").trim();
-        String mensaje = body.getOrDefault("mensaje", "").trim();
+        String nombre  = campoLimpio(body.get("nombre"));
+        String correo  = campoLimpio(body.get("correo"));
+        String mensaje = campoLimpio(body.get("mensaje"));
 
         if (nombre.isEmpty() || correo.isEmpty() || mensaje.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Campos requeridos incompletos"));
@@ -64,11 +68,17 @@ public class ContactoController {
                 + "<p style='margin-top:16px;font-size:12px;color:#999'>Enviado desde el formulario de contacto de HOTCLICK</p>"
                 + "</div>";
 
-            String safeSubjectNombre = HtmlUtils.htmlEscape(nombre).replaceAll("[\r\n]", " ");
-            resendEmailService.send(fromEmail, "Nuevo mensaje de contacto — " + safeSubjectNombre, html);
+            String asuntoNombre = nombre.replaceAll("\\p{Cntrl}", " ").replaceAll(" +", " ").trim();
+            resendEmailService.send(fromEmail, "Nuevo mensaje de contacto — " + asuntoNombre, html);
             return ResponseEntity.ok(Map.of("ok", true));
         } catch (Exception e) {
+            log.warn("Error al enviar el correo de contacto: {}", e.getClass().getSimpleName());
             return ResponseEntity.internalServerError().body(Map.of("error", "No se pudo enviar el mensaje"));
         }
+    }
+
+    /** Un campo ausente o enviado como null se trata como vacío. */
+    private static String campoLimpio(String valor) {
+        return valor == null ? "" : valor.trim();
     }
 }

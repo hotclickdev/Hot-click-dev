@@ -50,4 +50,27 @@ class FinanzasReporteCsvTest {
         assertThat(csv).contains("\"a;b\rc\"");
         assertThat(csv).contains("\"Ana, \"\"Pepe\"\"\"");
     }
+
+    @Test
+    @DisplayName("Filename con fechas maliciosas queda saneado en Content-Disposition")
+    void sanearFilenameConFechasMaliciosas() throws Exception {
+        CompanyScope scope = mock(CompanyScope.class);
+        when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(7L);
+        when(scope.isAdminIT()).thenReturn(true);
+        PedidoRepository repo = mock(PedidoRepository.class);
+        when(repo.reporteIvaDetalle(eq(7L), any(), any())).thenReturn(Collections.emptyList());
+
+        FinanzasReporteController c = new FinanzasReporteController();
+        ReflectionTestUtils.setField(c, "companyScope", scope);
+        ReflectionTestUtils.setField(c, "tenantService", mock(TenantService.class));
+        ReflectionTestUtils.setField(c, "pedidoRepository", repo);
+        ReflectionTestUtils.setField(c, "finanzasReporteService", mock(FinanzasReporteService.class));
+
+        MockHttpServletResponse resp = new MockHttpServletResponse();
+        c.reporteIva("2026\r\nX", "a;b\"c", true, resp);
+
+        String cd = resp.getHeader("Content-Disposition");
+        assertThat(cd).isEqualTo("attachment; filename=\"reporte_contador_2026X_a_abc.csv\"");
+        assertThat(cd).doesNotContain("\r", "\n");
+    }
 }
