@@ -6,6 +6,7 @@ import despachoCheck from '@/assets/figma/pago/despacho-check.svg'
 import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
 import { entregaEnTienda, puedeDespachar, puedeMarcarEntregado } from '@/prototipo/compartido/estadoPedidoVendedor'
 import MarcarEntregadoNegocio from '@/prototipo/compartido/MarcarEntregadoNegocio'
+import ConfirmarCancelarPedido from '@/prototipo/compartido/ConfirmarCancelarPedido'
 import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
 import PasoSiguientePedido from '@/prototipo/compartido/PasoSiguientePedido'
 import { etapaEntrega, modoEntrega, puedePedirHotclick } from '@/prototipo/compartido/entregasPasos'
@@ -99,9 +100,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
             </button>
           )}
           {onCancelar && (
-            <button type="button" disabled={marcando} onClick={onCancelar} className="flex min-h-11 items-center justify-center px-4 text-[13px] font-medium text-hc-n-600 underline disabled:opacity-40">
-              Cancelar pedido
-            </button>
+            <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
           )}
         </section>
       )}

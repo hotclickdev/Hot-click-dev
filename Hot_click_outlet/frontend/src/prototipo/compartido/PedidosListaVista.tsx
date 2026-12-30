@@ -140,7 +140,7 @@ export default function PedidosListaVista({
                     type="button"
                     onClick={e.quitar}
                     aria-label={t('pedidosVendedor.filtros.quitarDe', { filtro: e.texto })}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-hc-border bg-hc-surface-2 px-3 text-[11px] font-medium text-hc-text"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-hc-border bg-hc-surface-2 px-3 text-xs font-medium text-hc-text"
                   >
                     {e.texto}
                     <span aria-hidden="true">✕</span>
@@ -178,7 +178,7 @@ export default function PedidosListaVista({
                       <button
                         type="button"
                         onClick={quitarFecha}
-                        className="min-h-10 rounded-full bg-hc-primary-boton px-4 text-sm font-medium text-white"
+                        className="min-h-11 rounded-full bg-hc-primary-boton px-4 text-sm font-medium text-white"
                       >
                         {t('pedidosVendedor.vacio.quitarFecha')}
                       </button>
@@ -187,7 +187,7 @@ export default function PedidosListaVista({
                       <button
                         type="button"
                         onClick={quitarTodos}
-                        className="min-h-10 rounded-full border border-hc-border bg-hc-surface px-4 text-sm font-medium text-hc-text"
+                        className="min-h-11 rounded-full border border-hc-border bg-hc-surface px-4 text-sm font-medium text-hc-text"
                       >
                         {t('pedidosVendedor.vacio.verTodos')}
                       </button>
@@ -240,8 +240,8 @@ function ResumenRango({ resumen, limite }: Readonly<{ resumen: ReturnType<typeof
           </span>
         ) : null}
       </p>
-      <p className="text-[11px] text-hc-muted">{t('pedidosVendedor.resumen.ayuda')}</p>
-      {limite ? <p className="text-[11px] text-hc-warning">{t('pedidosVendedor.resumen.limite')}</p> : null}
+      <p className="text-xs text-hc-muted">{t('pedidosVendedor.resumen.ayuda')}</p>
+      {limite ? <p className="text-xs text-hc-warning">{t('pedidosVendedor.resumen.limite')}</p> : null}
     </div>
   )
 }
@@ -314,25 +314,25 @@ function TarjetaPedido({
             {t('pedidosVendedor.tarjeta.pedido', { id: pedido.id })}
           </p>
           {textoFecha ? (
-            <time dateTime={pedido.fecha} className="text-[11px] text-hc-muted">
+            <time dateTime={pedido.fecha} className="text-xs text-hc-muted">
               {textoFecha}
             </time>
           ) : null}
         </div>
         <p className="text-xs text-hc-muted">{pedido.cliente}</p>
-        <p className="text-[11px] text-hc-blue-600">
+        <p className="text-xs text-hc-blue-600">
           {t('pedidosVendedor.tarjeta.llegoPor', { origen: etiquetaOrigenPedido(pedido.origen) })}
         </p>
         {modoEntrega(pedido) === 'retiro' ? (
-          <p className="text-[11px] font-medium text-hc-muted">{t('retiroTienda.titulo')}</p>
+          <p className="text-xs font-medium text-hc-muted">{t('retiroTienda.titulo')}</p>
         ) : pasos && pedido.estado !== 'Cancelado' ? (
-          <p className="text-[11px] font-medium text-hc-muted">{t(`entregas.modo.${modoEntrega(pedido)}`)}</p>
+          <p className="text-xs font-medium text-hc-muted">{t(`entregas.modo.${modoEntrega(pedido)}`)}</p>
         ) : null}
         {sucursalLinea ? <p className="text-xs text-hc-muted">{sucursalLinea}</p> : null}
       </div>
-      <div className="flex items-center justify-between gap-3 md:flex-col md:items-end">
+      <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-end">
         <span
-          className="rounded-full px-2.5 py-1 text-[11px] font-medium"
+          className="rounded-full px-2.5 py-1 text-xs font-medium"
           style={estiloEstadoPedidoLista(pedido)}
         >
           {etiquetaEstadoPedido(pedido, t)}

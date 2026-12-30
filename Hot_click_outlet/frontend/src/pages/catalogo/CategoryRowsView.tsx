@@ -1,14 +1,11 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { buildCategoryTree } from './catalogoHelpers'
 import CategoryRow from './CategoryRow'
 import ParentCategoryRow from './ParentCategoryRow'
+import { construirFilasCategorias } from './categoryRowsFilas'
 import type { Producto } from '@/types/producto'
 import type {
   CatalogCategoria,
-  CatalogChildItem,
-  CatalogLeafRow,
-  CatalogParentRow,
   CatalogRow,
 } from './catalogoTipos'
 
@@ -21,71 +18,10 @@ export default function CategoryRowsView({
   onVerMas: (catId: unknown) => void
   page: number
 }) {
-  const categoryRows = useMemo(() => {
-    const tree = buildCategoryTree(categories)
-    const result: (CatalogParentRow | CatalogLeafRow)[] = []
-
-    // IDs presentes en el árbol (raíz + hijos directos)
-    const treeIds = new Set<string>()
-    tree.forEach(r => {
-      treeIds.add(String(r.id))
-      r.children?.forEach(c => treeIds.add(String(c.id)))
-    })
-
-    tree.forEach(parent => {
-      if ((parent.children?.length ?? 0) > 0) {
-        // Categoría padre con hijos: 1 producto representativo por hijo
-        const childItems = parent.children
-          .map(child => {
-            const childProds = products.filter(p => String(p.categoriaId) === String(child.id))
-            if (childProds.length === 0) return null
-            return {
-              childId: child.id,
-              childName: child.nombreCategoria ?? child.nombre ?? '',
-              product: childProds[0],
-              count: childProds.length,
-            } satisfies CatalogChildItem
-          })
-          .filter((item): item is CatalogChildItem => Boolean(item))
-
-        if (childItems.length > 0) {
-          result.push({
-            type: 'parent',
-            catId: parent.id,
-            catName: parent.nombreCategoria ?? parent.nombre ?? '',
-            childItems,
-            totalCount: childItems.reduce((s, i) => s + i.count, 0),
-          })
-        }
-      } else {
-        // Categoría hoja sin hijos
-        const catProds = products.filter(p => String(p.categoriaId) === String(parent.id))
-        if (catProds.length > 0) {
-          result.push({
-            type: 'leaf',
-            catId: parent.id,
-            catName: parent.nombreCategoria ?? parent.nombre ?? '',
-            products: catProds,
-            totalCount: catProds.length,
-          })
-        }
-      }
-    })
-
-    // Productos huérfanos (sin categoría o en categoría fuera del árbol)
-    const orphans = products.filter(p => !p.categoriaId || !treeIds.has(String(p.categoriaId)))
-    if (orphans.length > 0) {
-      result.push({
-        type: 'leaf',
-        catId: '__otros__',
-        catName: 'Otros productos',
-        products: orphans,
-        totalCount: orphans.length,
-      })
-    }
-
-    return result.sort((a, b) => b.totalCount - a.totalCount)
-  }, [products, categories])
+  const categoryRows = useMemo(
+    () => construirFilasCategorias(products, categories),
+    [products, categories],
+  )
 
   const rows: CatalogRow[] = categoryRows
 
