@@ -4,6 +4,7 @@ import com.hotclick.model.Empresa;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.EncargoFotoAvisoRepository;
 import com.hotclick.repository.SolicitudServicioRepository;
+import com.hotclick.service.solicitud.SolicitudServicioFotos;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,10 +28,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -51,12 +54,29 @@ class EncargoFotoHttpTest extends BaseIntegrationTest {
     @Autowired private SolicitudServicioRepository solicitudes;
     @Autowired private EncargoFotoAvisoRepository avisos;
     @Autowired private EmpresaRepository empresas;
+    @Autowired private SolicitudServicioFotos fotosServicio;
 
     @AfterEach
     void limpiar() {
         avisos.deleteAll();
         solicitudes.deleteAll();
         empresas.deleteAll();
+    }
+
+    @Test
+    @DisplayName("La foto firmada carga en el SPA con las cabeceras de imagen segura, incluida CORP same-origin")
+    void fotoFirmadaConCabeceras() throws Exception {
+        String nombre = "123e4567-e89b-12d3-a456-426614174009.jpg";
+        byte[] imagen = {1, 2, 3};
+        when(supabaseStorageService.leerPrivado(SolicitudServicioFotos.CARPETA + "/" + nombre)).thenReturn(imagen);
+        String url = com.jayway.jsonpath.JsonPath.read(
+            fotosServicio.firmarFotos("[\"" + SolicitudServicioFotos.RUTA + nombre + "\"]", true), "$[0]");
+        mockMvc.perform(get(url)).andExpect(status().isOk())
+            .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"))
+            .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+            .andExpect(header().exists("Content-Security-Policy"))
+            .andExpect(content().contentType(MediaType.IMAGE_JPEG))
+            .andExpect(content().bytes(imagen));
     }
 
     @Test

@@ -46,7 +46,7 @@ export default function EnvioPropioCampos({ valor, onChange }: Props) {
             placeholder="0"
             type="text"
             inputMode="numeric"
-            errorMensaje={errorTarifaEnvioPropio(valor)}
+            errorMensaje={errorTarifaEnvioPropio(valor) ? t('admin.vendedor.ubicacion.envioPropioTarifaInvalida') : null}
           />
           <p className="mt-1 text-xs text-hc-muted">{t('admin.vendedor.ubicacion.envioPropioTarifaAyuda')}</p>
         </div>

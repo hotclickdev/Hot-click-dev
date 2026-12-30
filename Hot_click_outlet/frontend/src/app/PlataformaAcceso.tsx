@@ -14,7 +14,9 @@ const PlataformaShell = lazyConTextos(() => import('@/pages/plataforma/Plataform
 
 /** Solo el operador de HotClick entra. El vendedor vuelve a su plan y la caja a `/caja`. */
 export default function PlataformaAcceso() {
-  const { token, userRole, cuentaElevada } = useAuthStore()
+  const token = useAuthStore((s) => s.token)
+  const userRole = useAuthStore((s) => s.userRole)
+  const cuentaElevada = useAuthStore((s) => s.cuentaElevada)
   const { pathname, search } = useLocation()
   const { planNombre, esperando } = useTenantPlanListo()
 

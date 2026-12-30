@@ -78,6 +78,29 @@ describe('Variante por defecto (paneles): igual que antes', () => {
   })
 })
 
+describe('Input clásico: errores unidos a su campo', () => {
+  it('con error marca aria-invalid y apunta al mensaje', () => {
+    const html = pintar(createElement(Input, { label: 'Nombre', error: 'Falta' }))
+    expect(html).toContain('aria-invalid="true"')
+    const id = html.match(/aria-describedby="([^"]+)"/)?.[1]
+    expect(id).toBeTruthy()
+    expect(html).toContain(`id="${id}"`)
+    expect(html).toContain('class="hc-input-error"')
+  })
+  it('sin error no muestra aria-invalid', () => {
+    const html = pintar(createElement(Input, { label: 'Nombre' }))
+    expect(html).not.toContain('aria-invalid')
+  })
+  it('conserva el aria-describedby que ya pasaba quien lo usa', () => {
+    const html = pintar(createElement(Input, { label: 'Nombre', error: 'Falta', 'aria-describedby': 'otra-ayuda' }))
+    const descrito = html.match(/aria-describedby="([^"]+)"/)?.[1] ?? ''
+    const valores = descrito.split(' ')
+    expect(valores).toContain('otra-ayuda')
+    expect(valores).toHaveLength(2)
+    expect(html).toContain(`id="${valores[1]}"`)
+  })
+})
+
 describe('Rutas del visitante: variante Figma', () => {
   for (const ruta of VISITANTE) {
     it(`${ruta}: Button rojo de 48 con radio 12`, () => {
