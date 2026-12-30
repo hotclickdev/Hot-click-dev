@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -80,5 +82,19 @@ describe('consistencia de caja con CampoAnimado', () => {
     expect(labelTag).not.toContain('pt-5')
     expect(etiquetaTag).toContain('text-[12px]')
     expect(etiquetaTag).not.toContain('text-[10px]')
+  })
+
+  it('el input tiene la misma altura y tamaño de texto que el select', () => {
+    const html = renderToStaticMarkup(createElement(CampoAnimado, { etiqueta: 'Nombre', onChange: () => {} }))
+    const inputTag = tag(html, /<input[^>]*>/)
+    expect(inputTag).toContain('min-h-11')
+    expect(inputTag).toContain('text-base')
+    expect(inputTag).toContain('md:text-sm')
+  })
+
+  it('el color de error y de válido va en la caja, que es la que tiene borde', () => {
+    const css = readFileSync(fileURLToPath(new URL('./formularioMotion.css', import.meta.url)), 'utf8')
+    expect(css).toContain('.hc-wizard-campo.hc-wizard-campo--error {')
+    expect(css).toContain('.hc-wizard-campo.hc-wizard-campo--ok {')
   })
 })
