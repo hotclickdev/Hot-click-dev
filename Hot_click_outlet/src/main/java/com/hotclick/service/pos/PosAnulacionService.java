@@ -201,12 +201,13 @@ public class PosAnulacionService {
     }
 
     private boolean esPrivilegiado(Usuario actor, Long empresaId) {
-        if (companyScope.isAdminIT()) return true;
+        if (companyScope.isAdminIT() || propietarioGuard.esSoporteConEscritura(empresaId)) return true;
         return !companyScope.isImpersonating() && propietarioGuard.esPropietario(actor, empresaId);
     }
 
     private String rolPrivilegiado(Usuario actor) {
-        return companyScope.isAdminIT() ? "ADMIN_PLATAFORMA" : "PROPIETARIO";
+        // En soporte el actor es el administrador, nunca el dueño del negocio.
+        return companyScope.isAdminIT() || companyScope.isImpersonating() ? "ADMIN_PLATAFORMA" : "PROPIETARIO";
     }
 
     /** Rol de equipo activo; sin fila activa → DESCONOCIDO (se niega). */
@@ -244,8 +245,15 @@ public class PosAnulacionService {
 
     private void reponerStock(Pedido pedido, String tipo, Usuario actor) {
         List<PedidoItem> items = pedido.getItems() != null ? pedido.getItems() : List.of();
+        // Orden determinístico (igual que findAllByIdsForUpdate): se repone por producto.id ascendente
+        // para que los locks de fila siempre se tomen en el mismo orden (sin deadlock ni lecturas stale).
+        List<PedidoItem> validos = new java.util.ArrayList<>();
         for (PedidoItem item : items) {
             if (item.getProducto() == null || item.getCantidad() == null || item.getCantidad() <= 0) continue;
+            validos.add(item);
+        }
+        validos.sort(java.util.Comparator.comparing(item -> item.getProducto().getId()));
+        for (PedidoItem item : validos) {
             // IDOR: una línea heredada con producto de OTRO negocio nunca suma stock ajeno.
             Long duenoProducto = item.getProducto().getEmpresaId();
             Long empresaPedido = pedido.getEmpresa() != null ? pedido.getEmpresa().getId() : null;
