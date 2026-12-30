@@ -147,31 +147,35 @@ public final class CsvCatalogoParser {
         List<String> fila = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
         boolean comillas = false;
+        // Se lleva aparte para no recorrer el campo en cada comilla (costo cuadrático).
+        boolean enBlanco = true;
         int linea = 1;
         int inicio = 1;
         for (int i = 0; i < texto.length(); i++) {
             char c = texto.charAt(i);
             if (c == '\n') linea++;
             if (comillas) {
-                if (c == '"' && i + 1 < texto.length() && texto.charAt(i + 1) == '"') { cur.append('"'); i++; }
+                if (c == '"' && i + 1 < texto.length() && texto.charAt(i + 1) == '"') { cur.append('"'); i++; enBlanco = false; }
                 else if (c == '"') comillas = false;
-                else cur.append(c);
-            } else if (c == '"' && cur.chars().allMatch(Character::isWhitespace)) {
-                // Sin copiar el campo en cada comilla: con miles de ellas seguidas el costo sería cuadrático.
+                else { cur.append(c); enBlanco &= Character.isWhitespace(c); }
+            } else if (c == '"' && enBlanco) {
                 cur.setLength(0);
                 comillas = true;
             } else if (c == sep) {
                 fila.add(cur.toString());
                 cur.setLength(0);
+                enBlanco = true;
             } else if (c == '\n') {
                 fila.add(cur.toString());
                 cur.setLength(0);
+                enBlanco = true;
                 filas.add(fila);
                 lineas.add(inicio);
                 fila = new ArrayList<>();
                 inicio = linea;
             } else {
                 cur.append(c);
+                enBlanco &= Character.isWhitespace(c);
             }
         }
         if (comillas || cur.length() > 0 || !fila.isEmpty()) {

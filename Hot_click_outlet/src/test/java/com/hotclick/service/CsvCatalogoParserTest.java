@@ -58,6 +58,14 @@ class CsvCatalogoParserTest {
     }
 
     @Test
+    @Timeout(10)
+    void espaciosAntesDeMuchasComillasNoCuestanCuadratico() {
+        String campo = " ".repeat(1_000_000) + "x" + "\"".repeat(1_000_000);
+        var lista = CsvCatalogoParser.parsear("nombre,precio\n" + campo + ",100\n").orElseThrow();
+        assertThat(lista).singleElement().satisfies(p -> assertThat(p.getPrecioVenta()).isEqualTo(100));
+    }
+
+    @Test
     void columnasDesconocidasVanALaIa() {
         assertThat(CsvCatalogoParser.parsear("articulo,valor\nx,1\n")).isEmpty();
     }
