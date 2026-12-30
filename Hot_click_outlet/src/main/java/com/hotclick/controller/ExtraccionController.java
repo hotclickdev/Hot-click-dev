@@ -6,6 +6,7 @@ import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Producto;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.RateLimiter;
 import com.hotclick.service.BccrService;
 import com.hotclick.service.ExtraccionService;
 import com.hotclick.service.ExtraccionService.ResultadoExtraccion;
@@ -13,8 +14,6 @@ import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.PrecioSugeridoService;
 import com.hotclick.service.PublicacionFacebookService;
 import com.hotclick.service.ai.CupoIaHerramientas;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,8 +26,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 
 /**
@@ -52,8 +49,10 @@ public class ExtraccionController {
     @Autowired private BccrService bccrService;
     @Autowired private CompanyScope companyScope;
     @Autowired private CupoIaHerramientas cupoIa;
+    @Autowired private RateLimiter rateLimiter;
 
-    // Rate limit: max 10 llamadas IA por empresa por minuto (evita costos descontrolados #25)
+    // Rate limit: max 10 llamadas IA por empresa por minuto (evita costos descontrolados #25).
+    // Conteo distribuido en hot_click_rate_limit_tb (llave por empresa), fail-open si la BD no responde.
     private static final int AI_MAX_PER_MINUTE = 10;
     private static final int MAX_IMAGENES_DETALLES = 5;
     /** Tope por imagen antes de leerla a memoria o enviarla a base64. */
@@ -78,10 +77,6 @@ public class ExtraccionController {
         }
         return null;
     }
-    private final Cache<Long, AtomicInteger> aiCallsPerMinute = Caffeine.newBuilder()
-        .maximumSize(5_000)
-        .expireAfterWrite(60, TimeUnit.SECONDS)
-        .build();
 
     /**
      * Analiza una imagen y extrae precios de ecommerce.
@@ -89,14 +84,9 @@ public class ExtraccionController {
      */
     private ResponseEntity<ResponseDTO> checkAiRateLimit() {
         Long eid = companyScope.getCurrentEmpresaId();
-        if (eid != null) {
-            int calls = aiCallsPerMinute.asMap()
-                .computeIfAbsent(eid, k -> new AtomicInteger(0))
-                .incrementAndGet();
-            if (calls > AI_MAX_PER_MINUTE) {
-                return ResponseEntity.status(429).body(ResponseDTO.error(
-                    "Límite de análisis IA alcanzado (" + AI_MAX_PER_MINUTE + "/minuto). Esperá un momento e intentá de nuevo."));
-            }
+        if (eid != null && !rateLimiter.tryAcquire("empresa:" + eid + ":ia:analisis:min", AI_MAX_PER_MINUTE, 60)) {
+            return ResponseEntity.status(429).body(ResponseDTO.error(
+                "Límite de análisis IA alcanzado (" + AI_MAX_PER_MINUTE + "/minuto). Esperá un momento e intentá de nuevo."));
         }
         return null;
     }
