@@ -23,6 +23,8 @@ export function useVerificarCorreoOtp(correo: string) {
   const verificandoRef = useRef(false)
   const reenviandoRef = useRef(false)
   const montadoRef = useRef(true)
+  // Cambia con cada correo: una respuesta que llega tarde se compara contra este número y se descarta.
+  const generacionRef = useRef(0)
 
   const detenerTemporizador = () => {
     if (intervaloRef.current) { clearInterval(intervaloRef.current); intervaloRef.current = null }
@@ -39,10 +41,14 @@ export function useVerificarCorreoOtp(correo: string) {
     }, 1000)
   }
 
-  useEffect(() => () => { montadoRef.current = false; detenerTemporizador() }, [])
+  useEffect(() => {
+    montadoRef.current = true // StrictMode desmonta y vuelve a montar
+    return () => { montadoRef.current = false; detenerTemporizador() }
+  }, [])
 
   // Al cambiar el correo, lo verificado y la espera son de la cuenta anterior.
   useEffect(() => {
+    generacionRef.current += 1
     enfriamiento.current = crearEnfriamientoReenvio()
     detenerTemporizador()
     setSegundosReenvio(0) // eslint-disable-line react-hooks/set-state-in-effect -- reset al cambiar el correo
@@ -61,12 +67,15 @@ export function useVerificarCorreoOtp(correo: string) {
     if (!codigoVerif.trim()) { setError('Ingresá el código de verificación'); return }
     verificandoRef.current = true
     setLoading(true)
+    const generacion = generacionRef.current
     try {
       await authService.verificarCorreoNegocio(correo, codigoVerif.trim())
+      if (generacion !== generacionRef.current) return
       setCorreoVerificado(true)
       setVerificado(true)
       toast({ message: '¡Correo verificado!', type: 'success' })
     } catch (err: unknown) {
+      if (generacion !== generacionRef.current) return
       setError(mensajeErrorAuth(err, 'Código incorrecto o expirado') || 'Código incorrecto o expirado')
     } finally {
       verificandoRef.current = false
@@ -83,14 +92,17 @@ export function useVerificarCorreoOtp(correo: string) {
     }
     reenviandoRef.current = true
     setReenvioLoad(true); setError('')
+    const generacion = generacionRef.current
     try {
       await authService.reenviarCodigoNegocio()
+      if (generacion !== generacionRef.current) return
       setOtpFalló(false)
       setCodigoVerif('')
       enfriamiento.current.iniciar()
       arrancarTemporizador()
       toast({ message: `Código reenviado a ${correo}`, type: 'success' })
     } catch (err: unknown) {
+      if (generacion !== generacionRef.current) return
       toast({ message: mensajeErrorAuth(err, 'Error al reenviar el código') || 'Error al reenviar el código', type: 'error' })
     } finally {
       reenviandoRef.current = false
