@@ -58,6 +58,35 @@ describe('api: refresh no mezcla la cookie del ADMIN en una sesión de soporte',
     expect(s.empresaId).toBeNull()
   })
 
+  it('un 401 de un token de soporte anterior no cierra la sesión de soporte vigente', async () => {
+    const SOPORTE_VIEJO = token({ rol: 'EMPRENDEDOR', impersonando: true, empresaId: 3 })
+    guardado = JSON.stringify({ state: { token: SOPORTE_VIEJO } })
+    await expect(api.get('/bodegas')).rejects.toMatchObject({ response: { status: 401 } })
+    const s = useAuthStore.getState()
+    expect(s.impersonando).toBe(true)
+    expect(s.token).toBe(SOPORTE)
+    expect(location.href).toBe('')
+  })
+
+  it('una renovación del ADMIN que termina después de entrar a «Ver como» no saca del soporte', async () => {
+    useAuthStore.getState().salirImpersonacion()
+    guardado = JSON.stringify({ state: { token: ADMIN } })
+    vi.spyOn(axios, 'post').mockImplementation(async () => {
+      useAuthStore.getState().impersonar({ accessToken: SOPORTE, rol: 'EMPRENDEDOR', empresaId: 7 })
+      return { data: { accessToken: ADMIN_RENOVADO } }
+    })
+    const adaptador = vi.fn(siempre401)
+    api.defaults.adapter = adaptador
+
+    await expect(api.get('/admin/dashboard')).rejects.toMatchObject({ response: { status: 401 } })
+
+    expect(adaptador).toHaveBeenCalledTimes(1)
+    expect(useAuthStore.getState().impersonando).toBe(true)
+    expect(useAuthStore.getState().token).toBe(SOPORTE)
+    useAuthStore.getState().salirImpersonacion()
+    expect(useAuthStore.getState().token).toBe(ADMIN_RENOVADO)
+  })
+
   it('un 401 de 2FA mientras impersona no expulsa de la sesión de soporte', async () => {
     await expect(api.post('/auth/2fa/verificar', { codigo: '123456' })).rejects.toMatchObject({ response: { status: 401 } })
     const s = useAuthStore.getState()

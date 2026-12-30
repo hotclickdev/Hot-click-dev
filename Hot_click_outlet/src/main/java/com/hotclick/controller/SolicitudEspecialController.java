@@ -88,7 +88,8 @@ public class SolicitudEspecialController {
             log.warn("[solicitud-especial] Email de notificación falló para id={}: {}", id, e.getMessage());
         }
 
-        log.info("[solicitud-especial] Nueva solicitud id={} wa={}", id, whatsapp);
+        log.info("[solicitud-especial] Nueva solicitud id={} wa={}", id,
+                com.hotclick.controller.crm.CrmClienteMapper.enmascararTelefono(whatsapp));
 
         return ResponseEntity.ok(Map.of(
             "id",      id,
