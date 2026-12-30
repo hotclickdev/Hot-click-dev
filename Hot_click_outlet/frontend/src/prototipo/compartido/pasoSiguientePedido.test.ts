@@ -1,48 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
+import { hooks } from './montajeHooks'
 
 /**
  * El proyecto prueba en Node, sin DOM. Este mini-montaje guarda los hooks del componente entre pintados para poder
  * tocar sus botones de verdad y desmontarlo.
  */
-const hooks = vi.hoisted(() => {
-  const celdas: unknown[] = []
-  const limpiezas = new Map<number, () => void>()
-  let i = 0
-  return {
-    reiniciar() { celdas.length = 0; limpiezas.clear(); i = 0 },
-    nuevoPintado() { i = 0 },
-    desmontar() { for (const limpiar of limpiezas.values()) limpiar(); limpiezas.clear() },
-    useState(inicial: unknown) {
-      const n = i++
-      if (!(n in celdas)) celdas[n] = typeof inicial === 'function' ? (inicial as () => unknown)() : inicial
-      return [celdas[n], (valor: unknown) => { celdas[n] = valor }]
-    },
-    useRef(inicial: unknown) {
-      const n = i++
-      if (!(n in celdas)) celdas[n] = { current: inicial }
-      return celdas[n]
-    },
-    useEffect(efecto: () => (() => void) | void, deps: readonly unknown[]) {
-      const n = i++
-      const previas = celdas[n] as readonly unknown[] | undefined
-      if (previas?.every((d, k) => Object.is(d, deps[k]))) return
-      limpiezas.get(n)?.()
-      limpiezas.delete(n)
-      celdas[n] = deps
-      const limpiar = efecto()
-      if (limpiar) limpiezas.set(n, limpiar)
-    },
-  }
-})
 const ejecutarPaso = vi.hoisted(() => vi.fn())
 
-vi.mock('react', async (original) => ({
-  ...(await original<typeof import('react')>()),
-  useState: hooks.useState,
-  useRef: hooks.useRef,
-  useEffect: hooks.useEffect,
-}))
+vi.mock('react', async (original) => {
+  const { hooks } = await import('./montajeHooks')
+  return {
+    ...(await original<typeof import('react')>()),
+    useState: hooks.useState,
+    useRef: hooks.useRef,
+    useEffect: hooks.useEffect,
+  }
+})
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (clave: string) => clave }) }))
 vi.mock('react-router-dom', () => ({ Link: () => null }))
 vi.mock('./CampoGuiaCorreos', () => ({ default: () => null }))
