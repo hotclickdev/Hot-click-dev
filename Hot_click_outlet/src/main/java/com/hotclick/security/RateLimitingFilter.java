@@ -360,16 +360,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
             if (limit != null) {
                 String key = "ip:" + IpParaLlave.clave(ip) + ":" + bucket; // llave por /64 (B2)
-                if (!rateLimiter.tryAcquire(key, limit.maxRequests(), limit.windowSeconds())) {
-                    log.warn("[RATE-LIMIT] ip={} path={}", ip, RutaLogSegura.enmascarar(path));
-                    try { auditService.logRateLimitTriggered(ip, RutaLogSegura.enmascarar(path)); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
-                    response.setStatus(429);
-                    response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
-                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    response.getWriter().write(
-                        "{\"success\":false,\"message\":\"Demasiados intentos. Esperá un momento antes de volver a intentar.\"}");
-                    return;
-                }
+                if (!permite(response, key, limit.maxRequests(), limit.windowSeconds(), "", ip, path, MSG_INTENTOS)) return;
             }
         } else if ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method)) {
             // HEAD: Spring MVC lo enruta al handler de GET y ejecuta el mismo código, así que comparte el
@@ -381,16 +372,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                     : GET_LIMITS) {
                 if (config || path.startsWith(gl.prefix())) {
                     String key = "ip:" + IpParaLlave.clave(ip) + ":GET:" + gl.prefix(); // llave por /64 (B2)
-                    if (!rateLimiter.tryAcquire(key, gl.maxRequests(), gl.windowSeconds())) {
-                        log.warn("[RATE-LIMIT] GET ip={} path={}", ip, RutaLogSegura.enmascarar(path));
-                        try { auditService.logRateLimitTriggered(ip, RutaLogSegura.enmascarar(path)); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
-                        response.setStatus(429);
-                        response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
-                        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                        response.getWriter().write(
-                            "{\"success\":false,\"message\":\"Demasiadas solicitudes. Esperá un momento antes de volver a intentar.\"}");
-                        return;
-                    }
+                    if (!permite(response, key, gl.maxRequests(), gl.windowSeconds(), "GET ", ip, path, MSG_SOLICITUDES)) return;
                     break; // first prefix wins
                 }
             }
@@ -400,21 +382,31 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             for (PrefixLimit pl : DELETE_PREFIX_LIMITS) {
                 if (pl.aplica(path)) {
                     String key = "ip:" + IpParaLlave.clave(ip) + ":DELETE:" + pl.bucket(path);
-                    if (!rateLimiter.tryAcquire(key, pl.maxRequests(), pl.windowSeconds())) {
-                        log.warn("[RATE-LIMIT] DELETE ip={} path={}", ip, RutaLogSegura.enmascarar(path));
-                        try { auditService.logRateLimitTriggered(ip, RutaLogSegura.enmascarar(path)); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
-                        response.setStatus(429);
-                        response.setCharacterEncoding("UTF-8");
-                        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                        response.getWriter().write(
-                            "{\"success\":false,\"message\":\"Demasiados intentos. Esperá un momento antes de volver a intentar.\"}");
-                        return;
-                    }
+                    if (!permite(response, key, pl.maxRequests(), pl.windowSeconds(), "DELETE ", ip, path, MSG_INTENTOS)) return;
                     break; // first prefix wins
                 }
             }
         }
 
         chain.doFilter(request, response);
+    }
+
+    private static final String MSG_INTENTOS =
+        "Demasiados intentos. Esperá un momento antes de volver a intentar.";
+    private static final String MSG_SOLICITUDES =
+        "Demasiadas solicitudes. Esperá un momento antes de volver a intentar.";
+
+    /** True si la petición cabe en el tope; si no, deja escrita la respuesta 429 y la auditoría. */
+    private boolean permite(HttpServletResponse response, String key, int max, int ventana, String metodo,
+                            String ip, String path, String mensaje) throws java.io.IOException {
+        if (rateLimiter.tryAcquire(key, max, ventana)) return true;
+        String ruta = RutaLogSegura.enmascarar(path);
+        log.warn("[RATE-LIMIT] {}ip={} path={}", metodo, ip, ruta);
+        try { auditService.logRateLimitTriggered(ip, ruta); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
+        response.setStatus(429);
+        response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.getWriter().write("{\"success\":false,\"message\":\"" + mensaje + "\"}");
+        return false;
     }
 }
