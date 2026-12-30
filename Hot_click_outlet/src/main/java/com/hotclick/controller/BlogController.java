@@ -18,6 +18,9 @@ import java.util.Locale;
 @RequestMapping("/api/blog")
 public class BlogController {
 
+    /** El blog es contenido global de la plataforma (sin negocio): solo el ADMIN lo gestiona. */
+    private static final String SOLO_ADMIN = "hasRole('ADMIN')";
+
     @Autowired private BlogEntradaRepository repo;
     @Autowired private InputSanitizer sanitizer;
     @Autowired private com.hotclick.service.TextModerationService textModerationService;
@@ -40,13 +43,13 @@ public class BlogController {
 
     /** Admin — todas, incluye borradores */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
+    @PreAuthorize(SOLO_ADMIN)
     public ResponseEntity<ResponseDTO> listarTodas() {
         return ResponseEntity.ok(ResponseDTO.success("Blog", repo.findTop100ByOrderByFechaCreacionDesc()));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
+    @PreAuthorize(SOLO_ADMIN)
     public ResponseEntity<ResponseDTO> obtener(@PathVariable Long id) {
         return repo.findById(id)
             .map(e -> ResponseEntity.ok(ResponseDTO.success("Entrada", e)))
@@ -54,7 +57,7 @@ public class BlogController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
+    @PreAuthorize(SOLO_ADMIN)
     public ResponseEntity<ResponseDTO> crear(@RequestBody BlogEntradaDatos datos) {
         if (!textoPermitido(datos))
             return ResponseEntity.badRequest().body(ResponseDTO.error("El contenido de la publicación no está permitido en la plataforma"));
@@ -73,7 +76,7 @@ public class BlogController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
+    @PreAuthorize(SOLO_ADMIN)
     public ResponseEntity<ResponseDTO> actualizar(@PathVariable Long id, @RequestBody BlogEntradaDatos datos) {
         if (!textoPermitido(datos))
             return ResponseEntity.badRequest().body(ResponseDTO.error("El contenido de la publicación no está permitido en la plataforma"));
@@ -102,7 +105,7 @@ public class BlogController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
+    @PreAuthorize(SOLO_ADMIN)
     public ResponseEntity<ResponseDTO> eliminar(@PathVariable Long id) {
         BlogEntrada e = repo.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("No encontrado"));
         e.setEstado(0);

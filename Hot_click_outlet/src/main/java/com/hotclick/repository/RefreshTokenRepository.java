@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
@@ -18,8 +19,20 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     Optional<RefreshToken> findByToken(String token);
 
     @Modifying
-    @Query("UPDATE RefreshToken r SET r.revokedAt = :now WHERE r.usuario = :usuario AND r.revokedAt IS NULL")
+    @Query("UPDATE RefreshToken r SET r.revokedAt = :now, r.motivoRevocacion = 'TODAS' "
+         + "WHERE r.usuario = :usuario AND r.revokedAt IS NULL")
     void revokeAllByUsuario(Usuario usuario, LocalDateTime now);
+
+    /** H-41: cierra en una sola sentencia las sesiones desplazadas por el límite de dispositivos. */
+    @Modifying
+    @Query("UPDATE RefreshToken r SET r.revokedAt = :now, r.motivoRevocacion = :motivo "
+         + "WHERE r.id IN :ids AND r.revokedAt IS NULL")
+    void revocarPorIds(List<Long> ids, String motivo, LocalDateTime now);
+
+    /** H-41: sesiones vivas del usuario, la más vieja primero (id creciente = emitida antes). */
+    @Query("SELECT r FROM RefreshToken r WHERE r.usuario = :usuario AND r.revokedAt IS NULL "
+         + "AND r.expiresAt > :now ORDER BY r.id ASC")
+    List<RefreshToken> findActivasByUsuario(Usuario usuario, LocalDateTime now);
 
     @Modifying
     @Query("DELETE FROM RefreshToken r WHERE r.expiresAt < :now")

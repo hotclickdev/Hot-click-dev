@@ -14,13 +14,23 @@ async function sinBanners(page: Page) {
   })
 }
 
+/** La ficha 284 y sus recomendados simulados: el spec no depende de qué haya en la base local. */
+async function mockFicha(page: Page, deLaTienda: ReturnType<typeof prod>[]) {
+  const actual = { ...prod(284, 'Actual'), empresaNombre: 'Casa Luna 506', empresaSlug: 'casa-luna' }
+  await page.route('**/api/**', (r) => {
+    const { pathname } = new URL(r.request().url())
+    const json = (body: unknown) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+    if (/^\/api\/tienda\/[^/]+\/productos$/.test(pathname)) return json({ content: deLaTienda, totalElements: deLaTienda.length })
+    if (pathname === '/api/productos/284') return json({ success: true, data: actual })
+    if (pathname === '/api/productos/284/recomendaciones') return json({ success: true, data: [prod(9101, 'Recomendado')] })
+    return json({ success: true, data: [] })
+  })
+}
+
 test.describe('ficha · "Más de esta marca"', () => {
   test('muestra otros productos de la tienda, sin el actual', async ({ page }) => {
     await sinBanners(page)
-    await page.route('**/api/tienda/*/productos**', (r) => r.fulfill({
-      status: 200, contentType: 'application/json',
-      body: JSON.stringify({ content: [prod(284, 'Actual'), prod(9001, 'Lámpara de mesa'), prod(9002, 'Florero de barro')], totalElements: 3 }),
-    }))
+    await mockFicha(page, [prod(284, 'Actual'), prod(9001, 'Lámpara de mesa'), prod(9002, 'Florero de barro')])
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/productos/284')
     const fila = page.locator('section[aria-labelledby="mas-de-la-marca"]')
@@ -37,9 +47,7 @@ test.describe('ficha · "Más de esta marca"', () => {
 
   test('se oculta si la tienda no tiene otros productos', async ({ page }) => {
     await sinBanners(page)
-    await page.route('**/api/tienda/*/productos**', (r) => r.fulfill({
-      status: 200, contentType: 'application/json', body: JSON.stringify({ content: [prod(284, 'Actual')], totalElements: 1 }),
-    }))
+    await mockFicha(page, [prod(284, 'Actual')])
     await page.goto('/productos/284')
     await expect(page.locator('#recomendados-producto')).toBeVisible({ timeout: 20000 })
     await page.waitForTimeout(1500)

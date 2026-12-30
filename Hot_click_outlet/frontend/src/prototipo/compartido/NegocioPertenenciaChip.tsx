@@ -32,14 +32,14 @@ export default function NegocioPertenenciaChip({ variante = 'compact', className
         className={`rounded-xl border border-hc-border bg-hc-surface px-3 py-2.5 ${className}`.trim()}
         data-mm="negocio-pertenencia"
       >
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-hc-muted">Tu negocio</p>
+        <p className="text-[12px] font-semibold uppercase tracking-wider text-hc-muted">Tu negocio</p>
         <p className="truncate text-sm font-semibold text-hc-text">{empresaNombre}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-2">
           {empresaSlug ? (
-            <span className="truncate font-mono text-[11px] text-hc-muted">/{empresaSlug}</span>
+            <span className="truncate font-mono text-[12px] text-hc-muted">/{empresaSlug}</span>
           ) : null}
           {planNombre ? (
-            <span className="rounded-full bg-[var(--hc-info-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--hc-link)]">
+            <span className="rounded-full bg-[var(--hc-info-bg)] px-2 py-0.5 text-[12px] font-semibold text-[var(--hc-link)]">
               {planLabel}
             </span>
           ) : null}
@@ -54,8 +54,8 @@ export default function NegocioPertenenciaChip({ variante = 'compact', className
       data-mm="negocio-pertenencia"
       title={empresaSlug ? `${empresaNombre} (/${empresaSlug})` : empresaNombre}
     >
-      <p className="truncate text-[11px] font-semibold text-hc-text">{empresaNombre}</p>
-      <p className="truncate text-[10px] text-hc-muted">
+      <p className="truncate text-[12px] font-semibold text-hc-text">{empresaNombre}</p>
+      <p className="truncate text-[12px] text-hc-muted">
         {empresaSlug ? `/${empresaSlug}` : 'Tu negocio'}
         {planNombre ? ` · ${planLabel}` : ''}
       </p>

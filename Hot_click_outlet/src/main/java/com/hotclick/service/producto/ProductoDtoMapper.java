@@ -6,6 +6,7 @@ import com.hotclick.model.Producto;
 import com.hotclick.repository.MarcaRepository;
 import com.hotclick.utils.BarcodeNormalizer;
 import com.hotclick.utils.InputSanitizer;
+import com.hotclick.utils.LimitesProducto;
 import org.springframework.stereotype.Component;
 
 import java.util.Locale;
@@ -35,6 +36,7 @@ public class ProductoDtoMapper {
     }
 
     public void mapDtoToProducto(ProductoRequestDTO dto, Producto p) {
+        validarTopes(dto, p);
         if (Boolean.TRUE.equals(dto.getEsPersonalizado())) {
             validarModoPersonalizado(dto, p);
         }
@@ -51,7 +53,10 @@ public class ProductoDtoMapper {
         if (dto.getCondicion()          != null) p.setCondicion(dto.getCondicion());
         if (dto.getPrecioCompra()       != null) p.setPrecioCompra(dto.getPrecioCompra());
         if (dto.getPrecioVenta()        != null) p.setPrecioVenta(dto.getPrecioVenta());
-        if (dto.getStockActual()        != null) p.setStockActual(dto.getStockActual());
+        // A3: el stock de un producto YA existente solo cambia por kardex (venta, entrada, ajuste a conteo).
+        // El formulario de edicion trae el stock con el que se abrio y pisaria ventas confirmadas despues.
+        // Solo el alta (producto nuevo, sin id) toma el stock inicial del DTO; lleva movimiento de apertura.
+        if (dto.getStockActual()        != null && p.getId() == null) p.setStockActual(dto.getStockActual());
         if (dto.getStockMinimo()        != null) p.setStockMinimo(dto.getStockMinimo());
         if (dto.getVisibleCatalogo()    != null) p.setVisibleCatalogo(dto.getVisibleCatalogo());
         if (dto.getDestacado()          != null) p.setDestacado(dto.getDestacado());
@@ -106,6 +111,23 @@ public class ProductoDtoMapper {
         }
     }
 
+    /**
+     * N-031: aquí y no solo en el DTO porque Telegram, el import y los paquetes crean sin pasar por {@code @Valid}.
+     * El stock de una edición es un ajuste relativo y lo acota {@code StockAjusteOperations.ajustarPorDelta}.
+     */
+    private static void validarTopes(ProductoRequestDTO dto, Producto p) {
+        if (dto.tieneValorConDecimales()) {
+            throw new IllegalArgumentException(LimitesProducto.MSG_SIN_DECIMALES);
+        }
+        LimitesProducto.exigirPrecio("precio de compra", dto.getPrecioCompra(), p.getPrecioCompra());
+        LimitesProducto.exigirPrecio("precio de venta", dto.getPrecioVenta(), p.getPrecioVenta());
+        LimitesProducto.exigirPrecio("precio mínimo", dto.getPrecioPersonalizadoMin(), p.getPrecioPersonalizadoMin());
+        LimitesProducto.exigirPrecio("precio máximo", dto.getPrecioPersonalizadoMax(), p.getPrecioPersonalizadoMax());
+        if (p.getId() == null && dto.getStockActual() != null) {
+            LimitesProducto.exigirStock(dto.getStockActual());
+        }
+    }
+
     /** Vacío borra el CAByS; omitido (null) no cambia el valor guardado. */
     private void aplicarCabys(ProductoRequestDTO dto, Producto p) {
         if (dto.getCodigoCabys() == null) return;
@@ -123,7 +145,7 @@ public class ProductoDtoMapper {
     /** Vacío borra el código; omitido (null) no cambia el valor guardado. */
     private void aplicarBarcode(ProductoRequestDTO dto, Producto p) {
         if (dto.getBarcode() == null) return;
-        p.setBarcode(BarcodeNormalizer.normalize(sanitizer.cleanWithLimit(dto.getBarcode(), 50)));
+        p.setBarcode(BarcodeNormalizer.paraGuardar(dto.getBarcode()));
     }
 
     private void validarModoPersonalizado(ProductoRequestDTO dto, Producto p) {

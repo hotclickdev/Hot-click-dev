@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '@/services/api'
+import { cumpleContraste } from '@/utils/contraste'
 
 const GOOGLE_FONTS_SAFE = new Set(['Inter', 'Poppins', 'Roboto', 'Nunito', 'Montserrat', 'Raleway', 'Lato', 'Open Sans'])
 
@@ -39,13 +40,16 @@ export function useBranding(slug?: string) {
   return branding
 }
 
+/** Fondos de página de ambos modos: un acento solo pisa el token si se lee en los dos (4,5:1). */
+const FONDOS_PAGINA = ['#F8F9FB', '#14171C'] as const
+
 export function applyBranding(b: BrandingPublico | null | undefined) {
   if (!b) return
   const root = document.documentElement
 
   if (b.colorPrimario)   root.style.setProperty('--hc-brand-primary',   b.colorPrimario)
   if (b.colorSecundario) root.style.setProperty('--hc-brand-secondary',  b.colorSecundario)
-  if (b.colorAcento)     root.style.setProperty('--hc-accent',           b.colorAcento)
+  if (b.colorAcento && cumpleContraste(b.colorAcento, FONDOS_PAGINA)) root.style.setProperty('--hc-accent', b.colorAcento)
   if (b.colorPrimario)   root.style.setProperty('--hc-accent-store',     b.colorPrimario)
 
   const font = b.fontFamilia && GOOGLE_FONTS_SAFE.has(b.fontFamilia) ? b.fontFamilia : 'Inter'

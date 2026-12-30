@@ -44,7 +44,8 @@ class CupoFondoBlancoServiceTest {
         }
         when(e.getPlanSaas()).thenReturn("GRATUITO");
         when(e.getEstadoPlan()).thenReturn(estadoPlan);
-        when(empresas.findById(id)).thenReturn(Optional.of(e));
+        // Regresión LAZY: el plan se lee fuera de transacción, así que la empresa debe venir con JOIN FETCH del plan.
+        when(empresas.findByIdWithPlan(id)).thenReturn(Optional.of(e));
     }
 
     @Test

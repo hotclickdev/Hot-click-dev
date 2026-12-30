@@ -63,7 +63,8 @@ public class EmailVerificationService {
     /**
      * Paso 2 del registro: verifica el OTP y activa la cuenta.
      */
-    @Transactional
+    // Igual que OtpService.verificarOtp: el intento fallido se guarda aunque la excepción cruce esta transacción.
+    @Transactional(noRollbackFor = {IllegalStateException.class, IllegalArgumentException.class})
     public Usuario verificarYRegistrar(String correo, String codigoPlano) {
         Usuario usuario = usuarioService.buscarPorCorreo(correo.trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new RecursoNoEncontradoException(MSG_CUENTA_NO_ENCONTRADA));

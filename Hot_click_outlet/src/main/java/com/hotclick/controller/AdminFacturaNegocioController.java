@@ -2,6 +2,7 @@ package com.hotclick.controller;
 
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.service.fiscal.facturanegocio.FacturaNegocioAdminService;
+import com.hotclick.service.fiscal.facturanegocio.FacturaNegocioRecordatorioService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,8 +21,22 @@ import java.time.LocalDate;
 public class AdminFacturaNegocioController {
 
     private final FacturaNegocioAdminService admin;
+    private final FacturaNegocioRecordatorioService recordatorios;
 
-    public AdminFacturaNegocioController(FacturaNegocioAdminService admin) { this.admin = admin; }
+    public AdminFacturaNegocioController(FacturaNegocioAdminService admin, FacturaNegocioRecordatorioService recordatorios) {
+        this.admin = admin;
+        this.recordatorios = recordatorios;
+    }
+
+    /**
+     * "Facturas pendientes" agrupadas por negocio (tope de 200 negocios en el servicio) y el resumen del trimestre:
+     * cuántas faltan y cuánto IVA queda sin respaldar. Declarado antes de "/{id}" para que no lo tome como id.
+     */
+    @GetMapping("/pendientes")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ResponseDTO> pendientes() {
+        return ResponseEntity.ok(ResponseDTO.success("Facturas pendientes", recordatorios.pendientes()));
+    }
 
     /** Paginado (PageRequest en el servicio, máximo 100 por página). */
     @GetMapping

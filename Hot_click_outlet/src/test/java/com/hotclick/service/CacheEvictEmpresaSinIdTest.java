@@ -60,6 +60,7 @@ class CacheEvictEmpresaSinIdTest {
     @MockitoBean TelegramNotificacionClienteService telegramNotificacionClienteService;
     @MockitoBean PedidoManualFactory pedidoManualFactory;
     @MockitoBean com.hotclick.service.pedido.PedidoManualEntregaStockService manualEntregaStock;
+    @MockitoBean com.hotclick.service.reembolso.ReembolsoStockService reposicionStock;
     @MockitoBean PedidoNotificacionAppender pedidoNotificacionAppender;
     @MockitoBean PedidoDetailMapper pedidoDetailMapper;
     @MockitoBean PedidoPagoManualService pedidoPagoManualService;

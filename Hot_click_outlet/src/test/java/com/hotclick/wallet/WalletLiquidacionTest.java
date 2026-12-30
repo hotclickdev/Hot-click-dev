@@ -120,4 +120,58 @@ class WalletLiquidacionTest {
         s.ejecutarPara(LocalDate.of(2026, 10, 16));
         verify(liq).liquidar(eq(EMP), eq(PayoutRequest.LIQ_TARJETA), any());
     }
+
+    /**
+     * S-047: el día de corte con contra entrega y tarjeta por liquidar salen DOS payouts (uno por tipo), y cada
+     * movimiento queda en uno solo. El repositorio simula el ledger: findSinLiquidar no devuelve lo ya marcado.
+     */
+    @Test
+    void scheduler_contraEntregaYTarjetaElMismoCorte_dosPayoutsSinDobleLiquidacion() {
+        List<WalletTransaccion> ledger = List.of(
+            txId(11L, WalletTransaccion.CREDITO_VENTA, 9_100, 1L),   // contra entrega
+            txId(12L, WalletTransaccion.CREDITO_VENTA, 18_200, 2L),  // tarjeta
+            txId(13L, WalletTransaccion.DEVOLUCION, -1_000, 3L));
+        Map<Long, Long> liquidadoPor = new HashMap<>();
+        when(txRepo.findSinLiquidar(eq(EMP), anyCollection(), eq(CORTE))).thenAnswer(inv ->
+            ledger.stream().filter(t -> !liquidadoPor.containsKey(t.getId())).toList());
+        doAnswer(inv -> {
+            Long payoutId = inv.getArgument(1);
+            Collection<Long> ids = inv.getArgument(0);
+            for (Long id : ids) {
+                assertThat(liquidadoPor.put(id, payoutId)).as("movimiento %s liquidado dos veces", id).isNull();
+            }
+            return ids.size();
+        }).when(txRepo).marcarLiquidados(anyCollection(), anyLong());
+        List<PayoutRequest> creados = new ArrayList<>();
+        doAnswer(inv -> {
+            PayoutRequest p = new PayoutRequest();
+            p.setId(100L + creados.size());
+            p.setEmpresaId(EMP);
+            p.setMonto(inv.getArgument(1));
+            p.setTipoLiquidacion(inv.getArgument(2));
+            creados.add(p);
+            return p;
+        }).when(payoutService).retenerYCrear(eq(EMP), anyLong(), anyString(), eq(cuenta), anyString());
+        EmpresaRepository empresaRepo = mock(EmpresaRepository.class);
+        Empresa e = new Empresa();
+        e.setFrecuenciaPayout("QUINCENAL");
+        when(empresaRepo.findById(EMP)).thenReturn(Optional.of(e));
+        when(txRepo.findEmpresasConCreditosSinLiquidar(CORTE)).thenReturn(List.of(EMP));
+
+        new LiquidacionWalletScheduler(service, empresaRepo, "1,16", "1").ejecutarPara(CORTE.toLocalDate());
+
+        assertThat(creados).extracting(PayoutRequest::getTipoLiquidacion)
+            .containsExactly(PayoutRequest.LIQ_CONTRA_ENTREGA, PayoutRequest.LIQ_TARJETA);
+        assertThat(creados).extracting(PayoutRequest::getMonto).containsExactly(8_100L, 18_200L);
+        assertThat(liquidadoPor).containsOnlyKeys(11L, 12L, 13L)
+            .containsEntry(11L, 100L).containsEntry(13L, 100L).containsEntry(12L, 101L);
+        // El total pagado es exactamente el neto del ledger: nada se paga dos veces ni se queda afuera.
+        assertThat(creados.stream().mapToLong(PayoutRequest::getMonto).sum()).isEqualTo(9_100L + 18_200L - 1_000L);
+    }
+
+    private static WalletTransaccion txId(Long id, String tipo, long monto, Long ref) {
+        WalletTransaccion t = tx(tipo, monto, ref);
+        t.setId(id);
+        return t;
+    }
 }

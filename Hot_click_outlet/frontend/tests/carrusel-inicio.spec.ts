@@ -115,13 +115,18 @@ test('0 productos en el catálogo: no hay carrusel', async ({ page }) => {
 })
 
 test('autoavance de 6 s, pausa con el botón y el texto «Pausado»', async ({ page }) => {
-  await page.clock.install()
+  await page.clock.install({ time: new Date('2026-12-01T12:00:00') })
   await page.setViewportSize({ width: 390, height: 900 })
   await mock(page)
   await page.goto('/')
   const c = carrusel(page)
+  // El reloj instalado sigue corriendo con el tiempo real: se detiene con el carrusel en pausa (mouse encima) y, al
+  // sacar el mouse, los 6 s arrancan de cero. Así una máquina lenta no adelanta el cambio.
+  await c.hover()
+  await page.clock.pauseAt(new Date('2026-12-01T13:00:00'))
   await expect(c.getByRole('tab', { name: 'Descubrí' })).toHaveAttribute('aria-selected', 'true')
   await page.mouse.move(0, 0)
+  await page.waitForTimeout(200)
   await page.clock.runFor(5500)
   await expect(c.getByRole('tab', { name: 'Descubrí' })).toHaveAttribute('aria-selected', 'true')
   await page.clock.runFor(1000)

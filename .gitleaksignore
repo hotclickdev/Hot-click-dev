@@ -1,22 +1,74 @@
+# Excepciones por huella exacta: commit:archivo:regla:linea  (tal como la imprime `gitleaks git --verbose`)
+# Una huella con commit no puede tapar nada nuevo. Cada grupo explica por que esta aqui.
+
 # Hallazgos historicos ya removidos de HEAD. Rotar esas credenciales en el proveedor.
-# Formato: commit:file:rule:line  (tal como lo imprime `gitleaks detect --verbose`)
 210362e7e0748407693cb4d73bd3aaabf7317aac:Hot_click_outlet/docker-compose.yml:generic-api-key:9
 210362e7e0748407693cb4d73bd3aaabf7317aac:Hot_click_outlet/src/main/resources/application.properties:generic-api-key:13
 210362e7e0748407693cb4d73bd3aaabf7317aac:Hot_click_outlet/src/main/resources/static/admin/admin-productos.html:generic-api-key:194
 c65fdfe1b458500d181c0a27a3e04385aebcaeeb:Hot_click_outlet/frontend/src/pages/admin/AdminProducts.jsx:generic-api-key:480
 c65fdfe1b458500d181c0a27a3e04385aebcaeeb:Hot_click_outlet/frontend/src/pages/admin/AdminProducts.jsx:jwt:480
+
+# Lo mismo, visto por las reglas propias hc-* y por la regla jwt en el frontend compilado
+# (antes excluido por carpeta). CI recorre todo el historial de HEAD en cada push a master.
+210362e7e0748407693cb4d73bd3aaabf7317aac:Hot_click_outlet/docker-compose.yml:hc-aiven:9
+210362e7e0748407693cb4d73bd3aaabf7317aac:Hot_click_outlet/docker-compose.yml:hc-db-password:9
+210362e7e0748407693cb4d73bd3aaabf7317aac:Hot_click_outlet/src/main/java/com/hotclick/security/JwtUtil.java:hc-hex64-secret:17
+210362e7e0748407693cb4d73bd3aaabf7317aac:Hot_click_outlet/src/main/resources/application.properties:hc-aiven:13
+210362e7e0748407693cb4d73bd3aaabf7317aac:Hot_click_outlet/src/main/resources/application.properties:hc-db-password:13
+f0e3507a5b4fa957e98f12f63a027b9680ca68bd:Hot_click_outlet/src/main/resources/application.properties:hc-db-password:13
+d155821d5ea30afd7b0fb9d68f484555bd095211:Hot_click_outlet/docker-compose.yml:hc-db-password:10
+7e4b0a324b8f9bd164454a4d4313a189bd321f77:Hot_click_outlet/docker-compose.yml:hc-db-password:14
+7e4b0a324b8f9bd164454a4d4313a189bd321f77:Hot_click_outlet/src/main/resources/application.properties:hc-db-password:13
+0629dd1e5da90b0034b8fbb78bb23add11732369:Hot_click_outlet/docker-compose.yml:hc-db-password:11
+0629dd1e5da90b0034b8fbb78bb23add11732369:Hot_click_outlet/src/main/resources/application.properties:hc-db-password:10
+591315893e851ef864e42b3e46e30ecf3b74a07b:Hot_click_outlet/src/main/resources/application.properties:hc-db-password:10
+591315893e851ef864e42b3e46e30ecf3b74a07b:Hot_click_outlet/src/main/resources/application.properties:hc-gmail-app-password:44
+40c5661a55491a3eb8eb225f0c56de1dba5d3384:Hot_click_outlet/src/main/resources/application.properties:hc-gmail-app-password:44
+6848c0588a2ece7e1c24edd24597ea2ae869bfff:Hot_click_outlet/src/main/resources/application.properties:hc-jwt-service-role:56
+c65fdfe1b458500d181c0a27a3e04385aebcaeeb:Hot_click_outlet/frontend/src/pages/admin/AdminProducts.jsx:hc-jwt-service-role:480
+c65fdfe1b458500d181c0a27a3e04385aebcaeeb:Hot_click_outlet/src/main/resources/static/assets/AdminProducts-BVOIHlU0.js:hc-jwt-service-role:8
+c65fdfe1b458500d181c0a27a3e04385aebcaeeb:Hot_click_outlet/src/main/resources/static/assets/AdminProducts-BVOIHlU0.js:jwt:8
+5c3acfcb57e68c695b2e4207aa868ad9e6fc168c:Hot_click_outlet/src/main/resources/static/assets/AdminProducts-DPRrTyLj.js:hc-jwt-service-role:8
+5c3acfcb57e68c695b2e4207aa868ad9e6fc168c:Hot_click_outlet/src/main/resources/static/assets/AdminProducts-DPRrTyLj.js:jwt:8
+6a9476221ec9bf8fa281a754b66b3b031fd51f7a:Hot_click_outlet/src/main/resources/application.properties:hc-google-api-key:76
+686cac2d1ab9c3310a15c8eaec7247bdbada2560:Hot_click_outlet/src/main/resources/application.properties:hc-hex64-secret:41
+686cac2d1ab9c3310a15c8eaec7247bdbada2560:Hot_click_outlet/src/main/resources/application.properties:hc-gmail-app-password:54
+2172d400d75c9d9c8a36cec165034614141c7450:PROPUESTA_MEJORAS.md:hc-db-password:160
+2172d400d75c9d9c8a36cec165034614141c7450:PROPUESTA_MEJORAS.md:hc-db-password:164
+2172d400d75c9d9c8a36cec165034614141c7450:PROPUESTA_MEJORAS.md:hc-gmail-app-password:166
+1b6f466ac61dd8497f94c074019e29a76e739ee4:dev.ps1:hc-db-password:7
+# Mismo dev.ps1: marcador «reemplazar», no es un secreto
+1b6f466ac61dd8497f94c074019e29a76e739ee4:dev.ps1:hc-paypal-secret:27
+
+# Claves de Postgres locales o de contenedores desechables de CI, ya fuera de HEAD
+70f220eca687ec1b469076d1b66e9821d09a3428:Hot_click_outlet/docker-compose.yml:hc-db-password:9
+70f220eca687ec1b469076d1b66e9821d09a3428:Hot_click_outlet/docker-compose.yml:hc-db-password:28
+70f220eca687ec1b469076d1b66e9821d09a3428:Hot_click_outlet/src/main/resources/application.properties:hc-db-password:14
+87dcab5b43d3667563dd33ed5366f0db3a8672d7:.github/workflows/restore-drill.yml:hc-db-password:32
+87dcab5b43d3667563dd33ed5366f0db3a8672d7:.github/workflows/restore-drill.yml:hc-db-url-credenciales:43
+87dcab5b43d3667563dd33ed5366f0db3a8672d7:.github/workflows/restore-drill.yml:hc-db-password:45
+
+# Literales de prueba en tests Java
 48cdd37f76599d6b3b270a02ac0c356bcbf06cfd:Hot_click_outlet/src/test/java/com/hotclick/service/ApiKeyCacheTest.java:generic-api-key:43
-5bd6a764e5309c0fe70ad05cc217a9c5d55da91a:.github/workflows/ci.yml:stripe-access-token:36
 bbfcd51c909d58b40bf2d6aa85885103fffebbc5:Hot_click_outlet/src/test/java/com/hotclick/service/pos/PosQrInfoPublicaTest.java:generic-api-key:32
 bbfcd51c909d58b40bf2d6aa85885103fffebbc5:Hot_click_outlet/src/test/java/com/hotclick/service/pos/PosQrInfoPublicaTest.java:generic-api-key:45
+
+# Marcador de Stripe en CI, sin valor real
+5bd6a764e5309c0fe70ad05cc217a9c5d55da91a:.github/workflows/ci.yml:stripe-access-token:36
+
+# Claves i18n de texto alternativo de imagenes
 a790924b6a8c88d29abc457269d97ae22cfedd71:Hot_click_outlet/frontend/src/pages/emprende/emprendeImagenes.ts:generic-api-key:42
 a790924b6a8c88d29abc457269d97ae22cfedd71:Hot_click_outlet/frontend/src/pages/emprende/emprendeImagenes.ts:generic-api-key:47
 a790924b6a8c88d29abc457269d97ae22cfedd71:Hot_click_outlet/frontend/src/pages/emprende/emprendeImagenes.ts:generic-api-key:52
+
 # ola4 first commit: marker/auth. Marker and stripe-shaped test literal; HEAD already rewritten
 35eb364360bb026fbe89b96ad705f16dfab96d7e:scripts/eng-gates/api-contract-drift.mjs:generic-api-key:92
 35eb364360bb026fbe89b96ad705f16dfab96d7e:scripts/eng-gates/ola4.test.mjs:stripe-access-token:116
+35eb364360bb026fbe89b96ad705f16dfab96d7e:scripts/eng-gates/ola4.test.mjs:hc-stripe:116
+35eb364360bb026fbe89b96ad705f16dfab96d7e:scripts/eng-gates/ola4.test.mjs:hc-db-url-credenciales:103
 # E4 spa-bundle test used a stripe-shaped literal; HEAD already rewritten
 f5030362b43a0b9fa2498ae1318544c5d7d62824:scripts/eng-gates/ola3.test.mjs:stripe-access-token:327
+f5030362b43a0b9fa2498ae1318544c5d7d62824:scripts/eng-gates/ola3.test.mjs:hc-stripe:327
 # File key de Figma (identificador publico en la URL del diseno, no un secreto)
 7628431baeebd305c4535f913d4321639003345a:Hot_click_outlet/docs/landing-pages.md:generic-api-key:25
 # ALTO-1: literal de separación de dominio HKDF/HMAC en un Javadoc (público, no es un secreto)
@@ -24,3 +76,8 @@ f5030362b43a0b9fa2498ae1318544c5d7d62824:scripts/eng-gates/ola3.test.mjs:stripe-
 # RedaccionLogTest: literales token= falsos usados como entrada del enmascarado (revisado por Seguridad, no rotar)
 796dc64f7d40c6f8de7f26b1eb6d41cb7eb70c65:Hot_click_outlet/src/test/java/com/hotclick/logging/RedaccionLogTest.java:generic-api-key:66
 ebe143e4cc7b5e6a8a6b1da3baec150b98255ebc:Hot_click_outlet/src/test/java/com/hotclick/logging/RedaccionLogTest.java:generic-api-key:44
+
+# AuthSupportSesionCompradorTest: secreto de firma ficticio del JWT de la prueba (no es un secreto real).
+# La segunda línea va sin commit porque `gitleaks dir` revisa el árbol y ahí no hay commit que fijar.
+4b6b2973bc2fb29ec62a55ce3930c62503227e55:Hot_click_outlet/src/test/java/com/hotclick/service/auth/AuthSupportSesionCompradorTest.java:generic-api-key:29
+Hot_click_outlet/src/test/java/com/hotclick/service/auth/AuthSupportSesionCompradorTest.java:generic-api-key:29

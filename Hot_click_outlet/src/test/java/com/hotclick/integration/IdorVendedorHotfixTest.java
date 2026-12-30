@@ -144,14 +144,38 @@ class IdorVendedorHotfixTest extends BaseIntegrationTest {
     // ── IDOR-03 ───────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("IDOR-03 | /api/stock: comprador, sin empresa y B → 403 sin tocar stock; dueño 200")
+    @DisplayName("IDOR-03 | /api/stock: comprador → 403 (rol); sin empresa y B → 404 como inexistente; dueño 200")
     void idor03_stock() throws Exception {
         String ajuste = "/api/stock/ajuste-entrada/" + productoA.getId();
-        rechaza(HttpMethod.POST, ajuste, "{\"cantidad\":5}", true);
-        rechaza(HttpMethod.GET, "/api/stock/movimientos/" + productoA.getId(), null, true);
+        String movimientos = "/api/stock/movimientos/" + productoA.getId();
+        // comprador: 403 por rol; sin empresa y B (otro negocio): 404 uniforme, no 403
+        mockMvc.perform(req(HttpMethod.POST, ajuste, "{\"cantidad\":5}").header("Authorization", userToken))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(req(HttpMethod.GET, movimientos, null).header("Authorization", userToken))
+            .andExpect(status().isForbidden());
+        rechaza404ComoInexistente(HttpMethod.POST, ajuste, "{\"cantidad\":5}");
+        rechaza404ComoInexistente(HttpMethod.GET, movimientos, null);
         assertThat(productoRepository.findById(productoA.getId()).orElseThrow().getStockActual()).isEqualTo(10);
         permite(HttpMethod.POST, ajuste, "{\"cantidad\":5}", tokenA);
-        permite(HttpMethod.GET, "/api/stock/movimientos/" + productoA.getId(), null, tokenA);
+        permite(HttpMethod.GET, movimientos, null, tokenA);
+    }
+
+    /** Sin empresa y otro negocio: mismo 404 ("Producto no encontrado") que un id inexistente. */
+    private void rechaza404ComoInexistente(HttpMethod m, String url, String body) throws Exception {
+        String inexistente = url.replaceAll("\\d+$", "999999999");
+        for (String t : new String[]{tokenSinEmpresa, tokenB}) {
+            org.springframework.test.web.servlet.MvcResult ajena =
+                mockMvc.perform(req(m, url, body).header("Authorization", t)).andReturn();
+            org.springframework.test.web.servlet.MvcResult inexistenteRes =
+                mockMvc.perform(req(m, inexistente, body).header("Authorization", t)).andReturn();
+            assertThat(ajena.getResponse().getStatus()).as("status ajena %s %s", m, url).isEqualTo(404);
+            assertThat(inexistenteRes.getResponse().getStatus()).as("status inexistente").isEqualTo(404);
+            // mismo cuerpo salvo el timestamp, que cambia en cada llamada
+            String sinTs = ajena.getResponse().getContentAsString().replaceAll("\"timestamp\":\"[^\"]*\"", "\"timestamp\":\"\"");
+            String sinTsInexistente = inexistenteRes.getResponse().getContentAsString().replaceAll("\"timestamp\":\"[^\"]*\"", "\"timestamp\":\"\"");
+            assertThat(sinTs).as("cuerpo ajeno == inexistente").isEqualTo(sinTsInexistente)
+                .doesNotContain("otra empresa");
+        }
     }
 
     // ── IDOR-04 ───────────────────────────────────────────────────────────────

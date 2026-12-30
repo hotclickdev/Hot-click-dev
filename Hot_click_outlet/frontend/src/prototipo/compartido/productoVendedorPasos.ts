@@ -1,5 +1,6 @@
 import type { PasoFormulario } from './formularioPorPasosHelpers'
 import { idCategoriaValido } from './categoriaVendedor'
+import { errorPrecioProducto, errorStockProducto } from '@/utils/limitesProducto'
 import {
   type ModoPrecioPersonalizado,
   errorCatalogoProducto,
@@ -57,11 +58,12 @@ export function validarPasoProducto(paso: number, datos: DatosPasoProducto, edit
   const id = lista[paso]?.id
   if (!id) return null
   if (id === 'identidad') return validarIdentidad(datos)
-  if (id === 'precios') return errorCatalogoProducto(false, datos.venta, '1')
+  if (id === 'precios') return errorCatalogoProducto(false, datos.venta, '1') ?? errorCompraVenta(datos)
   if (id === 'cobro') {
     return errorPreciosPersonalizado(true, datos.modoPrecio, datos.venta, datos.precioMin, datos.precioMax)
+      ?? errorTopesCobro(datos)
   }
-  if (id === 'detalle') return validarDetalle(datos)
+  if (id === 'detalle') return validarDetalle(datos, editar)
   return null
 }
 
@@ -71,7 +73,24 @@ function validarIdentidad(datos: DatosPasoProducto): string | null {
   return null
 }
 
-function validarDetalle(datos: DatosPasoProducto): string | null {
+function validarDetalle(datos: DatosPasoProducto, editar: boolean): string | null {
   if (datos.personalizado) return null
-  return errorCatalogoProducto(false, '1', datos.stock)
+  if (editar) {
+    if (datos.stock.trim() === '') return 'Indicá el stock (podés usar 0 si está agotado).'
+    return errorStockProducto(datos.stock)
+  }
+  return errorCatalogoProducto(false, '1', datos.stock) ?? errorStockProducto(datos.stock)
+}
+
+function errorCompraVenta(datos: DatosPasoProducto): string | null {
+  return errorPrecioProducto('precio de compra', datos.compra) ?? errorPrecioProducto('precio de venta', datos.venta)
+}
+
+/** Solo los campos que el modo de cobro muestra y envía. */
+function errorTopesCobro(datos: DatosPasoProducto): string | null {
+  if (datos.modoPrecio === 'FIJO') return errorCompraVenta(datos)
+  if (datos.modoPrecio === 'RANGO') {
+    return errorPrecioProducto('precio mínimo', datos.precioMin) ?? errorPrecioProducto('precio máximo', datos.precioMax)
+  }
+  return null
 }

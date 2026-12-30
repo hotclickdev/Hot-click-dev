@@ -29,6 +29,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -46,10 +47,13 @@ public class SecurityConfig {
     /** Cada +1 duplica el tiempo de verificación; arriba de 15 el login pasa de ~2 s. */
     static final int BCRYPT_COST_MAX = 15;
 
+    /** Orígenes por defecto del SPA local si la configuración no aporta ninguno válido. */
+    static final String CORS_ORIGINS_DEFAULT = "http://localhost:3000,http://localhost:5173";
+
     @Autowired
     private UserDetailsService userDetailsService;
 
-    @Value("${cors.allowed.origins:http://localhost:3000,http://localhost:5173}")
+    @Value("${cors.allowed.origins:" + CORS_ORIGINS_DEFAULT + "}")
     private String allowedOrigins;
 
     @Value("${security.password.bcrypt-cost:" + BCRYPT_COST_DEFAULT + "}")
@@ -108,17 +112,32 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(Arrays.asList(allowedOrigins.split(",")));
+        config.setAllowedOrigins(origenesCors(allowedOrigins));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of(
             "Authorization", "Content-Type", "Accept", "Origin",
             "X-Requested-With", "X-Internal-Secret", "X-Turnstile-Token", "X-Pedido-Token",
+            "X-Idempotency-Key",
             "Access-Control-Request-Method", "Access-Control-Request-Headers"
         ));
         config.setAllowCredentials(false);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    /** Recorta espacios y descarta entradas vacías; sin orígenes válidos se vuelve al default del SPA. */
+    static List<String> origenesCors(String valor) {
+        List<String> origenes = new ArrayList<>();
+        if (valor != null) {
+            for (String entrada : valor.split(",")) {
+                String origen = entrada.trim();
+                if (!origen.isEmpty()) {
+                    origenes.add(origen);
+                }
+            }
+        }
+        return origenes.isEmpty() ? Arrays.asList(CORS_ORIGINS_DEFAULT.split(",")) : origenes;
     }
 
     @Bean

@@ -29,7 +29,8 @@ export type ZonaEnvio = 'GAM' | 'FUERA_GAM'
 export function cotizarZonaEnvio(provincia: string, canton: string): Promise<ZonaEnvio | null> {
   return api.get('/public/envio/cotizar', { params: { provincia, canton } })
     .then(({ data }) => {
-      const zona = (data as { data?: { zona?: unknown } })?.data?.zona
+      // El interceptor de api.ts ya entrega el contenido de `data` (no el sobre ResponseDTO).
+      const zona = (data as { zona?: unknown } | null)?.zona
       return zona === 'GAM' || zona === 'FUERA_GAM' ? zona : null
     })
     .catch(() => null)
@@ -39,7 +40,7 @@ export function cotizarZonaEnvio(provincia: string, canton: string): Promise<Zon
 export function cargarMontosEnvio(): Promise<void> {
   carga ??= api.get('/public/envio/montos')
     .then(({ data }) => {
-      const m = (data as { data?: Partial<MontosEnvio> })?.data
+      const m = data as Partial<MontosEnvio> | null
       if (m && esMonto(m.montoGamCrc) && esMonto(m.montoFueraGamCrc) && esMonto(m.montoRapidoCrc)) {
         aplicarMontosEnvio(m as MontosEnvio)
       }

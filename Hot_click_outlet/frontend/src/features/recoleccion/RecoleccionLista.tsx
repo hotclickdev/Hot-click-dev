@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
 import EstadoVacioConversacional from '@/prototipo/compartido/motion/EstadoVacioConversacional'
 import { ItemListaStagger, ListaStagger } from '@/prototipo/compartido/motion/ListaStagger'
@@ -6,6 +7,8 @@ import { EASE_PREMIUM } from '@/prototipo/compartido/motion/formularioMotionToke
 import { ETIQUETA_ESTADO, type SolicitudRecoleccion } from './recoleccionTipos'
 import { formatoTarifa } from './recoleccionHelpers'
 import { urlGoogleMaps } from '@/utils/mapaGoogle'
+import EnlacesEntrega from './EnlacesEntrega'
+import { interpretarDireccionEntrega } from './ubicacionEntrega'
 
 type Props = Readonly<{
   solicitudes: SolicitudRecoleccion[]
@@ -35,6 +38,19 @@ function EnlaceMapa({ latitud, longitud }: { latitud?: number | null; longitud?:
   )
 }
 
+function EntregaSolicitud({ direccion }: { direccion: string }) {
+  const { t } = useTranslation()
+  const { punto, referencias } = interpretarDireccionEntrega(direccion)
+  if (!punto) return <p className="text-xs text-hc-muted">Entrega: {direccion}</p>
+  return (
+    <div className="mt-1 flex flex-col gap-2">
+      <p className="text-xs text-hc-muted">{t('admin.recoleccion.entregaPorMapa')}</p>
+      {referencias ? <p className="text-xs text-hc-muted">{t('admin.recoleccion.referenciasLista', { texto: referencias })}</p> : null}
+      <EnlacesEntrega punto={punto} />
+    </div>
+  )
+}
+
 function resumirDireccion(direccion: string, max = 80): string {
   const texto = direccion.trim()
   if (texto.length <= max) return texto
@@ -58,6 +74,7 @@ function AccionesCancelar({
   onConfirmar,
   onVolver,
 }: CancelarProps) {
+  const { t } = useTranslation()
   const reduced = useReducedMotion() ?? false
   const tap = reduced || cancelando ? undefined : { scale: 0.98 }
   const hover = reduced || cancelando ? undefined : { y: -2 }
@@ -80,7 +97,7 @@ function AccionesCancelar({
 
   return (
     <div className="mt-3 rounded-xl border border-hc-border bg-hc-surface-2 p-3">
-      <p className="text-sm font-medium text-hc-text">¿Cancelar esta solicitud de recolección?</p>
+      <p className="text-sm font-medium text-hc-text">{t('admin.recoleccion.cancelarPregunta')}</p>
       <p className="mt-1 text-xs text-hc-muted">{resumirDireccion(solicitud.direccionRecoleccion)}</p>
       <div className="mt-3 flex flex-col gap-2">
         <motion.button
@@ -92,7 +109,7 @@ function AccionesCancelar({
           whileTap={tap}
           transition={{ duration: 0.2, ease: EASE_PREMIUM }}
         >
-          {cancelando ? 'Cancelando…' : 'Sí, cancelar solicitud'}
+          {cancelando ? t('admin.recoleccion.cancelando') : t('admin.recoleccion.cancelarConfirmar')}
         </motion.button>
         <motion.button
           type="button"
@@ -103,7 +120,7 @@ function AccionesCancelar({
           whileTap={tap}
           transition={{ duration: 0.2, ease: EASE_PREMIUM }}
         >
-          No, volver
+          {t('admin.recoleccion.volver')}
         </motion.button>
       </div>
     </div>
@@ -111,6 +128,7 @@ function AccionesCancelar({
 }
 
 export default function RecoleccionLista({ solicitudes, onCancelar, cancelandoId }: Props) {
+  const { t } = useTranslation()
   const [confirmandoId, setConfirmandoId] = useState<number | null>(null)
 
   useEffect(() => {
@@ -122,8 +140,8 @@ export default function RecoleccionLista({ solicitudes, onCancelar, cancelandoId
   if (solicitudes.length === 0) {
     return (
       <EstadoVacioConversacional
-        titulo="Todavía no pediste recolección"
-        mensaje="Cuando necesites que HOTCLICK pase a buscar y entregue a tu cliente, armá una solicitud arriba."
+        titulo={t('entregas.hotclick.vacioTitulo')}
+        mensaje={t('entregas.hotclick.vacioMensaje')}
       />
     )
   }
@@ -136,10 +154,13 @@ export default function RecoleccionLista({ solicitudes, onCancelar, cancelandoId
             <p className="text-sm font-semibold">{ETIQUETA_ESTADO[s.estado] ?? s.estado}</p>
             <p className="text-sm font-bold text-hc-primary-text">{formatoTarifa(s.tarifaColones)}</p>
           </div>
+          {s.estado === 'PENDIENTE' ? (
+            <p className="mt-1 text-xs text-hc-muted">{t('entregas.hotclick.pendienteAyuda')}</p>
+          ) : null}
           <p className="mt-2 text-xs text-hc-muted">Recolección: {s.direccionRecoleccion}</p>
           {s.bodegaNombre ? <p className="text-xs text-hc-muted">Bodega: {s.bodegaNombre}</p> : null}
           <EnlaceMapa latitud={s.latitud} longitud={s.longitud} />
-          <p className="text-xs text-hc-muted">Entrega: {s.direccionEntrega}</p>
+          <EntregaSolicitud direccion={s.direccionEntrega} />
           {s.notasAdmin ? <p className="mt-2 text-xs">Nota HOTCLICK: {s.notasAdmin}</p> : null}
           {s.estado === 'PENDIENTE' && onCancelar ? (
             <AccionesCancelar

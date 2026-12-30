@@ -22,6 +22,12 @@ export type ProductoEmprendedor = {
   precioPersonalizadoMin?: number
   precioPersonalizadoMax?: number
   instruccionesPersonalizacion?: string
+  bodegaId?: string
+  bodegaNombre?: string
+  /** El servidor no envió el dato: el dueño no se lo muestra a este miembro del equipo. */
+  ocultaCostos?: boolean
+  ocultaExistencias?: boolean
+  ocultaBodega?: boolean
 }
 
 export type PedidoEmprendedor = {
@@ -30,8 +36,14 @@ export type PedidoEmprendedor = {
   total: number
   /** 'Pendiente' = pago confirmado, por despachar (ver estadoPedidoVendedor). */
   estado: EstadoPedidoVendedor
+  /** Estado tal como viene del backend (PAGADO, EN_PREPARACION…), en mayúsculas; para mostrar el real (H-83). */
+  estadoBackend?: string
   /** Efectivo con retiro sin cobrar: se entrega en vez de despacharse (ver pagaAlRetirar). */
   pagaAlRetirar?: boolean
+  /** Retiro en tienda: no se despacha; el vendedor marca «Pedido recibido por el cliente». */
+  retiroEnTienda?: boolean
+  /** Entrega propia del negocio (sin guía): permite «Marcar como entregado» (R-002). */
+  entregaPropia?: boolean
   fecha: string
   direccion: string
   /** NP-18: contacto del cliente (invitado incluido); solo llega en pedidos del propio negocio. */
@@ -51,6 +63,8 @@ export type BodegaEmprendedor = {
   principal: boolean
   latitud?: number | null
   longitud?: number | null
+  envioPropio?: boolean
+  envioPropioTarifa?: number
 }
 
 export type FormProducto = {

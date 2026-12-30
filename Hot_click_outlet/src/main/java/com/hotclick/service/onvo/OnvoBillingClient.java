@@ -24,7 +24,6 @@ import java.util.Map;
 public class OnvoBillingClient {
 
     private static final Logger log = LoggerFactory.getLogger(OnvoBillingClient.class);
-    private static final String API_BASE = "https://api.onvopay.com/v1";
     /** Simulación solo en dev/test y nunca si además está activo un perfil productivo (igual que Flyway). */
     static final Profiles PERFIL_SIMULACION = Profiles.of("(dev | test) & !prod & !production");
     /** En dev/test solo se aceptan llaves de prueba de ONVO. */
@@ -32,6 +31,12 @@ public class OnvoBillingClient {
 
     @Value("${onvo.secret-key:}")
     private String secretKey;
+
+    @Value("${onvo.api-base:}")
+    private String apiBaseConfigurada;
+
+    /** Se resuelve una sola vez: la oficial, salvo simulación local explícita (ver {@link OnvoApiBase}). */
+    private volatile String apiBaseResuelta;
 
     /** Opt-in (PAYMENTS_ONVO_PERMITIR_LLAVE_TEST): con llave de prueba fuera de dev/test no se aborta el arranque,
      * pero billing queda deshabilitado (toda llamada falla cerrada). Default false = abortar como siempre. */
@@ -60,6 +65,15 @@ public class OnvoBillingClient {
     public OnvoBillingClient(RestTemplate restTemplate, Environment environment) {
         this.restTemplate = restTemplate;
         this.environment = environment;
+    }
+
+    private String apiBase() {
+        String base = apiBaseResuelta;
+        if (base == null) {
+            base = OnvoApiBase.resolver(apiBaseConfigurada, environment);
+            apiBaseResuelta = base;
+        }
+        return base;
     }
 
     /** No hay llave configurada (en blanco). No implica que se pueda simular. */
@@ -511,24 +525,24 @@ public class OnvoBillingClient {
 
     private Map<?, ?> get(String path) {
         ResponseEntity<Map> resp = restTemplate.exchange(
-            API_BASE + path, HttpMethod.GET, new HttpEntity<>(authHeaders()), Map.class);
+            apiBase() + path, HttpMethod.GET, new HttpEntity<>(authHeaders()), Map.class);
         return resp.getBody() != null ? resp.getBody() : Map.of();
     }
 
     private Map<?, ?> post(String path, Map<String, Object> body) {
         ResponseEntity<Map> resp = restTemplate.exchange(
-            API_BASE + path, HttpMethod.POST, new HttpEntity<>(body, authHeaders()), Map.class);
+            apiBase() + path, HttpMethod.POST, new HttpEntity<>(body, authHeaders()), Map.class);
         return resp.getBody() != null ? resp.getBody() : Map.of();
     }
 
     private void delete(String path) {
         restTemplate.exchange(
-            API_BASE + path, HttpMethod.DELETE, new HttpEntity<>(authHeaders()), Map.class);
+            apiBase() + path, HttpMethod.DELETE, new HttpEntity<>(authHeaders()), Map.class);
     }
 
     private Map<?, ?> deleteConRespuesta(String path) {
         ResponseEntity<Map> resp = restTemplate.exchange(
-            API_BASE + path, HttpMethod.DELETE, new HttpEntity<>(authHeaders()), Map.class);
+            apiBase() + path, HttpMethod.DELETE, new HttpEntity<>(authHeaders()), Map.class);
         return resp == null || resp.getBody() == null ? Map.of() : resp.getBody();
     }
 

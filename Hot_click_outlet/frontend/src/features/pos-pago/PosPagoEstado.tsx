@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import TrustGlyph from '@/components/ui/TrustGlyph'
 import { ICONOS_QR } from '@/features/qr-negocio/iconosQr'
@@ -84,8 +84,8 @@ export default function PosPagoEstado({ vista, mensajeError, onReintentar, token
 }
 
 type ConfigEstado = {
-  icono?: string
-  tono: 'exito' | 'alerta'
+  icono?: string | ReactNode
+  tono: 'exito' | 'alerta' | 'espera'
   titulo: string
   descripcion: string
 }
@@ -98,7 +98,16 @@ function configEstado(
   negocio?: string,
   vigenciaMinutos?: number,
 ): ConfigEstado {
-  if (vista === 'exito' || vista === 'pagado') {
+  if (vista === 'exito') {
+    // M3 (PR 927): `?resultado=exito` solo dice que el cliente volvió de ONVO; el pago lo confirma el servidor (PAGADO).
+    return {
+      icono: <span className="size-3 animate-pulse rounded-full bg-hc-n-600" />,
+      tono: 'espera',
+      titulo: t('pos.pago.confirmandoTitulo'),
+      descripcion: t('pos.pago.confirmandoDesc'),
+    }
+  }
+  if (vista === 'pagado') {
     return {
       icono: ICONOS_QR.check,
       tono: 'exito',

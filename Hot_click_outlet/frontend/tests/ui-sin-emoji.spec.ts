@@ -155,8 +155,9 @@ test('volver y canales de contacto usan TextoFlecha o TrustGlyph', () => {
   expect(leer('../src/pages/EnviosPage.tsx')).not.toMatch(DECORATIVOS)
   expect(leer('../src/pages/MisPedidosPage.tsx')).toContain("'/perfil'")
   expect(leer('../src/pages/servicios/ServiciosInicio.tsx')).toContain("onClick={() => irA(o.vista)}")
-  expect(leer('../src/pages/servicios/ServiciosInicio.tsx')).toContain("vista: 'busqueda'")
-  expect(leer('../src/pages/servicios/ServiciosInicio.tsx')).toContain("vista: 'inventario'")
+  // 6f8cbf62a: las opciones de Servicios HOT viven en opcionesServicios.ts.
+  expect(leer('../src/pages/servicios/opcionesServicios.ts')).toContain("vista: 'busqueda'")
+  expect(leer('../src/pages/servicios/opcionesServicios.ts')).toContain("vista: 'inventario'")
   expect(leer('../src/pages/servicios/ServiciosInicio.tsx')).toContain('nombre="inicioFlecha"')
   expect(leer('../src/pages/contacto/ContactoCanales.tsx')).toContain('<Flecha />')
   expect(leer('../src/pages/contacto/ContactoCanales.tsx')).toContain('wa.me')
@@ -237,9 +238,10 @@ test('el header móvil no usa un botón Menú ni una cruz de carácter', async (
   const nav = page.getByRole('navigation', { name: 'Navegación principal' })
   await expect(nav).toBeVisible()
   await expect(nav).not.toContainText('✕')
-  const favoritos = page.getByRole('link', { name: 'Favoritos' })
-  await expect(favoritos).toBeVisible()
-  await expect(favoritos).not.toContainText('✕')
+  // Mixto 4: el header móvil ya no lleva Favoritos (sigue en Mi cuenta); se revisa el botón del carrito.
+  const carrito = page.locator('header a[href="/carrito"]:visible')
+  await expect(carrito).toBeVisible()
+  await expect(carrito).not.toContainText('✕')
 })
 
 test('más, reenviar y loader no usan caracteres decorativos', () => {
@@ -277,11 +279,16 @@ test('solicitar búsqueda no usa emoji de cámara', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('hc-promo-seen', String(Date.now()))
   })
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
-  const link = page.getByRole('link', { name: 'Pedilo por WhatsApp' })
+  // Mixto 4: la portada ya no lleva la franja con «Pedilo por WhatsApp»; a Servicios HOT se entra desde Ayuda.
+  await page.goto('/ayuda', { waitUntil: 'domcontentloaded' })
+  const link = page.locator('main a[href="/servicios"]')
   await expect(link).toBeVisible()
-  await expect(link).toHaveAttribute('href', '/servicios')
-  await expect(link).not.toContainText('📸')
+  await expect(link).not.toContainText(DECORATIVOS)
+
+  await link.click()
+  await expect(page).toHaveURL(/\/servicios$/)
+  await expect(page.locator('main').getByRole('button', { name: /Te lo conseguimos/ })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('📸')
 })
 
 test('el teléfono del registro usa código ISO, no bandera emoji', async ({ page }) => {
@@ -296,7 +303,8 @@ test('el teléfono del registro usa código ISO, no bandera emoji', async ({ pag
     localStorage.setItem('hc-promo-seen', String(Date.now()))
   })
   await page.goto('/registro', { waitUntil: 'domcontentloaded' })
-  const pais = page.getByRole('combobox', { name: 'Country selector' })
+  // H-92 (#793): el selector de país lleva la etiqueta traducida.
+  const pais = page.getByRole('combobox', { name: 'Código de país del teléfono' })
   await expect(pais).toBeVisible()
   await expect(pais).toHaveAttribute('data-country', 'cr')
   await expect(pais.locator('img')).toBeHidden()

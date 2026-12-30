@@ -59,6 +59,22 @@ describe('ProductCard del comprador (Figma 5:23)', () => {
     expect(html).not.toMatch(/<button[^>]*\sdisabled(=|\s|>)/)
   })
 
+  it('cotizable: el botón se llama «Solicitar encargo», no «Agregar a tu pedido» (H-73)', () => {
+    const html = pintar({ nombre: 'Taza personalizada', stock: 1, precio: 1, esPersonalizado: true, modoPrecioPersonalizado: 'COTIZACION' })
+    expect(html).toContain('aria-label="Solicitar encargo de Taza personalizada"')
+    expect(html).not.toContain('a tu pedido')
+  })
+
+  it('cotizable por rango: también «Solicitar encargo»', () => {
+    const html = pintar({ nombre: 'Taza personalizada', esPersonalizado: true, modoPrecioPersonalizado: 'RANGO', precioPersonalizadoMin: 25000, precioPersonalizadoMax: 60000 })
+    expect(html).toContain('aria-label="Solicitar encargo de Taza personalizada"')
+  })
+
+  it('producto normal y personalizado FIJO conservan «Agregar a tu pedido»', () => {
+    expect(pintar({ nombre: 'Zapatos' })).toContain('aria-label="Agregar Zapatos a tu pedido"')
+    expect(pintar({ nombre: 'Gorra', esPersonalizado: true, modoPrecioPersonalizado: 'FIJO', precio: 11000 })).toContain('aria-label="Agregar Gorra a tu pedido"')
+  })
+
   it('personalizado de precio FIJO: Hecho a pedido con su precio', () => {
     const html = pintar({ esPersonalizado: true, modoPrecioPersonalizado: 'FIJO', precio: 11000 })
     expect(html).toContain('Hecho a pedido')

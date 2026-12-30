@@ -279,6 +279,21 @@ export function accionErrorProducto(err: unknown): AccionError | undefined {
   return mapearErrorBackend(err, '').accion
 }
 
+/** Stock que el servidor ya conoce tras guardar: base del siguiente guardado (evita reaplicar el delta, S-2). */
+export type StockBaseGuardado<T extends object = object> = { editing: T; base: number } | null
+
+/**
+ * Base del ajuste relativo: la del ultimo guardado exitoso SOLO si sigue siendo el mismo objeto `editing`
+ * (misma apertura del modal). Si se reabrio el producto (objeto nuevo, p. ej. tras recargar), manda el stock cargado (S-4).
+ */
+export function stockBaseParaGuardar<T extends { stock?: number | string | null; stockActual?: number | string | null }>(
+  guardado: StockBaseGuardado<T>,
+  editing: T,
+): number {
+  if (guardado && guardado.editing === editing) return guardado.base
+  return Number(editing.stock ?? editing.stockActual ?? 0) || 0
+}
+
 export function idDesdeRespuestaProducto(data: unknown): Id | undefined {
   if (!data || typeof data !== 'object') return undefined
   const cuerpo = data as { id?: unknown; data?: { id?: unknown } }

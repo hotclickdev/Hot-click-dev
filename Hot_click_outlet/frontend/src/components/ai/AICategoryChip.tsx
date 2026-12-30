@@ -1,9 +1,12 @@
 import { useNavigate } from 'react-router-dom'
+import { useCategoriasCatalogo } from '@/components/comprador/useCategoriasCatalogo'
+import { RUTA_CATEGORIAS, rutaCategoria } from '@/pages/buscar/rutasBuscar'
+import { slugDeEnlaceViejo } from '@/pages/catalogo/destinoCatalogo'
 
 /**
  * Chip clicable de categoría sugerida por el asistente AI.
- * - Si `onSelect` está definido (uso dentro de ProductsPage): lo llama con el nombre.
- * - Si no: navega a /productos?categoria=nombre (uso desde otras páginas).
+ * - Si `onSelect` está definido: lo llama con el nombre.
+ * - Si no: abre la página de esa categoría, o /categorias si ya no está publicada.
  */
 export default function AICategoryChip({
   nombre,
@@ -15,13 +18,15 @@ export default function AICategoryChip({
   onSelect?: (nombre: string) => void
 }) {
   const navigate = useNavigate()
+  const { categorias } = useCategoriasCatalogo()
   const accent = accentColor || 'var(--hc-blue-600)'
 
   function handleClick() {
     if (onSelect) {
       onSelect(nombre)
     } else {
-      navigate(`/productos?categoria=${encodeURIComponent(nombre)}`)
+      const slug = slugDeEnlaceViejo(nombre, categorias)
+      navigate(slug ? rutaCategoria(slug) : RUTA_CATEGORIAS)
     }
   }
 

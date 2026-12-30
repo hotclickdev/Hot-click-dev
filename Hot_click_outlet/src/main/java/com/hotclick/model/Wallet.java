@@ -24,6 +24,11 @@ public class Wallet {
     @Column(name = "total_retirado", nullable = false)
     private Long totalRetirado = 0L;
 
+    /** F3b-001 (V302): lo que el negocio le debe a HotClick por devoluciones sin saldo; se cobra de las próximas ventas. */
+    @org.hibernate.annotations.ColumnDefault("0")
+    @Column(name = "saldo_adeudado", nullable = false)
+    private Long saldoAdeudado = 0L;
+
     @Column(name = "ultima_actualizacion", nullable = false)
     private LocalDateTime ultimaActualizacion = LocalDateTime.now(Constants.ZONA_CR);
 
@@ -42,6 +47,9 @@ public class Wallet {
     public Long getTotalRetirado()            { return totalRetirado; }
     public void setTotalRetirado(Long v)      { this.totalRetirado = v; }
 
-    public LocalDateTime getUltimaActualizacion()        { return ultimaActualizacion; }
+    public Long getSaldoAdeudado()            { return saldoAdeudado; }
+    public void setSaldoAdeudado(Long v)      { this.saldoAdeudado = v; }
+
+    public LocalDateTime getUltimaActualizacion()       { return ultimaActualizacion; }
     public void setUltimaActualizacion(LocalDateTime v)  { this.ultimaActualizacion = v; }
 }

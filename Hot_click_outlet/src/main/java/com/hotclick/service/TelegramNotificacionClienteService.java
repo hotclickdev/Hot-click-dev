@@ -43,6 +43,7 @@ public class TelegramNotificacionClienteService {
     @Autowired private TelegramClienteBotService     bot;
     @Autowired private RateLimiter                   rateLimiter;
     @Autowired private JdbcTemplate                  jdbc;
+    @Autowired private com.hotclick.service.telegram.TelegramFlujoSupport flujoSupport;
 
     /** Teléfono de soporte para los avisos. Sin default: vacío ⇒ se omite la línea. */
     @org.springframework.beans.factory.annotation.Value("${hotclick.soporte.telefono:}")
@@ -91,6 +92,19 @@ public class TelegramNotificacionClienteService {
                 + "\nSubí el XML en Mi dinero, pestaña Factura a HotClick.");
         } catch (Exception e) {
             log.error("[telegram-notif] fallo recordando factura empresa={} — {}", empresaId, e.getClass().getSimpleName());
+        }
+    }
+
+    // ── Factura de pedido (recargo diferido, V299) ─────────────────────────────────────────────────────────
+
+    /** Aviso de texto libre ya armado por el servidor (sin datos del comprador). Apagado desde quien lo llama. */
+    @Async
+    public void notificarFacturaPedido(Long empresaId, String texto) {
+        if (!bot.isConfigured() || empresaId == null || texto == null) return;
+        try {
+            enviarATodos(empresaId, texto);
+        } catch (Exception e) {
+            log.error("[telegram-notif] fallo avisando factura de pedido empresa={} — {}", empresaId, e.getClass().getSimpleName());
         }
     }
 
@@ -164,6 +178,29 @@ public class TelegramNotificacionClienteService {
         }
     }
 
+    // ── Garantía ──────────────────────────────────────────────────────────────
+
+    /** Un comprador pidió garantía de un producto del negocio. Sin datos personales del comprador. */
+    @Async
+    public void notificarGarantiaSolicitada(Long empresaId, String nombreProducto, String numeroPedido) {
+        if (!bot.isConfigured() || empresaId == null) return;
+        try {
+            enviarATodos(empresaId, textoGarantia(nombreProducto, numeroPedido));
+        } catch (Exception e) {
+            log.error("[telegram-notif] fallo notificando garantía empresa={} — {}", empresaId, e.getClass().getSimpleName());
+        }
+    }
+
+    public static String textoGarantia(String nombreProducto, String numeroPedido) {
+        StringBuilder texto = new StringBuilder("🛠 *Nueva solicitud de garantía*\n\n");
+        texto.append("Producto: *").append(esc(nombreProducto != null ? nombreProducto : "—")).append("*");
+        if (numeroPedido != null && !numeroPedido.isBlank()) {
+            texto.append("\nPedido: *").append(esc(numeroPedido)).append("*");
+        }
+        texto.append("\n\nRevisala en tu panel, en Pedidos, y cambiá el estado para que el comprador vea el avance.");
+        return texto.toString();
+    }
+
     // ── Stock bajo / agotado (post-commit del cambio de stock) ────────────────
 
     @Async
@@ -178,7 +215,7 @@ public class TelegramNotificacionClienteService {
                 if (!rateLimiter.tryAcquire("tg:agotado:" + evento.getProductoId(), 1, 86_400)) return;
                 String nombre = nombreProducto(evento.getProductoId());
                 if (nombre == null) return;
-                enviarATodos(evento.getEmpresaId(),
+                enviarAQuienVeExistencias(evento.getEmpresaId(),
                     "🚫 *Producto agotado*\n\n*" + esc(nombre) + "* se quedó sin unidades y ya no aparece en el catálogo. Reponelo para seguir vendiendo.");
                 return;
             }
@@ -189,7 +226,7 @@ public class TelegramNotificacionClienteService {
 
             String nombre = nombreProducto(evento.getProductoId());
             if (nombre == null) return;
-            enviarATodos(evento.getEmpresaId(),
+            enviarAQuienVeExistencias(evento.getEmpresaId(),
                 "⚠️ *Stock bajo*\n\nDe *" + esc(nombre) + "* quedan *" + stock + "* unidades (mínimo: " + minimo + ").");
         } catch (Exception e) {
             log.error("[telegram-notif] fallo notificando stock producto {} — {}", evento.getProductoId(), e.getClass().getSimpleName());
@@ -199,8 +236,20 @@ public class TelegramNotificacionClienteService {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private void enviarATodos(Long empresaId, String texto) {
+        enviar(vinculacionRepository.findActivasPorEmpresa(empresaId), texto);
+    }
+
+    /** Los avisos de existencias no le llegan a quien el dueño se las ocultó. */
+    private void enviarAQuienVeExistencias(Long empresaId, String texto) {
+        enviar(vinculacionRepository.findActivasPorEmpresa(empresaId).stream()
+            .filter(v -> !flujoSupport.oculta(v.getUsuario(), empresaId,
+                com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS))
+            .toList(), texto);
+    }
+
+    private void enviar(List<TelegramVinculacion> destinatarios, String texto) {
         Set<Long> chats = new HashSet<>();
-        for (TelegramVinculacion v : vinculacionRepository.findActivasPorEmpresa(empresaId)) {
+        for (TelegramVinculacion v : destinatarios) {
             Long chatId = v.getChatId();
             if (chatId == null || !chats.add(chatId)) continue;
             bot.enviarMensaje(chatId, texto);

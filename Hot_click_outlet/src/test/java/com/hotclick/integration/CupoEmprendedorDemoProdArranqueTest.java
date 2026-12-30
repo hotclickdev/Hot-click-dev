@@ -29,9 +29,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
+import java.security.SecureRandom;
+import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,6 +62,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles({"test", "prod"})
 @DisplayName("[Cupo Emprendedor] Perfil prod: @hotclick.test no recibe plan gratis ni se salta puesto/correo verificado")
 class CupoEmprendedorDemoProdArranqueTest {
+
+    /**
+     * Con perfil prod el validador rechaza secretos JWT de tutorial o de ejemplo ({@code SecretosConocidos}) y
+     * application-test.properties usa uno a propósito: aquí se inyecta uno aleatorio solo para este contexto.
+     */
+    @DynamicPropertySource
+    static void secretoJwtFuerte(DynamicPropertyRegistry registry) {
+        byte[] bytes = new byte[48];
+        new SecureRandom().nextBytes(bytes);
+        String secreto = Base64.getEncoder().encodeToString(bytes);
+        registry.add("jwt.secret", () -> secreto);
+    }
 
     private static final String CORREO_DEMO = "negocio.falso@hotclick.test";
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Boton, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
@@ -7,13 +7,17 @@ import {
   guardarProductoVendedor,
   mensajeErrorProducto,
   publicarProductoVendedor,
+  type ResultadoPublicacion,
 } from './catalogoVendedorApi'
+import { crearClaveAlta } from '@/utils/claveAlta'
+import { textoExitoPublicacion } from './exitoPublicacionProducto'
 import FormularioPorPasos from './FormularioPorPasos'
 import PasosProductoVendedor from './PasosProductoVendedor'
 import useFormProductoVendedor from './useFormProductoVendedor'
 import type { ModoPrecioPersonalizado } from './personalizadoProductoHelpers'
 import { tituloFormProducto } from './personalizadoProductoHelpers'
 import { pasosProducto, validarPasoProducto } from './productoVendedorPasos'
+import { RequiereBodega } from './AvisoSinBodega'
 import PantallaExitoWizard, { navegarConTransicion } from './motion/PantallaExitoWizard'
 
 type Props = Readonly<{ personalizado?: boolean }>
@@ -37,7 +41,11 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   const form = useFormProductoVendedor(esPersonalizado)
   const { cargarDesde } = form
   const [iniciado, setIniciado] = useState(false)
+  /** Stock con que se abrió el formulario (base del ajuste relativo): no cambia si la lista se refresca. */
+  const stockCargado = useRef<number | null>(null)
+  const [claveAlta] = useState(crearClaveAlta)
   const [exito, setExito] = useState(false)
+  const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
   const pasos = useMemo(() => pasosProducto(esPersonalizado, editar), [esPersonalizado, editar])
   const idPaso = pasos[form.paso]?.id
   const volverA = editar ? ruta('productos') : ruta('productos/nuevo')
@@ -59,7 +67,9 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
       compra: String(existente.precioCompra),
       venta: String(existente.precio),
       descripcion: existente.descripcion,
-      stock: String(existente.stock),
+      // Sin existencias visibles el formulario lleva un valor neutro: el servidor conserva el real.
+      stock: existente.ocultaExistencias ? '1' : String(existente.stock),
+      bodegaId: existente.bodegaId,
       categoria: existente.categoria,
       categoriaId: existente.categoriaId ?? '',
       estado: existente.estado,
@@ -69,6 +79,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
       precioMax: existente.precioPersonalizadoMax != null ? String(existente.precioPersonalizadoMax) : '',
       imagenUrl: existente.imagenUrl ?? '',
     })
+    stockCargado.current = existente.ocultaExistencias ? null : existente.stock
     setIniciado(true)
   }, [existente, iniciado, cargarDesde])
 
@@ -95,8 +106,10 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
     form.setErrorSubmit(null)
     try {
       const datos = form.payloadPublicacion()
-      if (id) await guardarProductoVendedor(id, datos)
-      else await publicarProductoVendedor(datos)
+      // La bodega solo viaja si la cambiaron: guardar otra cosa no la toca.
+      if (id && datos.bodegaId === existente?.bodegaId) delete datos.bodegaId
+      if (id) await guardarProductoVendedor(id, datos, stockCargado.current)
+      else setResultado(await publicarProductoVendedor(datos, claveAlta))
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo guardar el producto.'))
@@ -106,15 +119,12 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   }
 
   if (exito) {
+    const texto = editar ? null : textoExitoPublicacion(resultado)
     return (
       <main className="flex flex-col gap-[22px] px-5 pb-8 pt-[60px]">
         <PantallaExitoWizard
-          titulo={editar ? 'Cambios guardados' : 'Producto publicado'}
-          mensaje={
-            editar
-              ? 'Tu producto quedó actualizado en el catálogo.'
-              : 'Ya está en tu catálogo. Podés seguir editándolo cuando quieras.'
-          }
+          titulo={texto ? texto.titulo : 'Cambios guardados'}
+          mensaje={texto ? texto.mensaje : 'Tu producto quedó actualizado en el catálogo.'}
           accion={<Boton onClick={irAProductos}>Ver productos</Boton>}
         />
       </main>
@@ -124,6 +134,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   return (
     <main className="flex flex-col gap-[22px] px-5 pb-8 pt-[60px]">
       <EncabezadoPagina titulo={tituloFormProducto(editar, esPersonalizado)} volverA={volverA} />
+      <RequiereBodega to={ruta('bodegas/nueva')} activo={!editar}>
       <FormularioPorPasos
         pasos={pasos}
         pasoActual={form.paso}
@@ -164,9 +175,14 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
           onPrecioMaxChange={form.setPrecioMax}
           imagenUrl={form.imagenUrl}
           onImagenChange={form.setImagenUrl}
+          bodegaId={form.bodegaId}
+          onBodegaChange={existente?.ocultaBodega ? undefined : form.setBodegaId}
+          ocultaCostos={existente?.ocultaCostos}
+          ocultaExistencias={existente?.ocultaExistencias}
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>
+      </RequiereBodega>
       {editar && id ? (
         <Boton variante="suave" to={ruta(`productos/${id}/eliminar`)}>Eliminar producto</Boton>
       ) : null}

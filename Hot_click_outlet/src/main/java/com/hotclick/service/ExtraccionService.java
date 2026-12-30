@@ -26,8 +26,8 @@ public class ExtraccionService {
     }
 
     /** Analiza una o varias imágenes y devuelve datos completos del producto (fusionando resultados). */
-    public DetallesProducto extraerDetallesProducto(List<String> imagenesBase64, GoogleVisionService vision) {
-        return extraccionDetalleExtractor.extraerDetallesProducto(imagenesBase64, vision);
+    public DetallesProducto extraerDetallesProducto(List<String> imagenesBase64, GoogleVisionService vision, Long empresaId) {
+        return extraccionDetalleExtractor.extraerDetallesProducto(imagenesBase64, vision, empresaId);
     }
 
     // ---- DTOs internos ----

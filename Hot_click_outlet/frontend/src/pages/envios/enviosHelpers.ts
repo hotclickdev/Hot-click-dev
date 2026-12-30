@@ -15,26 +15,4 @@ export const shippingJsonLd = {
   isPartOf: { '@type': 'WebSite', name: 'HotClick', url: SITE_URL },
 }
 
-/**
- * Preguntas frecuentes de envíos (texto plano).
- * Los enlaces se aplican en EnviosFaq.
- * @type {{ q: string, a: string }[]}
- */
-export const faqItems = [
-  {
-    q: '¿Los precios mostrados son exactos?',
-    a: 'Los precios son estimados y pueden variar según el peso, dimensiones y destino exacto del paquete. El costo final se confirma al momento de procesar el pedido.',
-  },
-  {
-    q: '¿Cómo puedo rastrear mi pedido?',
-    a: 'Ingresá a "Mis Pedidos" para ver el estado en tiempo real. Si tu envío es por Correos de Costa Rica, recibirás un número de guía para rastrear en correos.go.cr.',
-  },
-  {
-    q: '¿Qué pasa si hay algún problema con mi envío?',
-    a: 'Escribinos a hotclick.cr@gmail.com con el número de pedido. También podés consultar nuestra Política de Devoluciones.',
-  },
-  {
-    q: '¿Cubren toda Costa Rica?',
-    a: 'Sí. Los envíos oficiales por Correos de Costa Rica cubren todo el territorio nacional, incluyendo zonas rurales y costeras.',
-  },
-]
+// Las preguntas frecuentes de /envios viven en i18n (`comprador.envios.*P` / `*R`), en es, en y pt.

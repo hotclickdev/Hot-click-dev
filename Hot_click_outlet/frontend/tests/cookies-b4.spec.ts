@@ -5,9 +5,12 @@ test.use(process.env.CI ? {} : { channel: 'chrome' })
 /**
  * B4: el aviso `45:1946` pasa a PASS móvil si la tarjeta coincide a 390×844.
  * No hay frame desktop: 1440 solo comprueba que no desborda.
+ * 79d94714f (boceto 14): banner compacto «Uso de cookies» con Configurar y Aceptar todas;
+ * «Solo esenciales» vive en la hoja de preferencias y Análisis arranca apagado (Ley 8968).
  */
 
-const TARJETA = { x: 12, y: 560, w: 366, h: 205 }
+const TARJETA = { x: 12, y: 669, w: 366, h: 100 }
+const AVISO = 'Uso de cookies'
 
 async function apiVacia(page: Page) {
   await page.route('**/api/**', (route) =>
@@ -24,14 +27,14 @@ async function sinConsentimiento(page: Page) {
 async function abrirHome(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await page.evaluate(() => document.fonts.ready)
-  const aviso = page.getByRole('region', { name: 'Usamos cookies para mejorar tu experiencia' })
+  const aviso = page.getByRole('region', { name: AVISO })
   await expect(aviso).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(1000)
   return aviso
 }
 
 async function caja(page: Page) {
-  return page.getByRole('region', { name: 'Usamos cookies para mejorar tu experiencia' }).evaluate((el) => {
+  return page.getByRole('region', { name: AVISO }).evaluate((el) => {
     const r = el.getBoundingClientRect()
     return { x: r.x, y: r.y, w: r.width, h: r.height }
   })
@@ -58,23 +61,24 @@ test.describe('Aviso de cookies — móvil 390', () => {
     expect(desborde).toBeLessThanOrEqual(0)
   })
 
-  test('Solo esenciales guarda y oculta el aviso', async ({ page }) => {
+  test('Solo esenciales (en la hoja) guarda y oculta el aviso', async ({ page }) => {
     test.setTimeout(60_000)
     await apiVacia(page)
     await sinConsentimiento(page)
     const aviso = await abrirHome(page)
-    await page.getByRole('button', { name: 'Solo esenciales' }).click()
+    await page.getByRole('button', { name: 'Configurar' }).click()
+    await page.getByRole('dialog', { name: 'Preferencias de cookies' }).getByRole('button', { name: 'Solo esenciales' }).click()
     await expect(aviso).toHaveCount(0)
     const guardado = await page.evaluate(() => localStorage.getItem('hotclick-cookie-consent') ?? '')
     expect(JSON.parse(guardado).analytics).toBe(false)
   })
 
-  test('Aceptar todo guarda y oculta el aviso', async ({ page }) => {
+  test('Aceptar todas guarda y oculta el aviso', async ({ page }) => {
     test.setTimeout(60_000)
     await apiVacia(page)
     await sinConsentimiento(page)
     const aviso = await abrirHome(page)
-    await page.getByRole('button', { name: 'Aceptar todo' }).click()
+    await page.getByRole('button', { name: 'Aceptar todas' }).click()
     await expect(aviso).toHaveCount(0)
     const guardado = await page.evaluate(() => localStorage.getItem('hotclick-cookie-consent') ?? '')
     expect(JSON.parse(guardado).analytics).toBe(true)
@@ -88,9 +92,11 @@ test.describe('Aviso de cookies — móvil 390', () => {
     await page.getByRole('button', { name: 'Configurar' }).click()
     const hoja = page.getByRole('dialog', { name: 'Preferencias de cookies' })
     await expect(hoja).toBeVisible()
+    // Análisis viene apagado por defecto (consentimiento expreso): se enciende a mano.
+    await hoja.getByRole('switch', { name: 'Análisis' }).click()
     await hoja.getByRole('button', { name: 'Guardar preferencias' }).click()
     await expect(hoja).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Usamos cookies para mejorar tu experiencia' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: AVISO })).toHaveCount(0)
     const guardado = await page.evaluate(() => localStorage.getItem('hotclick-cookie-consent') ?? '')
     expect(JSON.parse(guardado).analytics).toBe(true)
   })

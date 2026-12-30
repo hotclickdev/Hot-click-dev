@@ -48,6 +48,7 @@ public class AuthRegistrationService {
     @Autowired private AuthNuevoNegocioHandler      nuevoNegocioHandler;
     @Autowired private TurnstileService             turnstileService;
     @Autowired private SecurityAuditService         securityAuditService;
+    @Autowired private AdminDosPasosPolicy          adminDosPasosPolicy;
 
     public ResponseEntity<ResponseDTO> register(RegisterRequest req, HttpServletRequest httpRequest) {
         if (!turnstileService.verify(req.getTurnstileToken(), securityAuditService.getIp(httpRequest))) {
@@ -94,9 +95,13 @@ public class AuthRegistrationService {
      * Upgrades an authenticated USUARIO_FINAL to EMPRENDEDOR by registering their business.
      * Used after social login (Clerk) when the user wants to sell on HOTCLICK.
      */
-    public ResponseEntity<ResponseDTO> upgradeEmprendedor(UpgradeEmprendedorDTO dto, HttpServletRequest request) {
+    public ResponseEntity<ResponseDTO> upgradeEmprendedor(UpgradeEmprendedorDTO dto, HttpServletRequest request,
+                                                          jakarta.servlet.http.HttpServletResponse response) {
         try {
             Usuario usuario = authSupport.usuarioFromRequest(request);
+            // 2FA obligatorio para ADMIN (apagado por defecto): antes de tocar nada, sin token ADMIN por esta vía.
+            var corte = adminDosPasosPolicy.cortarSiExige(usuario, response, "upgrade-emprendedor");
+            if (corte != null) return corte;
             Usuario upgraded = emprendedorRegistroService.upgradeExistingUser(
                 usuario,
                 dto.getNombreEmpresa(),
@@ -157,8 +162,9 @@ public class AuthRegistrationService {
         }
     }
 
-    public ResponseEntity<?> nuevoNegocio(RegistroEmpresaDTO dto, HttpServletRequest request) {
-        return nuevoNegocioHandler.nuevoNegocio(dto, request);
+    public ResponseEntity<?> nuevoNegocio(RegistroEmpresaDTO dto, HttpServletRequest request,
+                                          jakarta.servlet.http.HttpServletResponse response) {
+        return nuevoNegocioHandler.nuevoNegocio(dto, request, response);
     }
 
     /**

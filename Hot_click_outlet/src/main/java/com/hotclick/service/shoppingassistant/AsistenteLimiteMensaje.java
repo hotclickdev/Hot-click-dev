@@ -45,7 +45,7 @@ class AsistenteLimiteMensaje {
         String slug = empresa != null && empresa.getSlug() != null && !empresa.getSlug().isBlank()
             ? empresa.getSlug() : null;
         acciones.add(new AccionChat(AccionChat.BUSCAR, "Buscar productos",
-            slug == null ? "/productos" : "/tienda/" + slug));
+            slug == null ? "/categorias" : "/tienda/" + slug));
         String wa = whatsapp(empresa, marketplace);
         if (!wa.isEmpty()) {
             acciones.add(new AccionChat(AccionChat.WHATSAPP, "WhatsApp", "https://wa.me/" + wa));

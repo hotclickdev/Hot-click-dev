@@ -1,4 +1,5 @@
 import { useLayoutEffect, type ReactNode } from 'react'
+import BarraLectura from '@/components/ui/BarraLectura'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import HeaderComprador from '@/components/comprador/header/HeaderComprador'
@@ -17,7 +18,7 @@ import {
   espacioReservadoMovil,
   whatsappOculto,
 } from '@/components/ui/flotantes/flotantesHelpers'
-import SearchPanel from '@/components/ui/SearchPanel'
+import SearchPanelDiferido from '@/components/ui/SearchPanelDiferido'
 import ExitIntentModal from '@/components/ui/ExitIntentModal'
 import ReturnVisitorBanner from '@/components/ui/ReturnVisitorBanner'
 
@@ -111,7 +112,8 @@ export default function MainLayout(props: MainLayoutProps) {
           atras={props.variante === 'interna' ? props.atras : undefined}
         />
       </HeaderComprador>
-      <main id="main-content" className="flex-1" tabIndex={-1}>
+      {variante === 'interna' && <BarraLectura />}
+      <main id="main-content" className={`flex-1 ${variante === 'interna' || variante === 'marca' ? '' : 'hc-pagina-lateral'}`} tabIndex={-1}>
         <ReturnVisitorBanner />
         {children}
       </main>
@@ -122,7 +124,7 @@ export default function MainLayout(props: MainLayoutProps) {
       )}
       <EspacioFlotante px={espacio} />
       {barraInferior && <BarraInferior />}
-      <SearchPanel />
+      <SearchPanelDiferido />
       <ExitIntentModal />
     </div>
   )

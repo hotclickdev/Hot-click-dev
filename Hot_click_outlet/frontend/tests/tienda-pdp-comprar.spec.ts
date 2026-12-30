@@ -53,7 +53,8 @@ test.describe('Ficha de tienda — Comprar ahora', () => {
     await expect(page).toHaveURL(/\/tienda\/demo\/checkout/)
     await expect(page.getByRole('heading', { name: 'Finalizar pedido' })).toBeVisible()
     await expect(page.getByText('Mouse')).toBeVisible()
-    await expect(page.getByText('Pedido de Demo Store en HotClick')).toBeVisible()
+    // a0c6ea812: el checkout de tienda propia va sin cabecera; el nombre de la tienda está en el resumen.
+    await expect(page.getByText('Demo Store', { exact: true })).toBeVisible()
   })
 })
 

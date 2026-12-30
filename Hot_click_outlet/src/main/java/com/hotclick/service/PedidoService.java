@@ -9,6 +9,7 @@ import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.service.pedido.PedidoDespachoVerificador;
 import com.hotclick.service.pedido.PedidoDetailMapper;
 import com.hotclick.service.pedido.PedidoEstadoMaquina;
+import com.hotclick.service.pedido.PedidoFechaEntrega;
 import com.hotclick.service.pedido.PedidoPagoManualService;
 import com.hotclick.service.pedido.PedidoManualFactory;
 import com.hotclick.service.pedido.PedidoNotificacionAppender;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
+import com.hotclick.exception.PedidoNoDespachableException;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -37,7 +39,16 @@ public class PedidoService {
         Constants.PEDIDO_PENDIENTE, Constants.PEDIDO_PENDIENTE_COMPROBANTE, Constants.PEDIDO_PENDIENTE_APROBACION);
 
     @Autowired private PedidoRepository pedidoRepository;
+    @Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private com.hotclick.service.payment.PaymentNotificationsFacade notificacionesPago;
     @Autowired private NotificacionEmailService notificacionEmailService;
+    /** Correo de pedido entregado al comprador (apagado por defecto). Opcional: algunas pruebas no lo cablean. */
+    @Autowired(required = false) private com.hotclick.service.email.EntregaCorreoAviso entregaCorreoAviso;
+    /** V299: cancelar el pedido anula su obligación de factura (si el recargo no se pagó). */
+    @Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private com.hotclick.service.fiscal.obligacion.ObligacionFacturaService obligacionFactura;
+    /** Correos de pedido cancelado por la tienda o por HotClick (apagados por defecto). Opcional: algunas pruebas no lo cablean. */
+    @Autowired(required = false) private com.hotclick.service.email.EscenariosCorreoAviso escenariosCorreoAviso;
     @Autowired private TelegramService telegramService;
     @Autowired private TelegramNotificacionClienteService telegramNotificacionClienteService;
     @Autowired private PedidoManualFactory pedidoManualFactory;
@@ -47,6 +58,7 @@ public class PedidoService {
     @Autowired private PedidoDespachoVerificador despachoVerificador;
     @Autowired private com.hotclick.service.payment.StockReservationService stockReservationService;
     @Autowired private com.hotclick.service.pedido.PedidoManualEntregaStockService manualEntregaStock;
+    @Autowired private com.hotclick.service.reembolso.ReembolsoStockService reposicionStock;
     @org.springframework.context.annotation.Lazy @Autowired
     private com.hotclick.service.payment.PaymentUserCancellationService pagoCancelacion;
     // Dependencia OBLIGATORIA: @PersistenceContext hace fallar el arranque si no hay EntityManagerFactory. La fase sin
@@ -82,6 +94,7 @@ public class PedidoService {
             pedido.setEstadoPedido(Constants.PEDIDO_PENDIENTE);
         }
         pedido.setEstado(Constants.ESTADO_ACTIVO);
+        PedidoFechaEntrega.registrarSiEntregado(pedido); // venta que nace ENTREGADO
         Pedido saved = pedidoRepository.save(pedido);
 
         String cliente = nombreClienteTelegram(saved);
@@ -106,6 +119,11 @@ public class PedidoService {
     @Transactional
     public Pedido crearPedidoManual(ManualPedidoDTO dto, Empresa empresa) {
         return pedidoManualFactory.crearPedidoManual(dto, empresa);
+    }
+
+    /** Estados que cierran la entrega y acreditan la venta al negocio (ENTREGADO, o COMPLETADO si se saltó ENTREGADO). */
+    static boolean cierraEntrega(String estado) {
+        return Constants.PEDIDO_ENTREGADO.equals(estado) || Constants.PEDIDO_COMPLETADO.equals(estado);
     }
 
     /** Cambio de estado sin referencia de pago (Telegram/copiloto): PAGADO manual queda rechazado (400). */
@@ -136,7 +154,7 @@ public class PedidoService {
         // fix2 (orden Pago → Pedido): PAGADO manual y cobro al retirar bloquean el pago ANTES que el pedido; un pago de
         // pasarela se rechaza (400) sin haber tomado el lock del pedido (antes: Pedido → Pago, deadlock con la captura).
         boolean pagoPrimero = bloquearPagoAntesDelPedido(id, estadoSolicitado);
-        Pedido pedido = bloquearPedido(id, cierre != null || pagoPrimero);
+        Pedido pedido = bloquearPedido(id, cierre != null || pagoPrimero || entityManager != null);
         if (cierre == com.hotclick.service.payment.PaymentUserCancellationService.CierrePanel.CANCELADO_CON_COBRO) {
             // El cobro llegó antes de confirmar: la captura ya canceló el pedido, liberó la reserva y dejó el pago en
             // REEMBOLSO_PENDIENTE. No se repiten efectos.
@@ -177,7 +195,7 @@ public class PedidoService {
         // MED-2: cobro manual sin stock → el pedido queda en revisión (no se despacha ni se entrega).
         if (sobreventa) nuevoEstado = Constants.PEDIDO_REVISION_SOBREVENTA;
         // CMP-1: cancelar un pedido que todavía no pagó devuelve sus unidades reservadas.
-        // (Un pedido PAGADO ya consumió stockActual; su reposición es otra decisión.)
+        // Si ya había pagado, consumió stockActual: se repone más abajo (F3b-012).
         boolean liberarReserva = Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado
             && RESERVA_ACTIVA.contains(estadoActual);
         // QA MEDIO: cancelar desde el panel cierra antes el link/intent ONVO (fail-closed, 409 si no se confirma).
@@ -187,10 +205,15 @@ public class PedidoService {
             pagoCancelacion.cerrarPagoOnvoAntesDeCancelar(pedido);
         }
         pedido.setEstadoPedido(nuevoEstado);
+        PedidoFechaEntrega.registrarSiEntregado(pedido);
         if (liberarReserva && pedido.getStockReservadoEn() != null) {
             // fix2: el pedido ya está bloqueado (FOR UPDATE) y, si hubo pago, el pago antes que él. Un solo lock de
             // productos ordenado, sin catch por línea. Solo ESTE pedido (no se amplía la cancelación al grupo).
             stockReservationService.liberarReservasDeGrupoBloqueado(List.of(pedido));
+        }
+        // F3b-012: cancelar un pedido ya pagado (todavía no despachado) devuelve sus unidades, una sola vez.
+        if (Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !RESERVA_ACTIVA.contains(estadoActual)) {
+            reposicionStock.reponerPorCancelacion(this, pedido, operadorActual());
         }
         // P-07: pedido manual entregado → descuenta stock una sola vez (idempotente por stockDescontadoEn).
         if (Constants.PEDIDO_ENTREGADO.equals(nuevoEstado) && !mismoEstado) {
@@ -200,11 +223,30 @@ public class PedidoService {
             pedidoNotificacionAppender.appendNotificacion(pedido, nuevoEstado, nota);
         }
         pedido = pedidoRepository.save(pedido);
+        // S-046: ENVIADO → COMPLETADO también cierra el pedido sin pasar por ENTREGADO; acredita igual (idempotente).
+        if (Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado && obligacionFactura != null) {
+            obligacionFactura.anularPorPedido(pedido.getId(), "CANCELACION");
+        }
+        boolean cierraEntrega = cierraEntrega(nuevoEstado);
+        if (cierraEntrega && !mismoEstado && notificacionesPago != null) {
+            notificacionesPago.onPedidoEntregado(pedido); // dueño 2026-12-14: el negocio recibe el dinero al entregar
+        }
         Hibernate.initialize(pedido.getItems());
         // Inicializar proxy LAZY de usuarioFinal para que el @Async email no falle
         if (pedido.getUsuarioFinal() != null) { pedido.getUsuarioFinal().getCorreo(); }
         if (pedido.getBodega() != null) { pedido.getBodega().getNombreBodega(); } // evita LazyInitializationException al serializar la respuesta
-        if (nota != null && !nota.isBlank()) {
+        // G08/G09: con el correo de entrega encendido, el comprador recibe «fue entregado» (o «confirmá que lo
+        // recibiste» si es envío propio) aunque no haya nota; la nota va adentro y no sale el seguimiento genérico.
+        boolean correoEntrega = cierraEntrega && !mismoEstado && entregaCorreoAviso != null
+            && entregaCorreoAviso.pedidoEntregado(pedido, nota);
+        // Fase (c): con el correo de cancelación encendido, el comprador recibe quién canceló y el motivo (la nota va
+        // adentro) y no sale además el seguimiento genérico; el negocio recibe su propia confirmación.
+        boolean correoCancelacion = Constants.PEDIDO_CANCELADO.equals(nuevoEstado) && !mismoEstado && escenariosCorreoAviso != null
+            && escenariosCorreoAviso.pedidoCancelado(pedido, canceladoPorAdminPlataforma()
+                ? com.hotclick.service.email.CancelacionCorreoDatos.Quien.HOTCLICK
+                : com.hotclick.service.email.CancelacionCorreoDatos.Quien.TIENDA,
+                nota, !RESERVA_ACTIVA.contains(estadoActual));
+        if (!correoEntrega && !correoCancelacion && nota != null && !nota.isBlank()) {
             notificacionEmailService.enviarSeguimientoEstado(pedido, nota);
         }
         return pedido;
@@ -269,7 +311,7 @@ public class PedidoService {
     }
 
     /**
-     * FOR UPDATE del pedido. Si la fase previa ya lo cargó en la sesión, el SELECT con lock devuelve esa misma copia sin
+     * FOR UPDATE del pedido. Si la fase previa o quien llama ya lo cargó en la sesión, el SELECT con lock devuelve esa misma copia sin
      * actualizarla: se relee (refresh) ya con el lock tomado para decidir con el estado actual.
      */
     private Pedido bloquearPedido(Long id, boolean refrescar) {
@@ -287,6 +329,28 @@ public class PedidoService {
             entityManager.refresh(pedido);
         }
         return pedido;
+    }
+
+    /** S-041: el ADMIN confirma el efectivo de una contra entrega de Envío Normal ya entregada (acredita al negocio). */
+    @Transactional
+    public Pedido confirmarEfectivoContraEntrega(Long id) {
+        Pedido pedido = bloquearPedido(id, false);
+        pedidoPagoManualService.confirmarEfectivoRecibido(pedido);
+        return pedidoRepository.save(pedido);
+    }
+
+    /** S-041: entrega por enlace de repartidor; no acredita (lo hace la confirmación del ADMIN). */
+    @Transactional
+    public Pedido entregarContraEntregaPorRepartidor(Long id) {
+        Pedido pedido = bloquearPedido(id, false);
+        pedidoPagoManualService.entregarContraEntregaPorRepartidor(pedido);
+        return pedidoRepository.save(pedido);
+    }
+
+    /** true si quien cambia el estado es un administrador de la plataforma (no el negocio dueño del pedido). */
+    private static boolean canceladoPorAdminPlataforma() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 
     private static String operadorActual() {
@@ -339,18 +403,41 @@ public class PedidoService {
         return guia;
     }
 
+    static final String MENSAJE_RETIRO_SIN_GUIA =
+        "Un pedido de retiro en tienda no lleva guía de Correos. Márcalo como listo para retiro o entregado.";
+
+    /** N-030: la guía de Correos no aplica a un retiro en tienda (ni se notifica al cliente con ella). */
+    static void verificarSinRetiroEnTienda(Pedido pedido) {
+        String metodo = pedido.getMetodoEnvio() == null ? "" : pedido.getMetodoEnvio().trim().toUpperCase(Locale.ROOT);
+        if (Constants.ENVIO_RETIRO.equals(metodo) || "RETIRO".equals(metodo) || "EN_TIENDA".equals(metodo)) {
+            throw new PedidoNoDespachableException(MENSAJE_RETIRO_SIN_GUIA);
+        }
+    }
+
     private void verificarDespachoConGuia(Pedido pedido) {
         String estadoActual = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
-        if (Constants.PEDIDO_ENVIADO.equals(estadoActual)) return;
+        if (Constants.PEDIDO_ENVIADO.equals(estadoActual)) {
+            verificarSinRetiroEnTienda(pedido);
+            return;
+        }
+        // Cancelado o sin pago verificado gana con su propio mensaje; después, el retiro en tienda.
         despachoVerificador.verificarDespachable(pedido);
+        verificarSinRetiroEnTienda(pedido);
         PedidoEstadoMaquina.verificarTransicion(estadoActual, Constants.PEDIDO_ENVIADO);
+    }
+
+    /**
+     * Mismo FOR UPDATE que la cancelación y el reembolso: gana el primero que toma el pedido y el otro decide con el
+     * estado ya confirmado. Si la guía llega primero, el pedido queda ENVIADO: ya no se cancela ni se devuelve el dinero.
+     */
+    private Pedido bloquearParaDespachar(Long id) {
+        return bloquearPedido(id, entityManager != null);
     }
 
     @Transactional
     public Pedido asignarGuia(Long id, String numeroGuia) {
         String guia = guiaNormalizada(numeroGuia);
-        Pedido pedido = pedidoRepository.findById(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
+        Pedido pedido = bloquearParaDespachar(id);
         verificarDespachoConGuia(pedido);
         pedido.setNumeroGuia(guia);
         pedido.setUrlTracking("https://rastreo.correos.go.cr/?codigo=" + guia);
@@ -364,15 +451,29 @@ public class PedidoService {
         return pedido;
     }
 
+    /** El costo informado por el negocio debe ser >= 0 y no exceder lo cobrado al comprador en este pedido. */
+    static void validarCostoEnvioInformado(Pedido pedido, Integer costoEnvio) {
+        if (costoEnvio == null) return;
+        int cobrado = Math.max(0, pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0);
+        if (costoEnvio < 0) {
+            throw new IllegalArgumentException("El costo de envío no puede ser negativo.");
+        }
+        if (costoEnvio > cobrado) {
+            throw new IllegalArgumentException("El costo de envío no puede ser mayor al cobrado al comprador en este pedido.");
+        }
+    }
+
     @Transactional
-    public Pedido procesarEnvio(Long id, String guia, Integer costoEnvio) {
-        Pedido pedido = pedidoRepository.findById(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
+    public Pedido procesarEnvio(Long id, String numeroGuia, Integer costoEnvio) {
+        String guia = guiaNormalizada(numeroGuia);
+        Pedido pedido = bloquearParaDespachar(id);
         verificarDespachoConGuia(pedido);
+        validarCostoEnvioInformado(pedido, costoEnvio);
         pedido.setNumeroGuia(guia);
         pedido.setUrlTracking("https://rastreo.correos.go.cr/?codigo=" + guia);
         pedido.setFechaEnvio(LocalDateTime.now(Constants.ZONA_CR));
-        if (costoEnvio != null) pedido.setCostoEnvio(costoEnvio);
+        // El costo de envío registrado es el cobrado al comprador en el checkout: el costo informado por el
+        // negocio se valida pero no lo reemplaza (es la base de la comisión).
         pedido.setEstadoPedido(Constants.PEDIDO_ENVIADO);
         pedido = pedidoRepository.save(pedido);
         Hibernate.initialize(pedido.getItems());
@@ -397,6 +498,11 @@ public class PedidoService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listarResumenPaginadoPorEmpresa(int page, int size, Long empresaId) {
         return pedidoDetailMapper.listarResumenPaginadoPorEmpresa(page, size, empresaId);
+    }
+
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<Map<String, Object>> paginaConDetalles(Long empresaId, int page, int size) {
+        return pedidoDetailMapper.paginaConDetalles(empresaId, page, size);
     }
 
     @Transactional(readOnly = true)

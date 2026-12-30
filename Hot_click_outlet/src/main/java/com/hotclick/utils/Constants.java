@@ -105,6 +105,8 @@ public class Constants {
     public static final String ENVIO_RETIRO    = "RETIRO_EN_TIENDA";
     /** Encomienda: el monto varía y se paga al retirar, no en el checkout. */
     public static final String ENVIO_ENCOMIENDA = "ENCOMIENDA_PROPIA";
+    /** El negocio entrega él mismo el pedido (no usa el repartidor ni la ruta de HotClick); tarifa fijada por la bodega. */
+    public static final String ENVIO_PROPIO_NEGOCIO = "ENVIO_PROPIO_NEGOCIO";
 
     // Proveedores de pago
     public static final String PROVEEDOR_STRIPE  = "STRIPE";

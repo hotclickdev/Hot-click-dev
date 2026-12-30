@@ -6,9 +6,10 @@ import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import type { PaqueteCarrito } from '@/pages/carrito/cartHelpers'
 import { formatPrice } from '@/utils/format'
+import LineasResumen from './LineasResumen'
 import { destinoSinpeVisible } from './checkoutHelpers'
 import type { CheckoutFormState } from './useCheckoutForm'
-import { PAGO_EFECTIVO, PAGO_SINPE, metodoProximamente, metodoSeleccionable, proveedorDe } from './pagoPrincipal'
+import { type EstadoConfigPago, PAGO_EFECTIVO, PAGO_SINPE, metodoProximamente, metodoSeleccionable, muestraMasUsado, proveedorDe } from './pagoPrincipal'
 import { metodosDisponibles } from './metodosPago'
 import { TIPOS_IDENTIFICACION_SINPE } from '@/utils/sinpeOnvo'
 
@@ -27,9 +28,12 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
   const disponibles = METODOS.filter((m) => !(m.id === PAGO_EFECTIVO && rapido)).map((m) => m.id as string)
   const seleccionable = metodoSeleccionable(form.metodoPago, disponibles, form.sinpeManualHabilitado, form.tarjetaOnvoHabilitada)
   const { setMetodoPago } = form
+  const configLista = form.configEstado === 'lista'
   useEffect(() => {
-    if (seleccionable !== form.metodoPago) setMetodoPago(seleccionable)
-  }, [seleccionable, form.metodoPago, setMetodoPago])
+    if (configLista && seleccionable !== form.metodoPago) setMetodoPago(seleccionable)
+  }, [configLista, seleccionable, form.metodoPago, setMetodoPago])
+
+  if (!configLista) return <EstadoConfigPagoUi estado={form.configEstado} onReintentar={form.reintentarConfig} />
 
   if (escritorio) {
     return (
@@ -62,10 +66,10 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
         const activo = form.metodoPago === metodo.id
         const proximamente = metodoProximamente(metodo.id, form.sinpeManualHabilitado, form.tarjetaOnvoHabilitada)
             const bloqueado = proximamente || (metodo.id === PAGO_EFECTIVO && rapido)
-        const esPrincipal = metodo.id !== 'EFECTIVO' && !proximamente
+        const masUsado = muestraMasUsado(metodo.id, proximamente, METODOS.length)
         return (
           <div key={metodo.id} className={`flex flex-col gap-3 rounded-[14px] p-[14px] leading-[normal] ${activo ? 'border-2 border-hc-blue-600 bg-hc-blue-50' : 'border border-hc-n-200 bg-hc-n-0'} ${bloqueado ? 'opacity-45' : ''}`}>
-            <label className={`flex items-center gap-3 ${bloqueado ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+            <label className={`-my-[5px] flex min-h-11 items-center gap-3 ${bloqueado ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
               <input
                 type="radio"
                 name="pago"
@@ -80,7 +84,7 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
                 <span className="text-[14px] font-semibold text-hc-n-900">{t(`checkout.f.${metodo.titulo}`)}</span>
                 <span className="text-[12px] text-hc-n-600">{proximamente ? t('checkout.f.proximamente') : t(`checkout.f.${metodo.subtitulo}`, { numero: destinoSinpeVisible(form.sinpeDestino) })}</span>
               </span>
-              {esPrincipal && METODOS.length > 1 && <span className="shrink-0 rounded-full bg-hc-success-bg px-[7px] py-[2px] text-[10px] font-semibold text-hc-success-text">{t('checkout.f.masUsado')}</span>}
+              {masUsado && <span className="shrink-0 rounded-full bg-hc-success-bg px-[7px] py-[2px] text-[10px] font-semibold text-hc-success-text">{t('checkout.f.masUsado')}</span>}
             </label>
             {bloqueado && <p className="text-[12px] leading-4 text-hc-warning">{t('checkout.f.efectivoNoRapido')}</p>}
             {metodo.id === PAGO_EFECTIVO && activo && <NotaEfectivo />}
@@ -88,6 +92,25 @@ export function MetodosPago({ form, escritorio }: MetodosPagoProps) {
         )
       })}
       <DatosSinpeOnvo form={form} />
+    </div>
+  )
+}
+
+/** F1-005: esqueleto mientras carga la config de pago; si falla, aviso claro con «Reintentar». */
+function EstadoConfigPagoUi({ estado, onReintentar }: Readonly<{ estado: EstadoConfigPago; onReintentar: () => void }>) {
+  const { t } = useTranslation()
+  if (estado === 'error') {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px] leading-[normal]">
+        <p className="text-[13px] text-hc-n-900">{t('checkout.f.configPagoError')}</p>
+        <button type="button" onClick={onReintentar} className="min-h-11 rounded-[12px] border border-hc-blue-600 px-4 py-2 text-[13px] font-semibold text-hc-blue-600">{t('checkout.f.configPagoReintentar')}</button>
+      </div>
+    )
+  }
+  return (
+    <div role="status" aria-busy="true" aria-live="polite" className="flex flex-col gap-3">
+      <span className="sr-only">{t('checkout.f.configPagoCargando')}</span>
+      {[0, 1].map((i) => <div key={i} aria-hidden="true" className="h-[62px] animate-pulse rounded-[14px] border border-hc-n-200 bg-hc-n-100" />)}
     </div>
   )
 }
@@ -136,10 +159,12 @@ type ResumenPagoMovilProps = {
   subtotal: number
   envio: number
   envioVaria: boolean
+  /** VITE_FF_COMPRA_RAPIDA: nombra cada producto de cada paquete. */
+  conProductos?: boolean
 }
 
 /** "Resumen · 4 productos en 3 paquetes" (Figma `29:1408`). */
-export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVaria }: ResumenPagoMovilProps) {
+export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVaria, conProductos = false }: ResumenPagoMovilProps) {
   const { t } = useTranslation()
   const [abierto, setAbierto] = useState(true)
   return (
@@ -148,7 +173,7 @@ export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVar
         <h2 className="min-w-0 flex-1 font-sans text-[14px] tracking-normal text-hc-n-900">
           {t('checkout.f.resumenTitulo', { productos: t('checkout.f.productosN', { count: unidades }), paquetes: t('checkout.f.paquetesN', { count: paquetes.length }) })}
         </h2>
-        <button type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} className="shrink-0 text-[12px] text-hc-blue-600">
+        <button type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} className="relative shrink-0 text-[12px] text-hc-blue-600 after:absolute after:right-0 after:top-1/2 after:h-11 after:w-full after:min-w-11 after:-translate-y-1/2">
           {abierto ? t('checkout.f.ocultar') : t('checkout.f.ver')}
         </button>
       </div>
@@ -158,6 +183,7 @@ export function ResumenPagoMovil({ paquetes, unidades, subtotal, envio, envioVar
             <p>{paquete.negocio}</p>
             <p>{formatPrice(paquete.subtotal)}</p>
           </div>
+          {conProductos && <LineasResumen items={paquete.items} />}
           <div className="flex items-start justify-between gap-2 text-[12px] text-hc-n-600">
             <p>{t('cart.paqueteProductos', { count: paquete.items.length })}{paquete.metodo ? ` · ${t(`checkout.f.metodoResumen.${paquete.metodo}`)}` : ''}</p>
             <p className="shrink-0">{paquete.envioVaria ? t('checkout.f.envioVariaLinea') : t('cart.envioDe', { precio: formatPrice(paquete.envio) })}</p>
@@ -189,12 +215,13 @@ export function ConsentimientoDatos({ marcado, onCambiar, error }: { marcado: bo
   const { t } = useTranslation()
   return (
     <label className={`flex cursor-pointer items-start gap-2 rounded-[12px] border p-3 leading-[normal] ${error && !marcado ? 'border-hc-danger' : 'border-hc-n-200'} bg-hc-n-0`}>
-      <input type="checkbox" checked={marcado} onChange={(e) => onCambiar(e.target.checked)} className="mt-[2px] size-4 shrink-0 accent-hc-blue-600" />
+      <input type="checkbox" checked={marcado} onChange={(e) => onCambiar(e.target.checked)} aria-invalid={error && !marcado ? true : undefined} aria-describedby={error && !marcado ? 'consentimiento-error' : undefined} className="mt-[2px] size-4 shrink-0 accent-hc-blue-600" />
       <span className="text-[11px] leading-[15px] text-hc-n-600">
         {t('checkout.f.consentimiento')}{' '}
         <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="font-semibold text-hc-blue-600">{t('checkout.f.politicaPrivacidad')}</Link>
         {' '}{t('checkout.f.consentimientoY')}{' '}
         <Link to="/cookies" target="_blank" rel="noopener noreferrer" className="font-semibold text-hc-blue-600">{t('checkout.f.politicaCookies')}</Link>.
+        {error && !marcado && <span id="consentimiento-error" role="alert" className="mt-1 block font-semibold text-hc-danger">{t('checkout.f.consentimientoRequerido')}</span>}
       </span>
     </label>
   )

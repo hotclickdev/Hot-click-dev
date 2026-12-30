@@ -10,6 +10,7 @@ import com.hotclick.service.OtpService;
 import com.hotclick.service.SecurityAuditService;
 import com.hotclick.service.TurnstileService;
 import com.hotclick.utils.Constants;
+import com.hotclick.utils.CorreoEnmascarado;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,7 +45,7 @@ public class AuthRegistroEmpresaHandler {
                 otpService.enviarOtp(emprendedor, Constants.OTP_TIPO_REGISTRO);
                 otpEnviado = true;
             } catch (Exception e) {
-                log.error("[registro-empresa] Error al enviar OTP a {}: {}", emprendedor.getCorreo(), e.getMessage(), e);
+                log.error("[registro-empresa] Error al enviar OTP a {}: {}", CorreoEnmascarado.enmascarar(emprendedor.getCorreo()), e.getMessage(), e);
                 otpError = e.getMessage();
             }
             AuthResponse authResponse = authSupport.buildAuthResponse(emprendedor);

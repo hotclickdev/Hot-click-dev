@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.WebRequest;
 
 @RestController
 @RequestMapping("/api/public/seo")
@@ -20,13 +21,13 @@ public class SeoPublicoController {
     }
 
     @GetMapping("/tiendas")
-    public ResponseEntity<ResponseDTO> tiendas() {
-        return ResponseEntity.ok(ResponseDTO.success("Tiendas", seoPublicoService.tiendas()));
+    public ResponseEntity<ResponseDTO> tiendas(WebRequest request) {
+        return RespuestaPublicaCacheable.responder(request, ResponseDTO.success("Tiendas", seoPublicoService.tiendas()));
     }
 
     @GetMapping("/sectores")
-    public ResponseEntity<ResponseDTO> sectores() {
-        return ResponseEntity.ok(ResponseDTO.success("Sectores", seoPublicoService.sectores()));
+    public ResponseEntity<ResponseDTO> sectores(WebRequest request) {
+        return RespuestaPublicaCacheable.responder(request, ResponseDTO.success("Sectores", seoPublicoService.sectores()));
     }
 
     @GetMapping("/sectores/{slug}")
@@ -37,8 +38,8 @@ public class SeoPublicoController {
     }
 
     @GetMapping("/provincias")
-    public ResponseEntity<ResponseDTO> provincias() {
-        return ResponseEntity.ok(ResponseDTO.success("Provincias", seoPublicoService.provincias()));
+    public ResponseEntity<ResponseDTO> provincias(WebRequest request) {
+        return RespuestaPublicaCacheable.responder(request, ResponseDTO.success("Provincias", seoPublicoService.provincias()));
     }
 
     @GetMapping("/provincias/{slug}")

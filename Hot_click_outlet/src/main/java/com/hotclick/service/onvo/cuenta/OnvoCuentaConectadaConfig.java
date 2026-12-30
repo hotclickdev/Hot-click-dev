@@ -25,9 +25,15 @@ public class OnvoCuentaConectadaConfig {
     static final String PREFIJO_PRUEBA = "onvo_test_";
     static final String PERFIL_SIMULACION = "(dev | test) & !prod & !production";
 
+    /** Sin base configurada: la API oficial de ONVO. */
+    public OnvoCuentaConectadaClient onvoCuentaConectadaClient(Environment env, RestTemplate restTemplate, String secretKey) {
+        return onvoCuentaConectadaClient(env, restTemplate, secretKey, "");
+    }
+
     @Bean
     public OnvoCuentaConectadaClient onvoCuentaConectadaClient(Environment env, RestTemplate restTemplate,
-                                                               @Value("${onvo.secret-key:}") String secretKey) {
+                                                               @Value("${onvo.secret-key:}") String secretKey,
+                                                               @Value("${onvo.api-base:}") String apiBaseConfigurada) {
         boolean sinLlave = secretKey == null || secretKey.isBlank();
         if (sinLlave && permiteSimulacion(env)) {
             log.warn("[onvo-cuentas] Perfil dev/test sin llave: cuentas conectadas simuladas.");
@@ -37,7 +43,8 @@ public class OnvoCuentaConectadaConfig {
             log.error("[onvo-cuentas] Fuera de prod solo se acepta llave onvo_test_: cliente sin llave (falla cerrado).");
             return new OnvoCuentaConectadaHttpClient(restTemplate, "");
         }
-        return new OnvoCuentaConectadaHttpClient(restTemplate, secretKey);
+        return new OnvoCuentaConectadaHttpClient(restTemplate, secretKey,
+            com.hotclick.service.onvo.OnvoApiBase.resolver(apiBaseConfigurada, env));
     }
 
     static boolean esProduccion(Environment env) {

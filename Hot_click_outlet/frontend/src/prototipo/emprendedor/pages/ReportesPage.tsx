@@ -3,21 +3,23 @@ import { Chip } from '@/prototipo/compartido/ui'
 import Miniatura from '../ui/Miniatura'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useReportesVendedor } from '@/prototipo/compartido/useReportesVendedor'
+import { PERIODOS_REPORTE, type PeriodoReporte } from '@/prototipo/compartido/resumenVentasVendedor'
+import { conversionCotizacionPago, encargosPorPagar } from '@/prototipo/compartido/kpisEncargos'
 import { useEncargosKpis } from '@/features/encargos/useEncargos'
 import type { EncargoKpis } from '@/services/encargoService'
 import EntradaPagina from '@/prototipo/compartido/motion/EntradaPagina'
 import { ItemListaStagger, ListaStagger } from '@/prototipo/compartido/motion/ListaStagger'
 import { RUTA_EMPRENDEDOR } from '../constants'
 
-const PERIODOS = ['Hoy', 'Semana', 'Mes', 'Todo'] as const
-
 /**
  * Paso 4 Reportes (Figma 13:2) — números reales del catálogo y pedidos.
  */
 export default function ReportesPage() {
-  const [periodo, setPeriodo] = useState<(typeof PERIODOS)[number]>('Todo')
-  const { publicados, unidadesVendidas, gananciaVendida, gananciaPotencial, top, cargando, error } = useReportesVendedor()
+  const { t } = useTranslation()
+  const [periodo, setPeriodo] = useState<PeriodoReporte>('Todo')
+  const { publicados, unidadesVendidas, ventasCobradas, gananciaPotencial, top, cargando, error } = useReportesVendedor(periodo)
   const { data: encargosKpisRaw } = useEncargosKpis()
   const encargosKpis = encargosKpisRaw as EncargoKpis | undefined
   const conversionEncargos = conversionCotizacionPago(encargosKpis)
@@ -30,7 +32,7 @@ export default function ReportesPage() {
           <p className="text-xs text-hc-muted">Resumen de tu negocio</p>
         </header>
         <ListaStagger className="flex gap-2 overflow-x-auto">
-          {PERIODOS.map((opcion) => (
+          {PERIODOS_REPORTE.map((opcion) => (
             <ItemListaStagger key={opcion}>
               <Chip activo={periodo === opcion} onClick={() => setPeriodo(opcion)}>
                 {opcion}
@@ -43,20 +45,20 @@ export default function ReportesPage() {
         <div className="grid grid-cols-2 gap-3">
           <Kpi etiqueta="Productos publicados" valor={String(publicados)} />
           <Kpi etiqueta="Vendidos" valor={String(unidadesVendidas)} />
-          <Kpi etiqueta="Ganancia vendida" valor={formatoColon(gananciaVendida)} destacado />
+          <Kpi etiqueta="Ventas cobradas" valor={formatoColon(ventasCobradas)} destacado />
           <Kpi etiqueta="Ganancia potencial" valor={formatoColon(gananciaPotencial)} />
         </div>
         {encargosKpis ? (
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-bold">Encargos personalizados</h2>
-              <Link to={`${RUTA_EMPRENDEDOR}/encargos`} className="text-xs font-semibold text-hc-primary">
+              <Link to={`${RUTA_EMPRENDEDOR}/encargos`} className="text-xs font-semibold text-hc-primary-text">
                 Ver encargos
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Kpi etiqueta="Pendientes de cotizar" valor={String(encargosKpis.pendientes)} destacado={encargosKpis.pendientes > 0} />
-              <Kpi etiqueta="Por pagar" valor={String(encargosKpis.pendientePago)} />
+              <Kpi etiqueta="Por pagar" valor={String(encargosPorPagar(encargosKpis))} />
               <Kpi etiqueta="Pagados" valor={String(encargosKpis.pagados)} />
               <Kpi
                 etiqueta="Conversión cotización → pago"
@@ -68,9 +70,9 @@ export default function ReportesPage() {
             </p>
           </section>
         ) : null}
-        <h2 className="text-[15px] font-bold">Más vendidos</h2>
+        <h2 className="text-[15px] font-bold">{t('admin.vendedor.reportes.masVendidos')}</h2>
         {top.length === 0 && !cargando ? (
-          <p className="text-sm text-hc-muted">Todavía no hay ventas para mostrar.</p>
+          <p className="text-sm text-hc-muted">{t('admin.vendedor.reportes.sinVentas')}</p>
         ) : null}
         <ListaStagger className="flex flex-col gap-[22px]">
           {top.map((item) => (
@@ -80,7 +82,7 @@ export default function ReportesPage() {
                 <p className="truncate text-[13px] font-medium">{item.nombre}</p>
                 <p className="text-[11px] text-hc-muted">{item.vendidos} vendidos</p>
               </div>
-              <span className="rounded-full bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[11px] font-bold text-hc-primary">
+              <span className="rounded-full bg-[var(--hc-danger-bg)] px-2.5 py-1 text-[11px] font-bold text-hc-primary-text">
                 {formatoColon(item.total)}
               </span>
             </ItemListaStagger>
@@ -95,14 +97,8 @@ function Kpi({ etiqueta, valor, destacado = false }: { etiqueta: string; valor: 
   return (
     <div className={`rounded-[14px] px-3.5 py-4 ${destacado ? 'bg-[var(--hc-danger-bg)]' : 'bg-hc-surface-2'}`}>
       <p className="text-[11px] font-medium text-hc-muted">{etiqueta}</p>
-      <p className={`mt-1.5 text-[19px] font-bold ${destacado ? 'text-hc-primary' : ''}`}>{valor}</p>
+      <p className={`mt-1.5 text-[19px] font-bold ${destacado ? 'text-hc-primary-text' : ''}`}>{valor}</p>
     </div>
   )
 }
 
-function conversionCotizacionPago(kpis: EncargoKpis | undefined): number | null {
-  if (!kpis) return null
-  const cotizados = kpis.aprobados + kpis.pendientePago + kpis.pagados + kpis.vencidos
-  if (cotizados === 0) return null
-  return Math.round((kpis.pagados / cotizados) * 100)
-}

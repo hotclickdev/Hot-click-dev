@@ -105,6 +105,8 @@ public class SancionPlataformaService {
         empresaRepo.findByIdForUpdate(fila.getEmpresaId()).ifPresent(empresa -> {
             // Impago: la sanción se cierra pero la tienda sigue oculta; solo el pago ONVO la reactiva.
             if (com.hotclick.service.suscripcion.SuspensionImpago.estaSuspendida(empresa.getEstadoEmpresa())) return;
+            // V307: si un administrador la ocultó aparte, que venza la sanción no la vuelve a publicar.
+            if (empresa.isOcultaPorPlataforma()) return;
             empresa.setVisibilidadPublica(true);
             empresaRepo.save(empresa);
         });

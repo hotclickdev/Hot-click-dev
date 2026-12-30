@@ -92,9 +92,11 @@ public class CheckoutGrupoFactory {
             Pedido pedido = checkoutOrderFactory.crearSubpedido(pricing, paquete.subtotal(), paquete.costoTotal(),
                 provider, usuario, paquete.bodega(), paquete.metodoEnvio(), paquete.notas(), grupoPago, estadoInicial);
             checkoutOrderFactory.aplicarDestino(pedido, req.getDireccionEntrega(), destino,
-                orderPricingService.calcularCostoEnvio(paquete.metodoEnvio()));
+                costoEnvioPaquete(paquete));
             // ALTO-01: reserveForCheckout ya reservó estas unidades; el pedido queda dueño de esa reserva.
             pedido.setStockReservadoEn(java.time.LocalDateTime.now(com.hotclick.utils.Constants.ZONA_CR));
+            // Invitado: la cuenta se llama «Invitado», el nombre que escribió va en el pedido (con sesión llega null).
+            pedido.setClienteNombre(req.getGuestName());
             checkoutOrderFactory.addItemSnapshots(pedido, paquete.items(), reservation.productosMap());
             subpedidos.add(new Subpedido(pedido, pricing));
             totalCobro += pricing.total();
@@ -113,8 +115,8 @@ public class CheckoutGrupoFactory {
         java.util.Map<String, Integer> primero = new java.util.HashMap<>();
         for (int i = 0; i < paquetes.size(); i++) {
             CheckoutPaquetesPlanner.Paquete p = paquetes.get(i);
-            int costo = orderPricingService.calcularCostoEnvio(p.metodoEnvio());
-            Integer j = primero.putIfAbsent(claveNegocio(p.bodega(), i), i);
+            int costo = costoEnvioPaquete(p);
+            Integer j = primero.putIfAbsent(claveEnvio(p, i), i);
             if (j == null) {
                 envios[i] = costo;
             } else {
@@ -122,6 +124,20 @@ public class CheckoutGrupoFactory {
             }
         }
         return envios;
+    }
+
+    /** Envío propio: la tarifa la fijó el negocio en su bodega (servidor). Los demás métodos, el monto del ADMIN. */
+    int costoEnvioPaquete(CheckoutPaquetesPlanner.Paquete p) {
+        if (com.hotclick.service.envio.EnvioPropio.esMetodo(p.metodoEnvio())) {
+            return com.hotclick.service.envio.EnvioPropio.tarifa(p.bodega());
+        }
+        return orderPricingService.calcularCostoEnvio(p.metodoEnvio());
+    }
+
+    /** El envío propio nunca se mezcla con el de HotClick: lo cobra el negocio, no la plataforma. */
+    private static String claveEnvio(CheckoutPaquetesPlanner.Paquete p, int indice) {
+        String base = claveNegocio(p.bodega(), indice);
+        return com.hotclick.service.envio.EnvioPropio.esMetodo(p.metodoEnvio()) ? "PROPIO-" + base : base;
     }
 
     private static String claveNegocio(Bodega b, int indice) {

@@ -31,4 +31,14 @@ class GlobalExceptionHandlerIllegalStateTest {
         ResponseEntity<ResponseDTO> resp = handler.handleIllegalState(ex);
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
+
+    @Test
+    @DisplayName("F3b-011: retiro en curso → 409 con el mensaje normal")
+    void retiroEnCurso_conflict() {
+        ResponseEntity<ResponseDTO> resp =
+                handler.handleRetiroEnCurso(new com.hotclick.exception.RetiroEnCursoException());
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(resp.getBody()).isNotNull();
+        assertThat(resp.getBody().getMessage()).contains("Ya tienes un retiro en proceso");
+    }
 }

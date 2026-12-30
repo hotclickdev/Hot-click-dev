@@ -177,4 +177,119 @@ class SentryRedaccionPiiTest {
         assertThat(out.getTransaction()).doesNotContain(resto);
         assertThat(out.getMessage().getMessage()).doesNotContain(resto);
     }
+
+    @Test
+    void cortaElDetalleDeBaseDeDatosConLaFilaEntera() {
+        assertThat(SentryRedaccionPii.redactar("could not execute\n  Detail: Failing row contains (1, Ana Prueba,\nSan Jose)."))
+                .isEqualTo("could not execute\n  Detail: [redactado]");
+        assertThat(SentryRedaccionPii.redactar("duplicate key. Key (nombre_comercial)=(Ana Prueba) already exists."))
+                .isEqualTo("duplicate key. Key (nombre_comercial)= [redactado]");
+    }
+
+    @Test
+    void redactaHashDeContrasena() {
+        String bcrypt = "$2a" + "$10$" + "b".repeat(53);
+        String argon = "$argon2id" + "$v=19$m=4096,t=3,p=1$c2Fs$aGFzaA";
+        assertThat(SentryRedaccionPii.redactar("fallo " + bcrypt + " y " + argon)).isEqualTo("fallo [hash] y [hash]");
+    }
+
+    @Test
+    void redactaCamposSecretosYNombres() {
+        assertThat(SentryRedaccionPii.redactar("{\"nombre\":\"Ana \\\"La\\\" Prueba\",\"clave\": \"abc 123\",\"id\":7}"))
+                .isEqualTo("{\"nombre\":[redactado],\"clave\": [redactado],\"id\":7}");
+        assertThat(SentryRedaccionPii.redactar("Usuario(id=7, nombre=Ana Prueba Uno, contrasena=abc123, rol=ADMIN)"))
+                .isEqualTo("Usuario(id=7, nombre=[redactado], contrasena=[redactado], rol=ADMIN)");
+        assertThat(SentryRedaccionPii.redactar("GET /x?token=abcDEF123&otp=000111"))
+                .isEqualTo("GET /x?token=[redactado]&otp=[redactado]");
+        assertThat(SentryRedaccionPii.redactar("correo={} className=Foo")).isEqualTo("correo={} className=Foo");
+    }
+
+    @Test
+    void unCuerpoGrandeEntreComillasNoRevientaLaPila() {
+        String grande = "{\"clave\":\"" + "x\\n".repeat(20_000) + "\"}";
+
+        assertThat(SentryRedaccionPii.redactar(grande)).isEqualTo("{\"clave\":[redactado]");
+    }
+
+    @Test
+    void quitaLosParametrosSueltos() {
+        SentryEvent ev = new SentryEvent();
+        Message m = new Message();
+        m.setMessage("hola {}");
+        m.setParams(List.of("Ana Prueba"));
+        ev.setMessage(m);
+
+        assertThat(cb.execute(ev, new Hint()).getMessage().getParams()).isNull();
+    }
+
+    @Test
+    void redactaCorreosConYSinSubdominios() {
+        assertThat(SentryRedaccionPii.redactar("de ana.p+1@correo.com.")).isEqualTo("de [correo].");
+        assertThat(SentryRedaccionPii.redactar("<ana_p@mail.sede.ejemplo.co.cr>")).isEqualTo("<[correo]>");
+        assertThat(SentryRedaccionPii.redactar("para=ana-p@sub.ejemplo.lat fin")).isEqualTo("para=[correo] fin");
+    }
+
+    @Test
+    void cortaElDetalleDeUnLoteSql() {
+        assertThat(SentryRedaccionPii.redactar("error Batch entry 0 insert into x values ('Ana Prueba') was aborted"))
+                .isEqualTo("error Batch entry 0 [redactado]");
+    }
+
+    @Test
+    void redactaNombresYDireccionesCompuestos() {
+        for (String campo : List.of("nombre_cliente", "direccion_entrega", "nombre_titular", "ubicacion_otras_senas",
+                "razon_social", "razonSocial", "firstName", "lastName", "fullName", "customerName", "shipping_address")) {
+            assertThat(SentryRedaccionPii.redactar(campo + "=Ana Prueba Uno, id=7"))
+                    .isEqualTo(campo + "=[redactado], id=7");
+        }
+        assertThat(SentryRedaccionPii.redactar("{\"nombre_cliente\":\"Ana\",\"id\":7}"))
+                .isEqualTo("{\"nombre_cliente\":[redactado],\"id\":7}");
+        assertThat(SentryRedaccionPii.redactar("address={street=Calle 1, city=Uno}\nid=7"))
+                .isEqualTo("address=[redactado]\nid=7");
+        assertThat(SentryRedaccionPii.redactar("<Emisor><Nombre>Ana Prueba</Nombre><OtrasSenas>casa azul</OtrasSenas></Emisor>"))
+                .isEqualTo("<Emisor><Nombre>[redactado]</Nombre><OtrasSenas>[redactado]</OtrasSenas></Emisor>");
+        assertThat(SentryRedaccionPii.redactar("hostname=web1 className=Foo nombre={}"))
+                .isEqualTo("hostname=web1 className=Foo nombre={}");
+    }
+
+    @Test
+    void redactaTarjetaSeguidaEIbanConGuiones() {
+        assertThat(SentryRedaccionPii.redactar("t " + "4".repeat(16) + " fin")).isEqualTo("t [tarjeta] fin");
+        assertThat(SentryRedaccionPii.redactar("iban CR05-0152-0200-1026-2840-66")).isEqualTo("iban [iban]");
+    }
+
+    @Test
+    void recortaLosTextosLargosSinDejarDatosPartidos() {
+        String relleno = "palabra ".repeat(1_100);
+        String antes = relleno.substring(0, SentryRedaccionPii.MAX_TEXTO - 6);
+
+        String out = SentryRedaccionPii.redactar(antes + "ana.partida@correo.com y mas " + relleno);
+
+        assertThat(out).endsWith("…[recortado]").doesNotContain("ana.p");
+        assertThat(out.length()).isLessThanOrEqualTo(SentryRedaccionPii.MAX_TEXTO + 20);
+        assertThat(SentryRedaccionPii.redactar("{\"clave\":\"abc " + relleno)).doesNotContain("abc", "palabra");
+    }
+
+    @Test
+    void cadaTextoDeCienKilobytesSeRedactaEnMilisegundos() {
+        List<String> repetidos = java.util.stream.Stream.of("a", "a.", "@", "a@", "a@a.", "a@" + "a-", "1 ", "1-", "CR1", "eyJ-",
+                        "Key (", "Detail ", "\\\"", "clave=\"\\\\", "nombre_", "nombre", "<nombre", "<", "address={", "Bearer ",
+                        "1:", "::", "/repartidor/", "x ")
+                .map(t -> t.repeat(100_000 / t.length() + 1))
+                .toList();
+        List<String> grandes = java.util.stream.Stream.concat(repetidos.stream(),
+                java.util.stream.Stream.of("a@" + "b.".repeat(50_000), "{\"clave\":\"" + "x\\n".repeat(40_000)))
+                .toList();
+        SentryRedaccionPii.redactar("calentar ana@x.com nombre=a");
+
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(3), () -> {
+            for (String grande : grandes) {
+                long inicio = System.nanoTime();
+                SentryRedaccionPii.redactar(grande);
+                assertThat(java.time.Duration.ofNanos(System.nanoTime() - inicio))
+                        .as("texto que empieza por %s", grande.substring(0, 12))
+                        .isLessThan(java.time.Duration.ofMillis(500));
+            }
+        });
+    }
 }

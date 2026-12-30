@@ -35,7 +35,7 @@ class SoloPropietarioNegocioInterceptorNullEmpresaTest {
         assertThat(pasa[0]).isFalse();
         assertThat(res.getStatus()).isEqualTo(403);
         assertThat(res.getContentAsString()).contains(PropietarioGuard.MSG);
-        verify(guard, never()).puedeGestionarEmpresa(anyLong());
+        verify(guard, never()).puedeEditarNegocio(anyLong());
     }
 
     @Test
@@ -53,10 +53,10 @@ class SoloPropietarioNegocioInterceptorNullEmpresaTest {
         when(scope.isAdminIT()).thenReturn(false);
         when(scope.getCurrentEmpresaIdOrOwn()).thenReturn(7L);
         boolean[] pasa = new boolean[1];
-        when(guard.puedeGestionarEmpresa(7L)).thenReturn(true);
+        when(guard.puedeEditarNegocio(7L)).thenReturn(true);
         llamar("GET", pasa);
         assertThat(pasa[0]).isTrue();
-        when(guard.puedeGestionarEmpresa(7L)).thenReturn(false);
+        when(guard.puedeEditarNegocio(7L)).thenReturn(false);
         assertThat(llamar("GET", pasa).getStatus()).isEqualTo(403);
         assertThat(pasa[0]).isFalse();
         llamar("OPTIONS", pasa);

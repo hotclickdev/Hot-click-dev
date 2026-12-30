@@ -10,8 +10,6 @@ export type NegocioDirectorio = {
   categoria: string
   /** La ciudad sale de la bodega del negocio (nota del Figma `29:1159`). */
   ciudad: string
-  cantidad: number
-  imagenes: string[]
 }
 
 const PROVINCIAS: Record<string, string> = {
@@ -53,8 +51,6 @@ export function negociosDesdeProductos(productos: Producto[]): NegocioDirectorio
       rubro,
       categoria: primera,
       ciudad: nombreProvincia(masFrecuentes(lista.map((p) => p.bodega?.provincia ?? ''), 1)[0]),
-      cantidad: lista.length,
-      imagenes: lista.map((p) => p.imagenUrl).filter((u): u is string => Boolean(u)).slice(0, 3),
     }
   })
 }

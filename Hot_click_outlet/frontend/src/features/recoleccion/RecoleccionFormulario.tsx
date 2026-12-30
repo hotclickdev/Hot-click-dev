@@ -1,14 +1,20 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Campo } from '@/prototipo/compartido/ui'
 import FormularioPorPasos from '@/prototipo/compartido/FormularioPorPasos'
 import PickupRecoleccion from './PickupRecoleccion'
-import { ZONA_FUERA_GAM, ZONA_GAM } from './zonaLogistica'
+import UbicacionEntregaMapa from './UbicacionEntregaMapa'
+import { direccionEntregaObligatoria, direccionEntregaParaEnviar } from './ubicacionEntrega'
+import type { PuntoMapa } from '@/utils/mapaGoogle'
+import { ZONA_GAM } from './zonaLogistica'
 import { PASOS_RECOLECCION, validarPasoRecoleccion } from './recoleccionPasos'
 import type { RecoleccionCreatePayload } from './recoleccionTipos'
 
 type Props = Readonly<{
   enviando: boolean
   onEnviar: (payload: RecoleccionCreatePayload) => Promise<void>
+  /** Datos de un pedido para no escribirlos otra vez (cliente, teléfono, dirección y nota con el número). */
+  inicial?: Partial<RecoleccionCreatePayload>
 }>
 
 const VACIO: RecoleccionCreatePayload = {
@@ -22,9 +28,11 @@ const VACIO: RecoleccionCreatePayload = {
   notas: '',
 }
 
-export default function RecoleccionFormulario({ enviando, onEnviar }: Props) {
+export default function RecoleccionFormulario({ enviando, onEnviar, inicial }: Props) {
+  const { t } = useTranslation()
   const [paso, setPaso] = useState(0)
-  const [form, setForm] = useState(VACIO)
+  const [form, setForm] = useState<RecoleccionCreatePayload>({ ...VACIO, ...inicial })
+  const [puntoEntrega, setPuntoEntrega] = useState<PuntoMapa | null>(null)
   const idPaso = PASOS_RECOLECCION[paso]?.id
 
   function setCampo<K extends keyof RecoleccionCreatePayload>(clave: K, valor: RecoleccionCreatePayload[K]) {
@@ -32,8 +40,13 @@ export default function RecoleccionFormulario({ enviando, onEnviar }: Props) {
   }
 
   async function enviar() {
-    await onEnviar({ ...form, notas: form.notas?.trim() || undefined })
+    await onEnviar({
+      ...form,
+      direccionEntrega: direccionEntregaParaEnviar(puntoEntrega, form.direccionEntrega),
+      notas: form.notas?.trim() || undefined,
+    })
     setForm(VACIO)
+    setPuntoEntrega(null)
     setPaso(0)
   }
 
@@ -42,39 +55,23 @@ export default function RecoleccionFormulario({ enviando, onEnviar }: Props) {
       pasos={PASOS_RECOLECCION}
       pasoActual={paso}
       onPasoChange={setPaso}
-      validarPaso={(i) => validarPasoRecoleccion(i, form)}
+      validarPaso={(i) => validarPasoRecoleccion(i, form, puntoEntrega)}
       onFinalizar={enviar}
-      etiquetaFinal="Pedir tarifa a HOTCLICK"
+      etiquetaFinal={t('entregas.hotclick.pedirPrecio')}
       enviando={enviando}
     >
-      {idPaso === 'zona' ? (
-        <fieldset>
-          <legend className="mb-2 text-xs font-medium text-hc-muted">Zona</legend>
-          <div className="flex flex-col gap-2">
-            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-hc-border px-3 text-sm">
-              <input
-                type="radio"
-                name="zona"
-                checked={form.zona === ZONA_GAM}
-                onChange={() => setCampo('zona', ZONA_GAM)}
-              />
-              Gran Área Metropolitana (GAM)
-            </label>
-            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-hc-border px-3 text-sm text-hc-muted">
-              <input type="radio" name="zona" disabled checked={form.zona === ZONA_FUERA_GAM} />
-              Fuera de la GAM — en desarrollo
-            </label>
-          </div>
-        </fieldset>
-      ) : null}
       {idPaso === 'pickup' ? <PickupRecoleccion form={form} onChange={setForm} /> : null}
       {idPaso === 'entrega' ? (
         <>
+          <p role="note" className="rounded-xl border border-hc-border bg-hc-surface-2 px-3 py-3 text-sm text-hc-muted">
+            {t('entregas.hotclick.soloGam')}
+          </p>
+          <UbicacionEntregaMapa punto={puntoEntrega} onPunto={setPuntoEntrega} />
           <Campo
-            etiqueta="Dirección de entrega"
+            etiqueta={direccionEntregaObligatoria(puntoEntrega) ? 'Dirección de entrega' : t('admin.recoleccion.referenciasLlegar')}
             value={form.direccionEntrega}
             onChange={(v) => setCampo('direccionEntrega', v)}
-            placeholder="Dirección del cliente con señas"
+            placeholder={direccionEntregaObligatoria(puntoEntrega) ? t('admin.recoleccion.direccionClientePlaceholder') : t('admin.recoleccion.referenciasPlaceholder')}
           />
           <Campo
             etiqueta="Nombre del cliente"

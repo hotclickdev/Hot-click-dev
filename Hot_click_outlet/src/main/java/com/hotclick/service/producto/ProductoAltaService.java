@@ -4,6 +4,7 @@ import com.hotclick.dto.ProductoRequestDTO;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Producto;
 import com.hotclick.service.ProductoService;
+import com.hotclick.service.TenantService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,12 +25,15 @@ public class ProductoAltaService {
     private final ProductoModerationFacade productoModerationFacade;
     private final ProductoRequestSanitizer productoRequestSanitizer;
     private final ProductoApprovalService productoApprovalService;
+    private final TenantService tenantService;
 
     public ProductoAltaService(ProductoService productoService,
                                ProductoAccessGuard productoAccessGuard,
                                ProductoModerationFacade productoModerationFacade,
                                ProductoRequestSanitizer productoRequestSanitizer,
-                               ProductoApprovalService productoApprovalService) {
+                               ProductoApprovalService productoApprovalService,
+                               TenantService tenantService) {
+        this.tenantService = tenantService;
         this.productoService = productoService;
         this.productoAccessGuard = productoAccessGuard;
         this.productoModerationFacade = productoModerationFacade;
@@ -39,10 +43,7 @@ public class ProductoAltaService {
 
     /** @throws ContenidoNoPermitidoException si la moderación de texto rechaza el producto. */
     public Producto crearSaneado(ProductoRequestDTO dto, String adminCorreo, Empresa empresa) {
-        productoRequestSanitizer.restringirCamposSoloAdmin(dto, productoAccessGuard.hasRole("ADMIN"));
-        if (!productoModerationFacade.isTextoPermitido(dto)) {
-            throw new ContenidoNoPermitidoException();
-        }
+        sanearYModerar(dto);
         return productoService.crearProducto(dto, adminCorreo, empresa);
     }
 
@@ -51,12 +52,23 @@ public class ProductoAltaService {
      * Si {@code aplicarReglasPublicacion} falla, el producto no queda guardado (nunca queda uno con
      * {@code visibleCatalogo=true} de un negocio sin aprobar). Esta es la entrada que deben usar todos los
      * caminos de alta; la auditoría va aparte, después del commit.
+     * El tope del plan se vuelve a contar aquí con el negocio bloqueado (el chequeo previo del llamador no alcanza
+     * si llegan varias altas a la vez).
      */
     @Transactional
     public ProductoApprovalService.ProductoCreationResult crearYPublicar(
             ProductoRequestDTO dto, String adminCorreo, Empresa empresa) {
-        Producto creado = crearSaneado(dto, adminCorreo, empresa);
+        sanearYModerar(dto);
+        if (empresa != null) tenantService.verificarLimiteProductosConCandado(empresa.getId());
+        Producto creado = productoService.crearProducto(dto, adminCorreo, empresa);
         return productoApprovalService.aplicarReglasPublicacion(creado, empresa);
+    }
+
+    private void sanearYModerar(ProductoRequestDTO dto) {
+        productoRequestSanitizer.restringirCamposSoloAdmin(dto, productoAccessGuard.hasRole("ADMIN"));
+        if (!productoModerationFacade.isTextoPermitido(dto)) {
+            throw new ContenidoNoPermitidoException();
+        }
     }
 
     public static class ContenidoNoPermitidoException extends RuntimeException
