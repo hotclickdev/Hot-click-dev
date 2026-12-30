@@ -215,7 +215,7 @@ En cada pull request, además de las pruebas de backend y de interfaz, se exige 
 | [CLAUDE.md](CLAUDE.md) | Comandos, despliegue y restricciones de infraestructura |
 | [Hot_click_outlet/frontend/README.md](Hot_click_outlet/frontend/README.md) | Scripts y build de la interfaz |
 | [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | Cumplimiento, SEO y plataformas externas |
-| [docs/security/](docs/security/) | Identidad, permisos, segundo factor y respuesta a incidentes |
+| [docs/security/](docs/security/) | Dependencias vulnerables, amenazas activas y registro de pentest |
 | [docs/GENERATED_STACK.md](docs/GENERATED_STACK.md) | Versiones leídas del repositorio |
 | [docs/AGENTES_ENG_GATES.md](docs/AGENTES_ENG_GATES.md) | Controles de cada pull request |
 | [DOCUMENTACION.md](DOCUMENTACION.md) | Documento técnico extenso. Si contradice este README o `CLAUDE.md`, prevalecen estos dos |
