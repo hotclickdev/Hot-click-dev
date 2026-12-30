@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-dMUDOGB5.js";var t=e;export{t};
