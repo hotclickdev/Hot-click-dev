@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-DvAwlBx_.js";var t=e;export{t};
