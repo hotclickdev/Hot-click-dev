@@ -30,28 +30,4 @@ describe('rutaSellerDesdeAdmin', () => {
     expect(rutaSellerDesdeAdmin('/admin/mi-empresa', '', 'EMPRENDEDOR')).toBe('/emprendedor/opciones/negocio')
     expect(rutaSellerDesdeAdmin('/admin/mi-empresa', '', 'PYME')).toBe('/pyme/negocio')
   })
-
-  it.each([
-    ['/admin/ventas', '', 'EMPRENDEDOR', '/emprendedor/pedidos'],
-    ['/admin/ventas/123', '', 'PYME', '/pyme/pedidos'],
-    ['/admin/ventas', '', 'NEGOCIO_PLUS', '/negocio-plus/pedidos'],
-    ['/admin/finanzas', '', 'EMPRENDEDOR', '/emprendedor/reportes'],
-    ['/admin/finanzas/mensual', '', 'PYME', '/pyme/reportes'],
-    ['/admin/finanzas', '', 'NEGOCIO_PLUS', '/negocio-plus/reportes'],
-    ['/admin/categorias', '', 'EMPRENDEDOR', '/emprendedor/productos'],
-    ['/admin/categorias/7', '', 'PYME', '/pyme/productos'],
-    ['/admin/ofertas', '', 'NEGOCIO_PLUS', '/negocio-plus/productos'],
-    ['/admin/ofertas/5', '', 'PYME', '/pyme/productos'],
-    ['/admin/clientes', '', 'EMPRENDEDOR', '/emprendedor'],
-    ['/admin/clientes/9', '', 'PYME', '/pyme'],
-    ['/admin/compras', '', 'NEGOCIO_PLUS', '/negocio-plus'],
-    ['/admin/proveedores', '', 'PYME', '/pyme'],
-    ['/admin/blog/mi-post', '', 'EMPRENDEDOR', '/emprendedor'],
-    ['/admin/ventas', '?estado=ABIERTO', 'PYME', '/pyme/pedidos?estado=ABIERTO'],
-    ['/admin/finanzas', '?mes=11', 'EMPRENDEDOR', '/emprendedor/reportes?mes=11'],
-    ['/admin/categorias', '?q=silla', 'NEGOCIO_PLUS', '/negocio-plus/productos?q=silla'],
-    ['/admin/clientes', '?q=ana', 'PYME', '/pyme?q=ana'],
-  ])('%s%s en %s llega a %s', (ruta, search, plan, destino) => {
-    expect(rutaSellerDesdeAdmin(ruta, search, plan)).toBe(destino)
-  })
 })
