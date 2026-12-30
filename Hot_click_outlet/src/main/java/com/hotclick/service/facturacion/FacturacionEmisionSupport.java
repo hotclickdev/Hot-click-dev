@@ -66,9 +66,13 @@ public class FacturacionEmisionSupport {
         this.empresaRepository  = empresaRepository;
     }
 
-    /** Estados de una venta deshecha o en devolución: no se factura. Los dos últimos los pone la anulación de caja. */
+    /**
+     * Estados de una venta deshecha, en devolución o cobrada sin stock: no se factura.
+     * Los dos últimos los pone la anulación de caja.
+     */
     private static final Set<String> ESTADOS_SIN_VENTA = Set.of(
-        Constants.PEDIDO_CANCELADO, Constants.PEDIDO_REEMBOLSO_PENDIENTE, "ANULADO", "DEVUELTO");
+        Constants.PEDIDO_CANCELADO, Constants.PEDIDO_REEMBOLSO_PENDIENTE, Constants.PEDIDO_REVISION_SOBREVENTA,
+        "ANULADO", "DEVUELTO");
 
     /** Solo se arman factura y tiquete: otro código reservaría una clave que no corresponde al XML. */
     private static void exigirTipoEmitible(String tipo) {

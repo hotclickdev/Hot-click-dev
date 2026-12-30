@@ -71,7 +71,7 @@ class FacturacionEmisionSupportTest {
 
         assertThatThrownBy(() -> support.emitir(pedido, ComprobanteFiscal.TIPO_N_CREDITO))
             .isInstanceOf(IllegalArgumentException.class);
-        for (String estado : List.of("CANCELADO", "REEMBOLSO_PENDIENTE", "ANULADO", "DEVUELTO")) {
+        for (String estado : List.of("CANCELADO", "REEMBOLSO_PENDIENTE", "REVISION_SOBREVENTA", "ANULADO", "DEVUELTO")) {
             pedido.setEstadoPedido(estado);
             assertThatThrownBy(() -> support.emitir(pedido, ComprobanteFiscal.TIPO_TIQUETE))
                 .isInstanceOf(IllegalStateException.class)
