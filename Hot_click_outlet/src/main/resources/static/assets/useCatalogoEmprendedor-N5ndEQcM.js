@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-C7968_FJ.js";function t(){return e()}export{t};
