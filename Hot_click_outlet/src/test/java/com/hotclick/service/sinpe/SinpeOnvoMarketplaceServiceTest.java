@@ -199,9 +199,29 @@ class SinpeOnvoMarketplaceServiceTest {
     @DisplayName("Aviso succeeded tardío sobre pago ya REEMBOLSADO: DUPLICADO sin cambiar estado ni registrar evento")
     void reembolsadoNoSeToca() {
         pago.setEstadoPago(Constants.PAGO_REEMBOLSADO);
-        get("succeeded", 1_250_000L);
         assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(DUPLICADO);
         assertThat(pago.getEstadoPago()).isEqualTo(Constants.PAGO_REEMBOLSADO);
+        verify(eventos, never()).save(any());
+        verify(paymentService, never()).confirmarPedido(any());
+        verify(aviso, never()).registrarPendiente(any());
+    }
+
+    @Test
+    @DisplayName("Carrera: el pago pasa a REEMBOLSADO antes de capturar: DUPLICADO sin cambiar estado ni registrar evento")
+    void reembolsadoAntesDeCapturarNoSeToca() {
+        Pago reembolsado = new Pago();
+        reembolsado.setId(7L);
+        reembolsado.setMonto(12500);
+        reembolsado.setProveedor(Constants.PROVEEDOR_SINPE);
+        reembolsado.setEstadoPago(Constants.PAGO_REEMBOLSADO);
+        reembolsado.setMerchantToken("ONVOPI:pi_1");
+        reembolsado.setPedido(pedido);
+        // La lectura previa sigue PENDIENTE; la relectura bajo el lock ya ve REEMBOLSADO.
+        when(pagoRepo.findByMerchantToken("ONVOPI:pi_1")).thenReturn(Optional.of(pago));
+        when(pagoRepo.findByMerchantTokenForUpdate("ONVOPI:pi_1")).thenReturn(Optional.of(reembolsado));
+        get("succeeded", 1_250_000L);
+        assertThat(s.confirmarPorWebhook(TIPO, "pi_1")).isEqualTo(DUPLICADO);
+        assertThat(reembolsado.getEstadoPago()).isEqualTo(Constants.PAGO_REEMBOLSADO);
         verify(eventos, never()).save(any());
         verify(paymentService, never()).confirmarPedido(any());
         verify(aviso, never()).registrarPendiente(any());

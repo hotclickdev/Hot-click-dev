@@ -275,6 +275,15 @@ public class InventarioPaqueteService {
         }
         Empresa empresa = empresaRepo.findById(empresaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
+        List<String> barcodes = paquete.getLineas().stream()
+                .filter(l -> PaqueteLinea.ESTADO_LISTO.equals(l.getEstado()))
+                .map(PaqueteLinea::getBarcode)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
+        if (!barcodes.isEmpty()) {
+            productoRepo.findAllByEmpresaIdAndBarcodesForUpdate(empresa.getId(), barcodes);
+        }
         for (PaqueteLinea linea : paquete.getLineas()) {
             if (PaqueteLinea.ESTADO_LISTO.equals(linea.getEstado())) {
                 materializarLinea(linea, empresa, correoAdmin, paquete.getCodigo());

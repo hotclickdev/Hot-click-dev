@@ -118,6 +118,12 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode")
     Optional<Producto> findAnyByEmpresaIdAndBarcodeForUpdate(@Param("empresaId") Long empresaId, @Param("barcode") String barcode);
 
+    /** Bloqueo en lote por (empresa, barcodes) y en orden de id: mismo orden que ventas y otras asignaciones (sin deadlock). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode IN :barcodes ORDER BY p.id")
+    List<Producto> findAllByEmpresaIdAndBarcodesForUpdate(@Param("empresaId") Long empresaId,
+                                                          @Param("barcodes") java.util.Collection<String> barcodes);
+
     /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches. */
     List<Producto> findByGrupoVarianteIdAndEstadoAndVisibleCatalogo(
         String grupoVarianteId, Integer estado, Boolean visibleCatalogo);

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -31,6 +32,9 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -41,7 +45,7 @@ class StockSeguridadIntegrationTest extends BaseIntegrationTest {
 
     @Autowired private VentaService ventaService;
     @Autowired private InventarioPaqueteService paquetes;
-    @Autowired private ProductoRepository productoRepository;
+    @MockitoSpyBean private ProductoRepository productoRepository;
     @Autowired private PaqueteInventarioRepository paqueteRepository;
     @Autowired private PaqueteLineaRepository lineaRepository;
     @Autowired private PedidoRepository pedidoRepository;
@@ -161,6 +165,14 @@ class StockSeguridadIntegrationTest extends BaseIntegrationTest {
         Long productoId = producto("Taza", barcode, 1);
         Long paqueteId = paqueteCerrado(barcode, 5);
 
+        // La venta avisa al commit; la asignación se detiene entre la lectura del producto y ajustarEntrada.
+        HilosEnParalelo.Cita cita = new HilosEnParalelo.Cita(2);
+        doAnswer(inv -> {
+            Object leido = HilosEnParalelo.real(inv);
+            cita.esperar();
+            return leido;
+        }).when(productoRepository).findByEmpresaIdAndBarcodeForUpdate(anyLong(), anyString());
+
         Callable<?> venta = () -> {
             VentaRequestDTO dto = new VentaRequestDTO();
             dto.setBodegaId(bodega.getId());
@@ -171,7 +183,9 @@ class StockSeguridadIntegrationTest extends BaseIntegrationTest {
             i.setCantidad(1);
             items.add(i);
             dto.setItems(items);
-            return ventaService.crearVenta(dto, adminUser.getCorreo(), empresa.getId()).getId();
+            Long pedidoId = ventaService.crearVenta(dto, adminUser.getCorreo(), empresa.getId()).getId();
+            cita.esperar();
+            return pedidoId;
         };
         Callable<?> asignar = () -> paquetes.asignar(paqueteId, empresa.getId(), adminUser.getCorreo());
 
