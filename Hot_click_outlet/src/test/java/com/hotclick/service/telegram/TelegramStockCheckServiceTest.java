@@ -50,6 +50,7 @@ class TelegramStockCheckServiceTest {
     @Mock private StockService stockService;
     @Mock private TelegramEmpresaContextService empresaContext;
     @Mock private TelegramDatosQueryService datosQuery;
+    @Mock private TelegramFlujoSupport flujoSupport;
 
     @InjectMocks private TelegramStockCheckService service;
 
