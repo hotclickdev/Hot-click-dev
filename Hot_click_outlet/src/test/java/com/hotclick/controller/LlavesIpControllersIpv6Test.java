@@ -95,7 +95,7 @@ class LlavesIpControllersIpv6Test {
         body.setMessage("una lampara");
         controller.chat("tienda", body, new MockHttpServletRequest());
         ArgumentCaptor<String> k = ArgumentCaptor.forClass(String.class);
-        verify(rl, atLeastOnce()).tryAcquire(k.capture(), anyInt(), anyInt());
+        verify(rl, atLeastOnce()).tryAcquireEstricto(k.capture(), anyInt(), anyInt());
         return k.getAllValues().stream().filter(s -> s.startsWith("public_chat:ip:")).findFirst().orElseThrow();
     }
 
