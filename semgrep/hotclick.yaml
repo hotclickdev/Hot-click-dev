@@ -16,7 +16,7 @@ rules:
                 ...
               }
           - pattern-inside: |
-              $RET $METODO(..., @PathVariable(...) $TIPO $ID, ...) {
+              $RET $METODO(..., @PathVariable("...") $TIPO $ID, ...) {
                 ...
               }
       - pattern: $REPO.findById($ID)
