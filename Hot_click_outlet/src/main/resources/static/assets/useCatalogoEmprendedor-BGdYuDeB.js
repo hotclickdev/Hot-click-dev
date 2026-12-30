@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-DT63pNZe.js";function t(){return e()}export{t};
