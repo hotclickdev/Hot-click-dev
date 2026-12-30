@@ -170,6 +170,38 @@ class TurnoCajaServiceTopeCajasTest {
     }
 
     @Test
+    @DisplayName("turno ABIERTO en otra empresa no bloquea ni se reutiliza al abrir en esta empresa")
+    void turnoAbiertoEnOtraEmpresa_noReutiliza() {
+        planConCajas(1);
+        cajasAbiertas(0);
+        Long EMPRESA_A = 11L;
+        // Turno ABIERTO del mismo usuario en el otro negocio: no debe afectar esta apertura.
+        TurnoCaja turnoAjeno = new TurnoCaja();
+        turnoAjeno.setEstado("ABIERTO");
+        lenient().when(turnoCajaRepository.findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_A, "ABIERTO"))
+            .thenReturn(Optional.of(turnoAjeno));
+
+        TurnoCaja t = service.abrirTurno(USUARIO_ID, EMPRESA_ID, 0);
+
+        assertThat(t.getEstado()).isEqualTo("ABIERTO");
+        verify(turnoCajaRepository, never()).findByUsuario_IdAndEstado(anyLong(), any());
+        // Nunca consulta el turno del otro negocio (empresa A) ni consulta sin empresa.
+        verify(turnoCajaRepository, never())
+            .findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_A, "ABIERTO");
+    }
+
+    @Test
+    @DisplayName("getTurnoActivo(usuarioId, empresaId) consulta el turno solo de esa empresa")
+    void getTurnoActivoConEmpresa_filtraPorEmpresa() {
+        TurnoCaja abierto = new TurnoCaja();
+        when(turnoCajaRepository.findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_ID, "ABIERTO"))
+            .thenReturn(Optional.of(abierto));
+
+        assertThat(service.getTurnoActivo(USUARIO_ID, EMPRESA_ID)).containsSame(abierto);
+        verify(turnoCajaRepository).findByUsuario_IdAndEmpresa_IdAndEstado(USUARIO_ID, EMPRESA_ID, "ABIERTO");
+    }
+
+    @Test
     @DisplayName("la apertura bloquea la fila del negocio (dos aperturas a la vez no pasan el tope)")
     void bloqueaEmpresa() {
         planConCajas(1);

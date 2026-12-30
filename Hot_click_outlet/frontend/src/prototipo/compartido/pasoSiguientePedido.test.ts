@@ -1,15 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
-import { hooksMontaje as hooks } from '@/test-utils/hooksMontaje'
+import { hooks } from './montajeHooks'
 
+/**
+ * El proyecto prueba en Node, sin DOM. Este mini-montaje guarda los hooks del componente entre pintados para poder
+ * tocar sus botones de verdad y desmontarlo.
+ */
 const ejecutarPaso = vi.hoisted(() => vi.fn())
 
-vi.mock('react', async (original) => ({
-  ...(await original<typeof import('react')>()),
-  useState: hooks.useState,
-  useRef: hooks.useRef,
-  useEffect: hooks.useEffect,
-}))
+vi.mock('react', async (original) => {
+  const { hooks } = await import('./montajeHooks')
+  return {
+    ...(await original<typeof import('react')>()),
+    useState: hooks.useState,
+    useRef: hooks.useRef,
+    useEffect: hooks.useEffect,
+  }
+})
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (clave: string) => clave }) }))
 vi.mock('react-router-dom', () => ({ Link: () => null }))
 vi.mock('./CampoGuiaCorreos', () => ({ default: () => null }))

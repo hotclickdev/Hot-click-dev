@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/useAgregarConHoja-Cr1R_4eC.js
+import{Zt as e,dr as t,gi as n,kn as r,ur as i}from"./arranque-DYBTg3E0.js";import{t as a}from"./avisarTopeCarrito-CXOZp1lx.js";import{r as o}from"./paquetesCompra-D3Jx5TQc.js";function s(){let s=n(),c=i(e=>e.addItem),l=e(e=>e.mostrar),u=r();return(e,n=1)=>{if(t(e)){s(`/productos/${e.id}`,{state:{product:e}});return}let r=o(i.getState().items,e);a(c(e,n),e=>u({message:e,type:`error`}))&&l({producto:e,cantidad:n,mismoPaquete:r})}}export{s as t};
+========
+import{Zt as e,dr as t,gi as n,kn as r,ur as i}from"./arranque-DYWQgymb.js";import{t as a}from"./avisarTopeCarrito-D7GR6OuY.js";import{r as o}from"./paquetesCompra-B6FxxrQc.js";function s(){let s=n(),c=i(e=>e.addItem),l=e(e=>e.mostrar),u=r();return(e,n=1)=>{if(t(e)){s(`/productos/${e.id}`,{state:{product:e}});return}let r=o(i.getState().items,e);a(c(e,n),e=>u({message:e,type:`error`}))&&l({producto:e,cantidad:n,mismoPaquete:r})}}export{s as t};
+>>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/useAgregarConHoja-8XO-n0CQ.js

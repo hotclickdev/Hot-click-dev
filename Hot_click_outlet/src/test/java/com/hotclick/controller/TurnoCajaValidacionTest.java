@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.exception.EmpresaRequeridaException;
 import com.hotclick.model.TurnoCaja;
 import com.hotclick.security.JwtUtil;
 import com.hotclick.service.TurnoCajaService;
@@ -17,6 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -31,11 +33,12 @@ class TurnoCajaValidacionTest {
     private TurnoCajaService service;
     private TurnoCajaController controller;
     private HttpServletRequest request;
+    private JwtUtil jwt;
 
     @BeforeEach
     void setUp() {
         service = mock(TurnoCajaService.class);
-        JwtUtil jwt = mock(JwtUtil.class);
+        jwt = mock(JwtUtil.class);
         when(jwt.extractUserId(any())).thenReturn(7L);
         when(jwt.extractEmpresaId(any())).thenReturn(24L);
         controller = new TurnoCajaController();
@@ -91,6 +94,16 @@ class TurnoCajaValidacionTest {
     void abrirSinMonto() {
         assertThat(controller.abrir(new HashMap<>(), request).getStatusCode().value()).isEqualTo(200);
         verify(service).abrirTurno(7L, 24L, 0);
+    }
+
+    @Test
+    @DisplayName("activo: sin empresa en el token se propaga EmpresaRequeridaException (403 EMPRESA_REQUERIDA, no 500)")
+    void activoSinEmpresaPropaga403() {
+        when(jwt.extractEmpresaId("tok.en.x")).thenReturn(null);
+
+        assertThatThrownBy(() -> controller.getActivo(request))
+            .isInstanceOf(EmpresaRequeridaException.class);
+        verify(service, never()).getTurnoActivo(any(), any());
     }
 
     @Test
