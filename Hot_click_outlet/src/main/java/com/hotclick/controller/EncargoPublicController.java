@@ -48,7 +48,7 @@ public class EncargoPublicController {
         } catch (Exception e) {
             log.error("[encargos/imagenes] Error: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError()
-                .body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+                .body(ResponseDTO.error("No se pudo subir la imagen. Intentá de nuevo."));
         }
     }
 

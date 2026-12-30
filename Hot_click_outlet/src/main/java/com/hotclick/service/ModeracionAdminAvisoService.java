@@ -4,6 +4,7 @@ import com.hotclick.model.Empresa;
 import com.hotclick.model.Pedido;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,8 +16,11 @@ import org.springframework.stereotype.Service;
 public class ModeracionAdminAvisoService {
 
     private static final Logger log = LoggerFactory.getLogger(ModeracionAdminAvisoService.class);
-    private static final String LINK = "https://hotclick.lat/admin/aprobaciones";
-    private static final String LINK_PEDIDOS = "https://hotclick.lat/admin/pedidos";
+    private static final String SITIO = "https://hotclick.lat";
+
+    /** Base de los enlaces al panel. Inicializada para que las pruebas que crean la clase con {@code new} también funcionen. */
+    @Value("${app.url:" + SITIO + "}")
+    private String appUrl = SITIO;
 
     private final TelegramService telegramService;
 
@@ -27,25 +31,25 @@ public class ModeracionAdminAvisoService {
     public void avisarEmpresaPendiente(Long empresaId, String nombre) {
         enviar("🏪 *Negocio pendiente*\n\n"
             + esc(nombre != null ? nombre : "Empresa") + " (id " + empresaId + ")\n"
-            + LINK);
+            + enlace("/plataforma/moderacion"));
     }
 
     public void avisarReporteProducto(Long reporteId, String productoNombre) {
         enviar("🚩 *Producto reportado*\n\n"
             + esc(productoNombre != null ? productoNombre : "Producto") + " · reporte #" + reporteId + "\n"
-            + "https://hotclick.lat/admin/reportes-producto");
+            + enlace("/plataforma/moderacion/reportes"));
     }
 
     public void avisarPayout(Long payoutId, Long empresaId, long monto) {
         enviar("💸 *Retiro solicitado*\n\n"
             + "₡" + String.format("%,d", monto) + " · empresa " + empresaId + " · payout #" + payoutId + "\n"
-            + "https://hotclick.lat/admin/payouts");
+            + enlace("/plataforma/dinero/liquidaciones"));
     }
 
     public void avisarRecoleccion(Long solicitudId, String empresaNombre) {
         enviar("🛵 *Recolección pendiente*\n\n"
             + esc(empresaNombre != null ? empresaNombre : "Empresa") + " · #" + solicitudId + "\n"
-            + "https://hotclick.lat/admin/recolecciones");
+            + enlace("/plataforma/operacion"));
     }
 
     /** Aviso ops de una venta confirmada (checkout o POS). */
@@ -57,7 +61,14 @@ public class ModeracionAdminAvisoService {
             + "*Total:* ₡" + String.format("%,d", pedido.getTotalPedido() != null ? pedido.getTotalPedido() : 0) + "\n"
             + "*Pago:* " + esc(pedido.getMetodoPago() != null ? pedido.getMetodoPago() : "—") + "\n"
             + "*Origen:* " + esc(pedido.getOrigen() != null ? pedido.getOrigen() : "—") + "\n"
-            + LINK_PEDIDOS);
+            + enlace("/plataforma/pedidos"));
+    }
+
+    /** Enlace a una ruta del panel sobre {@code app.url} (sin barra final); {@code ruta} empieza con "/". */
+    private String enlace(String ruta) {
+        String base = appUrl == null || appUrl.isBlank() ? SITIO : appUrl;
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        return base + ruta;
     }
 
     private void enviar(String mensaje) {

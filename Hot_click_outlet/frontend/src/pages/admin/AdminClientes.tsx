@@ -96,12 +96,15 @@ export default function AdminClientes() {
         <div className="rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"
           style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)' }}>
           <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder={t('adminClientes.phName')}
+            aria-label={t('adminClientes.phName')}
             className="px-3 py-2 rounded-lg text-sm outline-none"
             style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
           <input value={telefono} onChange={e => setTelefono(e.target.value)} placeholder={t('adminClientes.phPhone')}
+            aria-label={t('adminClientes.phPhone')}
             className="px-3 py-2 rounded-lg text-sm outline-none"
             style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
           <input value={correo} onChange={e => setCorreo(e.target.value)} placeholder={t('adminClientes.phEmail')}
+            aria-label={t('adminClientes.phEmail')}
             className="px-3 py-2 rounded-lg text-sm outline-none"
             style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
           <button type="button" onClick={crear} disabled={!nombre.trim() || saving}
@@ -114,6 +117,7 @@ export default function AdminClientes() {
 
       <div className="flex flex-wrap items-center gap-3">
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('adminClientes.searchPh')}
+          aria-label={t('adminClientes.searchPh')}
           className="w-full max-w-md px-3 py-2 rounded-xl text-sm outline-none"
           style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
         <button type="button" onClick={() => setFiltroInactivos((v) => !v)}
@@ -137,7 +141,7 @@ export default function AdminClientes() {
           </p>
         </div>
       ) : (
-        <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--hc-border)' }}>
+        <div className="rounded-xl overflow-x-auto" style={{ border: '1px solid var(--hc-border)' }}>
           <table className="w-full text-sm">
             <thead>
               <tr style={{ backgroundColor: 'var(--hc-surface)', borderBottom: '1px solid var(--hc-border)' }}>
@@ -151,6 +155,16 @@ export default function AdminClientes() {
                 const seg = SEG_META[c.segmento ?? ''] ?? SEG_META.NUEVO
                 return (
                   <tr key={c.id} onClick={() => setSelectedId(c.id)}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${c.nombre} ${c.apellidoPaterno} ${c.telefono ?? ''}`.trim()}
+                    onKeyDown={(e) => {
+                      if (e.repeat) return
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setSelectedId(c.id)
+                      }
+                    }}
                     className="cursor-pointer hover:brightness-110 transition-all"
                     style={{ backgroundColor: 'var(--hc-surface)', borderTop: '1px solid var(--hc-border)' }}>
                     <td className="px-4 py-3 font-medium" style={{ color: 'var(--hc-text)' }}>

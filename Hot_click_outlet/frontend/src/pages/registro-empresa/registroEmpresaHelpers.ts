@@ -1,5 +1,6 @@
 import type { AuthResponse } from '@/types/auth'
 import type { SituacionFiscal } from '@/utils/fiscal'
+import { cumplePoliticaContrasena } from '@/utils/politicaContrasena'
 
 export type PerkRegistro = { id: string; title: string; desc: string }
 
@@ -99,4 +100,34 @@ const NOMBRES_CAMPO: Record<string, string> = {
 export function errorRegistroLegible(msg: string): string {
   return msg.replace(/\b([a-zA-Z]+):\s*/g, (todo, campo: string) =>
     NOMBRES_CAMPO[campo] ? `${NOMBRES_CAMPO[campo]}: ` : todo)
+}
+
+export type FaltantePasoAdmin =
+  | 'terminos'
+  | 'mayoriaEdad'
+  | 'nombre'
+  | 'correo'
+  | 'contrasena'
+  | 'turnstile'
+
+export type EstadoPasoAdmin = {
+  form: Pick<RegistroEmpresaForm, 'nombreAdmin' | 'correoAdmin' | 'passwordAdmin'>
+  aceptaTerminos: boolean
+  declaraMayoriaEdad: boolean
+  turnstileObligatorio: boolean
+  turnstileToken: string
+}
+
+/** Qué le falta al paso de la cuenta; vacío cuando ya se puede enviar. */
+export function faltantesPasoAdmin({
+  form, aceptaTerminos, declaraMayoriaEdad, turnstileObligatorio, turnstileToken,
+}: EstadoPasoAdmin): FaltantePasoAdmin[] {
+  const faltan: FaltantePasoAdmin[] = []
+  if (!aceptaTerminos) faltan.push('terminos')
+  if (!declaraMayoriaEdad) faltan.push('mayoriaEdad')
+  if (!form.nombreAdmin.trim()) faltan.push('nombre')
+  if (!form.correoAdmin.trim()) faltan.push('correo')
+  if (!cumplePoliticaContrasena(form.passwordAdmin)) faltan.push('contrasena')
+  if (turnstileObligatorio && !turnstileToken) faltan.push('turnstile')
+  return faltan
 }

@@ -72,8 +72,11 @@ public class ProductoController {
     }
 
     @GetMapping("/{id}/kardex")
-    public ResponseEntity<ResponseDTO> kardex(@PathVariable Long id) {
-        return catalogHandler.kardex(id);
+    public ResponseEntity<ResponseDTO> kardex(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        return catalogHandler.kardex(id, page, size);
     }
 
     @GetMapping("/destacados")

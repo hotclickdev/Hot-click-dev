@@ -58,7 +58,7 @@ public class TicketSoporteController {
         } catch (Exception e) {
             log.error("[soporte/tickets/fotos] Error al subir: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError()
-                .body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+                .body(ResponseDTO.error("No se pudo subir la foto. Intentá de nuevo."));
         }
     }
 
