@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # HEAD^1 para medir la cobertura solo del código nuevo
 
       - name: Setup Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -46,7 +48,7 @@ jobs:
       # Medido local 2026-12-25: 7600 pruebas, 0 fallos, 93 omitidas igual que en serie; 29:14 -> 21:44 min.
       # Para volver a serie: quitar -DforkCount/-DreuseForks.
       - name: Run tests
-        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true
+        run: mvn test -Pcoverage --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
@@ -59,6 +61,20 @@ jobs:
           # Hallazgo 1 (2026-12-01): un PR de rama creada por un bot (hotfix/sentry-*, actor *[bot])
           # corre código no revisado en mvn test: no recibe secretos.
           HOTCLICK_NUMEROS_PROHIBIDOS: ${{ !(github.event_name == 'pull_request' && (startsWith(github.head_ref, 'hotfix/sentry-') || endsWith(github.actor, '[bot]'))) && secrets.HOTCLICK_NUMEROS_PROHIBIDOS || '' }}
+
+      # Cobertura en modo aviso: publica el reporte y resume el código nuevo, sin bloquear el PR.
+      - name: Reporte de cobertura Java
+        continue-on-error: true
+        run: |
+          mvn -Pcoverage org.jacoco:jacoco-maven-plugin:0.8.12:report --no-transfer-progress -f Hot_click_outlet/pom.xml
+          node scripts/eng-gates/cobertura-nuevo.mjs --jacoco Hot_click_outlet/target/site/jacoco/jacoco.xml
+
+      - name: Guardar cobertura Java
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cobertura-java
+          path: Hot_click_outlet/target/site/jacoco/jacoco.xml
 
       - name: "Autotest gate Flyway base vacía"
         if: always()
@@ -418,6 +434,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -436,8 +454,21 @@ jobs:
         working-directory: Hot_click_outlet/frontend
 
       - name: Unit tests (Vitest)
-        run: pnpm test
+        run: pnpm test:cobertura
         working-directory: Hot_click_outlet/frontend
+
+      - name: Cobertura del código nuevo del sitio
+        continue-on-error: true
+        run: |
+          node --test scripts/eng-gates/cobertura-nuevo.test.mjs
+          node scripts/eng-gates/cobertura-nuevo.mjs --lcov Hot_click_outlet/frontend/coverage/lcov.info
+
+      - name: Guardar cobertura del sitio
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cobertura-sitio
+          path: Hot_click_outlet/frontend/coverage/lcov.info
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium --with-deps
