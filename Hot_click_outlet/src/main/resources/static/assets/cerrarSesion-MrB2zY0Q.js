@@ -1,0 +1,1 @@
+import{t as e}from"./authService-Ob0jftH7.js";async function t(t){t.token&&await e.logout(null,t.token).catch(()=>{}),t.cerrarLocal(),t.avisar?.(),t.navegar(t.destino??`/`)}export{t};
