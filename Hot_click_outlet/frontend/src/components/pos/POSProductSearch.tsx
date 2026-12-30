@@ -54,10 +54,13 @@ export default function POSProductSearch({
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           placeholder={t('pos.venta.buscarPlaceholder')}
+          aria-label={t('pos.venta.buscarPlaceholder')}
           className="w-full rounded-xl border border-hc-border bg-hc-surface-2 px-3.5 py-3 text-[13px] text-hc-text outline-none placeholder:text-hc-muted"
         />
         {(searchLoading || loadingProd) && (
           <div
+            role="status"
+            aria-label={t('pos.pago.cargando')}
             className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2"
             style={{ borderColor: 'var(--hc-primary)', borderTopColor: 'transparent' }}
           />
