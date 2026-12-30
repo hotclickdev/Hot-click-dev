@@ -7,11 +7,13 @@ import {
 type Props = {
   /** Lo que hay escrito en cada campo (puede ser un hex a medias). */
   colores: ColoresMarca
+  /** Solo lectura (soporte): no se puede cambiar la paleta ni los colores. */
+  soloLectura?: boolean
   onCambiar: (colores: ColoresMarca) => void
 }
 
 /** Colores de la tienda: paletas sugeridas sobrias o los colores de la marca, con aviso de contraste (AA) del texto. */
-export default function SeccionColores({ colores, onCambiar }: Props) {
+export default function SeccionColores({ colores, soloLectura = false, onCambiar }: Props) {
   const { t } = useTranslation()
   const idTitulo = useId()
   const activa = paletaActiva(colores)
@@ -30,8 +32,9 @@ export default function SeccionColores({ colores, onCambiar }: Props) {
                 type="button"
                 aria-pressed={activa === paleta.id}
                 aria-label={t('aparienciaTienda.colores.usarPaleta', { nombre })}
+                disabled={soloLectura}
                 onClick={() => onCambiar(aplicarPaleta(paleta))}
-                className={`flex min-h-11 w-full items-center gap-2 rounded-[12px] border bg-hc-surface px-3 py-2 text-left text-sm text-hc-text ${activa === paleta.id ? 'border-hc-accent ring-2 ring-hc-accent' : 'border-hc-border'}`}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-[12px] border bg-hc-surface px-3 py-2 text-left text-sm text-hc-text disabled:opacity-40 ${activa === paleta.id ? 'border-hc-accent ring-2 ring-hc-accent' : 'border-hc-border'}`}
               >
                 <span className="flex shrink-0" aria-hidden="true">
                   {CLAVES_COLOR.map((k) => <span key={k} className="-ml-1 size-5 rounded-full border border-hc-border first:ml-0" style={{ backgroundColor: paleta[k] }} />)}
@@ -46,14 +49,14 @@ export default function SeccionColores({ colores, onCambiar }: Props) {
       <h3 className="mt-5 text-sm font-semibold text-hc-text">{t('aparienciaTienda.colores.propios')}</h3>
       <div className="mt-2 flex flex-col gap-4">
         {CLAVES_COLOR.map((clave) => (
-          <CampoColor key={clave} clave={clave} valor={colores[clave]} onCambiar={(v) => onCambiar({ ...colores, [clave]: v })} />
+          <CampoColor key={clave} clave={clave} valor={colores[clave]} soloLectura={soloLectura} onCambiar={(v) => onCambiar({ ...colores, [clave]: v })} />
         ))}
       </div>
     </section>
   )
 }
 
-function CampoColor({ clave, valor, onCambiar }: { clave: ClaveColor; valor: string; onCambiar: (valor: string) => void }) {
+function CampoColor({ clave, valor, soloLectura = false, onCambiar }: { clave: ClaveColor; valor: string; soloLectura?: boolean; onCambiar: (valor: string) => void }) {
   const { t } = useTranslation()
   const id = useId()
   const hex = normalizarHex(valor)
@@ -68,9 +71,10 @@ function CampoColor({ clave, valor, onCambiar }: { clave: ClaveColor; valor: str
         <input
           type="color"
           value={(hex ?? '#000000').toLowerCase()}
+          disabled={soloLectura}
           onChange={(e) => onCambiar(e.target.value.toUpperCase())}
           aria-label={t('aparienciaTienda.colores.selector', { color: nombre })}
-          className="size-11 shrink-0 cursor-pointer rounded-[10px] border border-hc-border bg-hc-surface p-1"
+          className="size-11 shrink-0 cursor-pointer rounded-[10px] border border-hc-border bg-hc-surface p-1 disabled:cursor-not-allowed disabled:opacity-40"
         />
         <input
           id={id}
@@ -79,6 +83,7 @@ function CampoColor({ clave, valor, onCambiar }: { clave: ClaveColor; valor: str
           maxLength={7}
           spellCheck={false}
           autoComplete="off"
+          disabled={soloLectura}
           onChange={(e) => onCambiar(e.target.value)}
           aria-invalid={hex ? undefined : true}
           aria-describedby={idAyuda}

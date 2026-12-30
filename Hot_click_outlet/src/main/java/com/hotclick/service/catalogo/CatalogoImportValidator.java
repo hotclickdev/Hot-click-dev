@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Locale;
 
 
 @Service
@@ -54,6 +55,39 @@ public class CatalogoImportValidator {
         }
         if (archivo.getSize() > 5 * 1024 * 1024) {
             throw new IllegalArgumentException("El CSV no puede superar 5 MB.");
+        }
+        String nombre = archivo.getOriginalFilename();
+        if (nombre == null || !tieneExtensionValida(nombre)) {
+            throw new IllegalArgumentException("El archivo debe tener extensión .csv o .txt.");
+        }
+        if (contieneNul(archivo)) {
+            throw new IllegalArgumentException("El archivo contiene bytes inválidos (NUL); no parece un CSV de texto.");
+        }
+    }
+
+    static boolean tieneExtensionValida(String nombre) {
+        int punto = nombre.lastIndexOf('.');
+        if (punto < 0 || punto == nombre.length() - 1) {
+            return false;
+        }
+        String ext = nombre.substring(punto + 1).toLowerCase(Locale.ROOT);
+        return ext.equals("csv") || ext.equals("txt");
+    }
+
+    static boolean contieneNul(MultipartFile archivo) {
+        try (InputStream in = archivo.getInputStream()) {
+            byte[] buffer = new byte[8192];
+            int leidos;
+            while ((leidos = in.read(buffer)) != -1) {
+                for (int i = 0; i < leidos; i++) {
+                    if (buffer[i] == 0x00) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        } catch (IOException e) {
+            throw new IllegalArgumentException("No se pudo leer el archivo CSV.");
         }
     }
 }

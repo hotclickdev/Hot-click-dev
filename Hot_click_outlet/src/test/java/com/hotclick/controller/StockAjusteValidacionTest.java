@@ -11,6 +11,7 @@ import jakarta.validation.Validator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -87,8 +88,8 @@ class StockAjusteValidacionTest {
     void correoEnmascarado() {
         MovimientoStock m = new MovimientoStock();
         m.setOperadorCorreo("juan.perez@hotclick.cr");
-        when(stockService.historialPorProducto(10L)).thenReturn(List.of(m));
-        ResponseEntity<ResponseDTO> r = controller.historial(10L);
+        when(stockService.historialPorProducto(10L, 0, 50)).thenReturn(new PageImpl<>(List.of(m)));
+        ResponseEntity<ResponseDTO> r = controller.historial(10L, 0, 50);
         List<Map<String, Object>> filas = (List<Map<String, Object>>) r.getBody().getData();
         assertThat(filas.get(0).get("operadorCorreo")).isEqualTo("j***@hotclick.cr");
         assertThat(StockController.enmascararCorreo("sinarroba")).isEqualTo("***");

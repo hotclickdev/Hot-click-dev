@@ -78,7 +78,7 @@ describe('Datos del negocio: contacto y ayudas', () => {
     expect(html).toContain('value="8888-8888"')
     expect(html).toContain('type="tel"')
     expect(html).toMatch(/inputmode="tel"/i)
-    expect(html).toContain('placeholder="Ej: 8888-8888"')
+    expect(html).toContain('placeholder="Ej: 0000-0001"')
 
     const mostrado = formatTelefonoCR(form.whatsapp)
     const trasEditar = { ...form, whatsapp: digitosTelefonoCR(mostrado) }
@@ -97,7 +97,7 @@ describe('Datos del negocio: contacto y ayudas', () => {
     expect(identidad).toContain('placeholder="Ej: Panadería La Esquina"')
 
     const contacto = renderPagina(1, { ...FORM_NEGOCIO_INICIAL, whatsapp: '88888888' })
-    expect(contacto).toContain('placeholder="Ej: 8888-8888"')
+    expect(contacto).toContain('placeholder="Ej: 0000-0001"')
     expect(contacto).toContain('placeholder="Ej: @tunegocio"')
 
     const publico = renderPagina(2)

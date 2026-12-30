@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/Toast'
 import { empresaService } from '@/services/empresaService'
@@ -16,7 +16,6 @@ import { Campo, Chip, EncabezadoPagina } from './ui'
 import SelectorEstiloTienda from '@/pages/tienda/SelectorEstiloTienda'
 import { esEstiloTienda } from '@/pages/tienda/tiendaTheme'
 import { fichaV2Activa } from '@/config/featureFlags'
-import iconCamara from './assets/icon-camara.svg'
 import {
   CATEGORIAS_NEGOCIO,
   PLACEHOLDER_BANNER,
@@ -37,6 +36,32 @@ const PASOS: readonly PasoFormulario[] = [
 ]
 /** Dentro de «Tienda» el nombre de la persona (antes pestaña «Perfil») es una sección más de este formulario. */
 const PASO_RESPONSABLE: PasoFormulario = { id: 'responsable', titulo: 'Tú (responsable)' }
+
+export type ImagenesNegocio = { logo: boolean; portada: boolean }
+const IMAGENES_INICIALES: ImagenesNegocio = { logo: false, portada: false }
+const PREFIJOS_PANEL = ['/emprendedor', '/pyme', '/negocio-plus'] as const
+
+/** Presencia real de logo y portada según el perfil del negocio. */
+export function imagenesDesdePerfil(empresa: { logoUrl?: string | null; ogImagenUrl?: string | null } | null | undefined): ImagenesNegocio {
+  return {
+    logo: Boolean(empresa?.logoUrl?.trim()),
+    portada: Boolean(empresa?.ogImagenUrl?.trim()),
+  }
+}
+
+function panelDe(ruta: string): string | null {
+  const limpia = ruta.split(/[?#]/)[0] ?? ''
+  return PREFIJOS_PANEL.find((p) => limpia === p || limpia.startsWith(`${p}/`)) ?? null
+}
+
+/** Ruta de la pantalla «Tienda» (donde vive VitrinaEditable) según el panel actual. */
+export function rutaTiendaPanel(volverA: string | undefined, pathname: string): string {
+  const prefijo = panelDe(volverA ?? '') ?? panelDe(pathname)
+  const base = prefijo
+    ?? (pathname || volverA || '').split(/[?#]/)[0]?.replace(/\/(apariencia|tienda|datos-negocio)\/?$/, '').replace(/\/+$/, '')
+    ?? ''
+  return `${base}/tienda`
+}
 
 type Props = Readonly<{
   volverA: string
@@ -64,11 +89,13 @@ export function DatosNegocioPage({
 }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const toast = useToast()
   const [paso, setPaso] = useState(0)
   const [form, setForm] = useState<FormNegocio>(FORM_NEGOCIO_INICIAL)
   const [descRaw, setDescRaw] = useState('')
   const [estilo, setEstilo] = useState('')
+  const [imagenes, setImagenes] = useState<ImagenesNegocio>(IMAGENES_INICIALES)
   const userId = useAuthStore((s) => s.userId)
   const userName = useAuthStore((s) => s.userName)
   const setUserName = useAuthStore((s) => s.setUserName)
@@ -79,9 +106,10 @@ export function DatosNegocioPage({
   const [guardando, setGuardando] = useState(false)
   const idPaso = pasos[paso]?.id
   const destino = rutaExito ?? volverA
+  const rutaTienda = rutaTiendaPanel(volverA, pathname)
 
   useEffect(() => {
-    void cargarPerfil(setForm, setDescRaw, setCargando, toast, setEstilo)
+    void cargarPerfil(setForm, setDescRaw, setCargando, toast, setEstilo, setImagenes)
   }, [toast])
 
   function setCampo(campo: keyof FormNegocio) {
@@ -154,8 +182,8 @@ export function DatosNegocioPage({
               {v2 && !sinApariencia ? (
                 <SelectorEstiloTienda valor={estilo} onCambiar={setEstilo} nombreNegocio={form.nombre} categoria={form.categoria} />
               ) : null}
-              {!sinApariencia ? <Archivo etiqueta="Logo del negocio" nombre={PLACEHOLDER_LOGO} /> : null}
-              {!sinApariencia ? <Archivo etiqueta="Banner de portada" nombre={PLACEHOLDER_BANNER} /> : null}
+              {!sinApariencia ? <Archivo etiqueta="Logo del negocio" subido={imagenes.logo} textoFalta={PLACEHOLDER_LOGO} textoSubido="Ya subiste tu logo" rutaTienda={rutaTienda} /> : null}
+              {!sinApariencia ? <Archivo etiqueta="Banner de portada" subido={imagenes.portada} textoFalta={PLACEHOLDER_BANNER} textoSubido="Ya subiste tu banner" rutaTienda={rutaTienda} /> : null}
             </>
           ) : null}
           {idPaso === 'contacto' ? (
@@ -166,7 +194,7 @@ export function DatosNegocioPage({
                 onChange={(v) => setCampo('whatsapp')(digitosTelefonoCR(v))}
                 type="tel"
                 inputMode="tel"
-                placeholder="Ej: 8888-8888"
+                placeholder="Ej: 0000-0001"
                 errorMensaje={errorWhatsappNegocio(form.whatsapp)}
               />
               <Campo
@@ -209,39 +237,60 @@ export function DatosNegocioPage({
     </main>
   )
 }
-function Archivo({ etiqueta, nombre }: { etiqueta: string; nombre: string }) {
+
+/** Estado real del logo o banner con enlace accionable a la vitrina editable. */
+export function Archivo({
+  etiqueta,
+  subido,
+  textoFalta,
+  textoSubido,
+  rutaTienda,
+}: {
+  etiqueta: string
+  subido: boolean
+  textoFalta: string
+  textoSubido: string
+  rutaTienda: string
+}) {
   return (
     <div className="mb-4">
       <p className="mb-2 text-xs font-medium text-hc-muted">{etiqueta}</p>
-      <div className="flex min-h-12 items-center gap-3 rounded-xl bg-hc-surface-2 px-3.5 text-sm">
-        <span className="relative block size-[20px] overflow-clip">
-          <img src={iconCamara} alt="" width={20} height={20} className="size-full" />
-        </span>
-        {nombre}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-hc-surface-2 px-3.5 py-3 text-sm">
+        <span className={subido ? 'text-hc-text' : 'text-hc-muted'}>{subido ? textoSubido : textoFalta}</span>
+        <Link
+          to={rutaTienda}
+          className="inline-flex min-h-11 items-center rounded-full border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text"
+        >
+          {subido ? 'Cambiar en Tienda' : 'Subir en Tienda'}
+        </Link>
       </div>
     </div>
   )
 }
 
-async function cargarPerfil(
+export async function cargarPerfil(
   setForm: (f: FormNegocio) => void,
   setDescRaw: (v: string) => void,
   setCargando: (v: boolean) => void,
   toast: ReturnType<typeof useToast>,
   setEstilo: (v: string) => void,
+  setImagenes: (v: ImagenesNegocio) => void,
 ) {
   try {
     const { data } = await empresaService.getPerfil()
     const empresa = unwrapEmpresa(data)
     if (!empresa?.id) {
       setForm(FORM_NEGOCIO_INICIAL)
+      setImagenes(IMAGENES_INICIALES)
       return
     }
     setDescRaw(empresa.descripcion ?? '')
     setEstilo(esEstiloTienda(empresa.estiloTienda) ? empresa.estiloTienda : '')
     setForm(formDesdeEmpresa(empresa))
+    setImagenes(imagenesDesdePerfil(empresa))
   } catch {
     setForm(formConExtrasOffline())
+    setImagenes(IMAGENES_INICIALES)
     toast({ message: 'No se pudo cargar el perfil del negocio', type: 'error' })
   } finally {
     setCargando(false)

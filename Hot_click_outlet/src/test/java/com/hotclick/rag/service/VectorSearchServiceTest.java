@@ -33,6 +33,20 @@ class VectorSearchServiceTest {
         assertThat(ChatRankingConstants.RRF_K).isEqualTo(60);
     }
 
+
+    @Test
+    @DisplayName("toVectorString formatea con punto decimal sin importar la configuración regional")
+    void toVectorString_puntoDecimal() {
+        java.util.Locale original = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("es-CR"));
+            assertThat(VectorSearchService.toVectorString(new float[] {0.5f, -0.25f}))
+                .isEqualTo("[0.50000000,-0.25000000]");
+        } finally {
+            java.util.Locale.setDefault(original);
+        }
+    }
+
     private static ProductoContexto producto(long id, String nombre) {
         return new ProductoContexto(id, nombre, "SKU-" + id, 1000, "", null, 5, "", "", "", "");
     }
