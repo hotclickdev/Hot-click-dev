@@ -22,6 +22,7 @@ public class BlogController {
     /** El blog es contenido global de la plataforma (sin negocio): solo el ADMIN lo gestiona. */
     private static final String SOLO_ADMIN = "hasRole('ADMIN')";
     private static final String SLUG_EN_USO = "El slug ya está en uso por otra entrada";
+    private static final int MAX_SUFIJO = 50;
 
     @Autowired private BlogEntradaRepository repo;
     @Autowired private InputSanitizer sanitizer;
@@ -146,15 +147,18 @@ public class BlogController {
     }
 
     private String slugLibre(String base) {
-        String limpio = base == null || base.isBlank() ? "entrada" : base;
-        if (!repo.existsBySlug(limpio)) return limitar(limpio);
-        for (int n = 2; ; n++) {
-            String sufijo = "-" + n;
-            String candidato = limpio.length() > 220 - sufijo.length()
-                ? limpio.substring(0, 220 - sufijo.length()) + sufijo
-                : limpio + sufijo;
+        // Se trunca antes de consultar: lo que se guarda es lo que se comprueba.
+        String limpio = limitar(base == null || base.isBlank() ? "entrada" : base);
+        if (!repo.existsBySlug(limpio)) return limpio;
+        for (int n = 2; n <= MAX_SUFIJO; n++) {
+            String candidato = conSufijo(limpio, "-" + n);
             if (!repo.existsBySlug(candidato)) return candidato;
         }
+        return conSufijo(limpio, "-" + System.currentTimeMillis());
+    }
+
+    private String conSufijo(String slug, String sufijo) {
+        return slug.substring(0, Math.min(slug.length(), 220 - sufijo.length())) + sufijo;
     }
 
     private String limitar(String slug) {

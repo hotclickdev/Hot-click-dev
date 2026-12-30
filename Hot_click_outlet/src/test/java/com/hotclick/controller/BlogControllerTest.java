@@ -192,7 +192,8 @@ class BlogControllerTest {
     void slugGeneradoLargoSeTruncaA220() {
         String largo = "a".repeat(300);
         String truncado = "a".repeat(218) + "-2";
-        when(repo.existsBySlug(largo)).thenReturn(true);
+        // La consulta va con el slug ya truncado: ese es el que choca en la base.
+        when(repo.existsBySlug(largo.substring(0, 220))).thenReturn(true);
         when(repo.existsBySlug(truncado)).thenReturn(false);
 
         ResponseEntity<ResponseDTO> r = controller.crear(datos("A".repeat(300), null, true));
