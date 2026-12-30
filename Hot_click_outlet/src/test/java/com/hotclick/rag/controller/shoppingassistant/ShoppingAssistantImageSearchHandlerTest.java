@@ -35,7 +35,18 @@ import static org.mockito.Mockito.when;
 @DisplayName("B\u00fasqueda por foto - tienda y categor\u00eda de cada resultado (Figma 27:882)")
 class ShoppingAssistantImageSearchHandlerTest {
 
-    private static final byte[] PNG = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+    /** PNG real de 4x4: el handler re-codifica la foto (sin EXIF/GPS) antes de mandarla al proveedor. */
+    private static final byte[] PNG = pngReal();
+
+    private static byte[] pngReal() {
+        try {
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4, 4, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     /** Interruptor de encargos: apagado salvo que la prueba lo encienda. */
     private final EncargoFotoSugerencias encargos = mock(EncargoFotoSugerencias.class);
@@ -255,6 +266,25 @@ class ShoppingAssistantImageSearchHandlerTest {
         verify(cuota, times(1)).devolver(AsistenteCuotaDiaria.Reserva.OK);
         assertThatThrownBy(() -> handler.searchByImage(foto, "hotclick", null)).isInstanceOf(ResponseStatusException.class);
         verify(cuota, times(2)).devolver(AsistenteCuotaDiaria.Reserva.OK);
+    }
+
+    @Test
+    @DisplayName("Buscar por foto: la foto sale a Vision sin EXIF/GPS")
+    void laFotoSaleSinExifNiGps() throws Exception {
+        GoogleVisionService vision = mock(GoogleVisionService.class);
+        GoogleVisionService.VisionResult resultado = new GoogleVisionService.VisionResult();
+        resultado.labelsFisicos.add("Chair");
+        when(vision.analizar(anyString())).thenReturn(resultado);
+        VectorSearchService vector = mock(VectorSearchService.class);
+        when(vector.buscarParaFoto(nullable(Long.class), anyString(), anyInt(), anyBoolean()))
+            .thenReturn(hallados(puntuado(1, "Silla", 0.1)));
+        byte[] jpeg = com.hotclick.service.moderacion.JpegConExifParaPruebas.jpeg(1200, 900);
+        new ShoppingAssistantImageSearchHandler(mock(ShoppingAssistantTenantGuard.class), vector, vision,
+            mock(ProductoCatalogQueries.class), cuotaLibre(), encargos)
+            .searchByImage(new MockMultipartFile("image", "f.jpg", "image/jpeg", jpeg), "hotclick", null);
+        org.mockito.ArgumentCaptor<String> b64 = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(vision).analizar(b64.capture());
+        assertThat(com.hotclick.service.moderacion.JpegConExifParaPruebas.limpioDeExifYGps(b64.getValue())).isTrue();
     }
 
     private static AsistenteCuotaDiaria cuotaLibre() {

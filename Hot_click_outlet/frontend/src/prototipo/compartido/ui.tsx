@@ -21,6 +21,7 @@ export function Chip({ activo = false, children, onClick }: ChipProps) {
     <motion.button
       type="button"
       onClick={onClick}
+      aria-pressed={activo}
       className={`${base} ${estilo}`}
       whileHover={reduced ? undefined : { y: -2 }}
       whileTap={reduced ? undefined : { scale: 0.96 }}
@@ -112,6 +113,8 @@ type CampoProps = {
   maxLength?: number
   clearable?: boolean
   loading?: boolean
+  autoComplete?: string
+  inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'decimal' | 'search' | 'url' | 'none'
 }
 
 export function Campo(props: CampoProps) {
@@ -146,7 +149,7 @@ export function FilaOpcion({
   onClick?: () => void
   dataMm?: string
 }) {
-  const color = peligro ? 'text-hc-primary' : 'text-hc-text'
+  const color = peligro ? 'text-hc-primary-text' : 'text-hc-text'
   const clase = `flex min-h-14 w-full items-center justify-between border-b border-hc-border ${color}`
   const attrs = dataMm ? { 'data-mm': dataMm } : {}
   const contenido = (

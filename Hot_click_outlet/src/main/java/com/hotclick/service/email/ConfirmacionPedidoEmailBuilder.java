@@ -57,7 +57,7 @@ class ConfirmacionPedidoEmailBuilder {
         montos.append(layout.filaMonto(pagado ? "Total pagado" : "Total a pagar al recibir",
             layout.monto(pedido.getTotalPedido()), true));
 
-        String nombreCliente = primerNombre(cliente.getNombre());
+        String nombreCliente = primerNombre(pedido.nombreComprador());
         String saludo = pagado
             ? (nombreCliente.isEmpty() ? "¡Gracias por tu compra!" : "¡Gracias por tu compra, " + layout.esc(nombreCliente) + "!")
             : (nombreCliente.isEmpty() ? "Tu pedido quedó registrado" : "Tu pedido quedó registrado, " + layout.esc(nombreCliente));

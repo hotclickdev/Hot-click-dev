@@ -27,13 +27,11 @@ public class PedidoDetailMapper {
         return listarResumenPaginadoPorEmpresa(page, size, null);
     }
 
+    /** Resumen paginado (sin items): mismo patrón de dos pasos de {@link #paginaConDetalles}, clientes en una sola consulta. */
     public List<Map<String, Object>> listarResumenPaginadoPorEmpresa(int page, int size, Long empresaId) {
-        var pageable = PageRequest.of(page, size, Sort.by("fechaPedido").descending());
+        var pageable = PageRequest.of(Math.max(0, page), Math.clamp(size, 1, TOPE_LISTA_SIN_PAGINAR), Sort.by("fechaPedido").descending());
         // tenant-global-ok: VentaController pasa requireEmpresaIdOrAdmin; listarResumenPaginado(null) no tiene llamadores HTTP
-        var content = empresaId != null
-            ? pedidoRepository.findByEmpresaIdOrderByFechaPedidoDesc(empresaId, pageable).getContent()
-            : pedidoRepository.findAllByOrderByFechaPedidoDesc(pageable).getContent();
-        return content.stream().map(p -> {
+        return cargarPedidosDePagina(empresaId, pageable).getContent().stream().map(p -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("id",            p.getId());
                 m.put("numeroPedido",  p.getNumeroPedido());
@@ -44,7 +42,7 @@ public class PedidoDetailMapper {
                 m.put("metodoEnvio",   p.getMetodoEnvio());
                 m.put("origen",        p.getOrigen());
                 m.put("costoEnvio",    p.getCostoEnvio());
-                m.put("nombreCliente", p.getUsuarioFinal() != null ? p.getUsuarioFinal().getNombre() : "—");
+                m.put("nombreCliente", nombreCliente(p));
                 m.put("clienteCorreo", p.getUsuarioFinal() != null ? p.getUsuarioFinal().getCorreo() : "—");
                 m.put("items", List.of());
                 return m;
@@ -52,18 +50,49 @@ public class PedidoDetailMapper {
     }
 
     public List<Map<String, Object>> listarTodosConDetallesByEmpresa(Long empresaId) {
-        return pedidoRepository.findAllWithDetailsByEmpresaId(empresaId).stream()
-            .map(this::mapPedidoDetalle).toList();
+        return cargarPagina(empresaId, PageRequest.of(0, TOPE_LISTA_SIN_PAGINAR)).getContent();
     }
 
     public List<Map<String, Object>> listarTodosConDetalles() {
-        return pedidoRepository.findAllWithDetails().stream()
-            .map(this::mapPedidoDetalle).toList();
+        return cargarPagina(null, PageRequest.of(0, TOPE_LISTA_SIN_PAGINAR)).getContent();
+    }
+
+    /** Tope de la lista sin paginar (compatibilidad): los más recientes. */
+    public static final int TOPE_LISTA_SIN_PAGINAR = 1000;
+    /** Tope de tamaño de página. */
+    public static final int MAX_PAGE_SIZE = 100;
+
+    /**
+     * Página de pedidos con detalle, más recientes primero. Dos pasos: ids paginados (con total) y luego un único
+     * fetch join de esos ids; el orden de los ids se conserva. {@code empresaId == null} solo para ADMIN de plataforma.
+     */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<Map<String, Object>> paginaConDetalles(Long empresaId, int page, int size) {
+        return cargarPagina(empresaId, PageRequest.of(Math.max(0, page), Math.clamp(size, 1, MAX_PAGE_SIZE)));
+    }
+
+    /** Dos pasos compartidos: ids paginados (con total) y luego un único fetch join de esos ids; el orden de los ids se conserva. */
+    private org.springframework.data.domain.Page<Pedido> cargarPedidosDePagina(Long empresaId, org.springframework.data.domain.Pageable pageable) {
+        // tenant-global-ok: empresaId de requireEmpresaIdOrAdmin: null solo ADMIN
+        var ids = empresaId != null
+            ? pedidoRepository.findIdsByEmpresaIdRecientes(empresaId, pageable)
+            : pedidoRepository.findIdsRecientes(pageable);
+        if (ids.isEmpty()) return new org.springframework.data.domain.PageImpl<>(List.of(), pageable, ids.getTotalElements());
+        Map<Long, Pedido> porId = new LinkedHashMap<>();
+        for (Pedido p : pedidoRepository.findAllWithDetailsByIdIn(ids.getContent())) porId.put(p.getId(), p);
+        var contenido = ids.getContent().stream().map(porId::get).filter(java.util.Objects::nonNull).toList();
+        return new org.springframework.data.domain.PageImpl<>(contenido, pageable, ids.getTotalElements());
+    }
+
+    private org.springframework.data.domain.Page<Map<String, Object>> cargarPagina(Long empresaId, org.springframework.data.domain.Pageable pageable) {
+        var page = cargarPedidosDePagina(empresaId, pageable);
+        return new org.springframework.data.domain.PageImpl<>(
+            page.getContent().stream().map(this::mapPedidoDetalle).toList(), pageable, page.getTotalElements());
     }
 
     static String nombreCliente(Pedido p) {
-        if (p.getClienteNombre() != null && !p.getClienteNombre().isBlank()) return p.getClienteNombre();
-        return p.getUsuarioFinal() != null ? p.getUsuarioFinal().getNombre() : "—";
+        String nombre = p.nombreComprador();
+        return nombre != null ? nombre : "—";
     }
 
     static String telefonoCliente(Pedido p) {

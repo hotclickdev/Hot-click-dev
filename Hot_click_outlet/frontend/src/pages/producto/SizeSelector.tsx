@@ -13,10 +13,10 @@ type SizeSelectorProps = {
   t: TFunction
 }
 
-const CHIP = 'flex h-[33px] shrink-0 items-center rounded-full border px-[14px] text-[13px] font-medium leading-[normal]'
+const CHIP = 'flex h-11 min-w-11 shrink-0 items-center justify-center lg:h-[33px] lg:min-w-0 rounded-full border px-[14px] text-[13px] font-medium leading-[normal]'
 
 /**
- * Selector de talla (Figma 44:1775, nodo 44:1810): chips de 33 px, la elegida en oscuro, la agotada
+ * Selector de talla (Figma 44:1775, nodo 44:1810): chips de 33 px (44 en móvil, objetivo táctil), la elegida en oscuro, la agotada
  * en gris tachada y una nota de stock. Las tallas propias comparten el stock del producto; las
  * hermanas son otra ficha con su propio stock y llevan a ella.
  */

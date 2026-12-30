@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { nombreVendedor } from '@/components/comprador/productCardHelpers'
 import AvisoVariosEmprendimientos from '@/components/comprador/AvisoVariosEmprendimientos'
 import IconoFigma from '@/components/comprador/IconoFigma'
+import { compraRapidaActiva } from '@/config/featureFlags'
 import { formatPrice } from '@/utils/format'
 import { Campo, CampoSelector, CampoTexto } from './PiezasCheckout'
 import { WHATSAPP, bodegaRetiroDePaquete, opcionesEnvioDestino, textoEnvioTotal } from './checkoutHelpers'
@@ -205,40 +206,46 @@ function AtajoInternacional() {
 type PasoEntregaProps = {
   form: CheckoutFormState
   escritorio: boolean
+  /** Checkout rápido (VITE_FF_COMPRA_RAPIDA): sin encabezado repetido y con `autocomplete` de dirección. */
+  unaPantalla?: boolean
   /** Elegir método: aplica la regla "envío rápido exige pago previo" del checkout original. */
   onElegirEnvio: (bodegaId: string, valor: string) => void
 }
 
 /** Dirección de entrega (provincia, cantón, señas) y entrega por paquete. Figma `29:1248`, `51:2000`, `30:2420`. */
-export default function PasoEntrega({ form, escritorio, onElegirEnvio }: PasoEntregaProps) {
+export default function PasoEntrega({ form, escritorio, unaPantalla = false, onElegirEnvio }: PasoEntregaProps) {
   const { t } = useTranslation()
   const territorio = useDivisionTerritorial()
   const { paquetes, metodoEnvioPorPaquete, necesitaDireccion, costoEnvio, envioVaria } = form
   const varios = paquetes.length > 1
   const errorDireccion = form.direccionDirty ? form.direccionError : ''
+  const faltaProvincia = form.direccionDirty && !form.provincia
+  const faltaCanton = form.direccionDirty && Boolean(form.provincia) && !form.canton
+  // QA Fase B, H-2: sin `aria-invalid` en el selector, «Pagar» no encuentra el campo que falta y parece no responder.
+  const marcarSelectores = compraRapidaActiva()
   const provincias = territorio.listo ? territorio.provincias : PROVINCIAS_CR
   const cantones = territorio.listo ? territorio.cantonesDe(form.provincia) : cantonesDeProvincia(form.provincia)
   const distritos = territorio.distritosDe(form.provincia, form.canton)
 
   const direccion = necesitaDireccion && (
     <div className={escritorio ? 'flex flex-col gap-[14px]' : 'flex flex-col gap-3'}>
-      {!escritorio && <h2 className="font-display text-[16px] font-semibold leading-5 tracking-normal text-hc-n-900">{t('checkout.f.direccionTitulo')}</h2>}
+      {!escritorio && !unaPantalla && <h2 className="font-display text-[16px] font-semibold leading-5 tracking-normal text-hc-n-900">{t('checkout.f.direccionTitulo')}</h2>}
       {territorio.error && <p className="text-[12px] leading-[15px] text-hc-n-600" role="status">{t('checkout.f.divisionNoDisponible')}</p>}
       <div className={`flex items-start ${escritorio ? 'gap-[14px]' : 'gap-[10px]'}`}>
-        <Campo etiqueta={t('checkout.f.provincia')} error={form.direccionDirty && !form.provincia ? t('checkout.f.provinciaRequerida') : ''}>
+        <Campo etiqueta={t('checkout.f.provincia')} error={faltaProvincia ? t('checkout.f.provinciaRequerida') : ''}>
           {({ id, describedBy }) => (
-            <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.provincia} opciones={provincias} placeholder={t('checkout.f.elegir')} onCambiar={form.setProvincia} />
+            <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.provincia} opciones={provincias} placeholder={t('checkout.f.elegir')} onCambiar={form.setProvincia} error={marcarSelectores && faltaProvincia} autoComplete={unaPantalla ? 'address-level1' : undefined} />
           )}
         </Campo>
-        <Campo etiqueta={t('checkout.f.canton')} error={form.direccionDirty && form.provincia && !form.canton ? t('checkout.f.cantonRequerido') : ''}>
+        <Campo etiqueta={t('checkout.f.canton')} error={faltaCanton ? t('checkout.f.cantonRequerido') : ''}>
           {({ id, describedBy }) => (
-            <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.canton} opciones={cantones} placeholder={t('checkout.f.elegir')} onCambiar={form.setCanton} deshabilitado={!form.provincia} />
+            <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.canton} opciones={cantones} placeholder={t('checkout.f.elegir')} onCambiar={form.setCanton} error={marcarSelectores && faltaCanton} deshabilitado={!form.provincia} autoComplete={unaPantalla ? 'address-level2' : undefined} />
           )}
         </Campo>
       </div>
       <Campo etiqueta={t('checkout.f.distrito')}>
         {({ id, describedBy }) => (
-          <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.distrito} opciones={distritos} placeholder={t('checkout.f.elegir')} onCambiar={form.setDistrito} deshabilitado={!form.canton || distritos.length === 0} />
+          <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.distrito} opciones={distritos} placeholder={t('checkout.f.elegir')} onCambiar={form.setDistrito} deshabilitado={!form.canton || distritos.length === 0} autoComplete={unaPantalla ? 'address-level3' : undefined} />
         )}
       </Campo>
       <Campo etiqueta={t('checkout.f.senas')} error={errorDireccion}>
@@ -250,6 +257,7 @@ export default function PasoEntrega({ form, escritorio, onElegirEnvio }: PasoEnt
             valor={form.direccion}
             maxLength={200}
             autoComplete="street-address"
+            enterKeyHint={unaPantalla ? 'done' : undefined}
             error={Boolean(errorDireccion)}
             onCambiar={(valor) => {
               form.setDireccion(valor)

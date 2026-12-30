@@ -15,6 +15,7 @@ import {
 } from './metodosCobroDatos'
 import { EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
+import { rutaCuentaConPestana } from '@/features/cuentaPlan/cuentaPlanPestanas'
 import RevisionMetodoCobro from './motion/RevisionMetodoCobro'
 
 const PASOS_ALTA: readonly PasoFormulario[] = [
@@ -163,5 +164,6 @@ export function AgregarMetodoCobroPage({
 
 export default function AgregarMetodoCobroSellerPage() {
   const ruta = useSellerRuta()
-  return <AgregarMetodoCobroPage volverA={ruta('cobro')} rutaExito={ruta('cobro')} />
+  const destinoCobros = rutaCuentaConPestana(ruta(), 'cobro')
+  return <AgregarMetodoCobroPage volverA={destinoCobros} rutaExito={destinoCobros} />
 }

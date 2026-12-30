@@ -39,13 +39,15 @@ export function RegistroFiscalNegocioSeccion() {
   const toast = useToast()
   const userRole = useAuthStore((s) => s.userRole)
   const rolEquipo = useAuthStore((s) => s.rolEquipo)
-  const puedeEditar = puedeGestionarCertificado(userRole, rolEquipo)
+  const impersonando = useAuthStore((s) => s.impersonando)
+  const puedeEditar = puedeGestionarCertificado(userRole, rolEquipo, impersonando)
   const [form, setForm] = useState<FormRegistroFiscal>(FORM_FISCAL_INICIAL)
   const [situacion, setSituacion] = useState<SituacionFiscal | null>(null)
   const [estado, setEstado] = useState<EstadoFiscal | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [version, setVersion] = useState(0)
+  const [sinAcceso, setSinAcceso] = useState(false)
 
   useEffect(() => {
     let activo = true
@@ -58,8 +60,9 @@ export function RegistroFiscalNegocioSeccion() {
         setSituacion(leido.situacion)
         setEstado(leerEstadoFiscal(data))
       })
-      .catch(() => {
-        /* sin estado: el formulario queda vacío y el servidor valida al guardar */
+      .catch((err: unknown) => {
+        /* 403: el equipo (no dueño) no recibe datos fiscales; se oculta la sección. Otro error: el formulario queda vacío y el servidor valida al guardar */
+        if (activo && (err as { response?: { status?: number } })?.response?.status === 403) setSinAcceso(true)
       })
     return () => {
       activo = false
@@ -94,6 +97,7 @@ export function RegistroFiscalNegocioSeccion() {
     }
   }
 
+  if (sinAcceso) return null
   const estadoTxt = mensajeEstado(estado)
   const cedulaOk = normalizarCedula(form.cedula) !== null || form.cedula === ''
 

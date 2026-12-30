@@ -47,10 +47,4 @@ public final class AiGenerationValidator {
             throw new IllegalArgumentException("No se pudo leer el archivo.");
         }
     }
-
-    public static String normalizeMediaType(String contentType) {
-        if (contentType == null) return "image/jpeg";
-        // La API de Claude no acepta "image/jpg"; requiere "image/jpeg"
-        return contentType.equalsIgnoreCase("image/jpg") ? "image/jpeg" : contentType.toLowerCase(Locale.ROOT);
-    }
 }

@@ -87,4 +87,25 @@ class SpaVisitanteRutasPublicasTest extends BaseIntegrationTest {
             .andExpect(status().is4xxClientError())
             .andExpect(result -> assertNotEquals(404, result.getResponse().getStatus()));
     }
+
+    @ParameterizedTest(name = "{0} con Accept */* → 404, no 401 ni 200")
+    @ValueSource(strings = {"/ruta-inexistente", "/explorar", "/marcas", "/mapa"})
+    @DisplayName("N-053: ruta desconocida con Accept */* responde 404")
+    void rutaDesconocida_acceptCualquiera_404(String ruta) throws Exception {
+        mockMvc.perform(get(ruta).accept(MediaType.ALL))
+            .andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest(name = "{0} con Accept */* y sin token → 401/403 (se mantiene)")
+    @ValueSource(strings = {
+        "/api/pedidos", "/api/empresa/perfil", "/api/usuarios", "/api/__probe_visitante__", "/actuator/env",
+    })
+    @DisplayName("N-053: las rutas protegidas reales con */* siguen negadas")
+    void protegidas_acceptCualquiera_siguenNegadas(String ruta) throws Exception {
+        mockMvc.perform(get(ruta).accept(MediaType.ALL))
+            .andExpect(result -> {
+                int st = result.getResponse().getStatus();
+                assertTrue(st == 401 || st == 403, ruta + " debe dar 401/403 y dio " + st);
+            });
+    }
 }

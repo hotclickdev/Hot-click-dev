@@ -109,6 +109,14 @@ class EncargoCheckoutEnvioTest {
         when(encargoRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
+    @Test
+    @DisplayName("el pedido del encargo lleva el nombre que dejó el comprador (recortado a la columna), no «Invitado»")
+    void mandaElNombreDelEncargo() {
+        encargo.setNombreCliente("A".repeat(120));
+        service.checkoutPorToken(TOKEN, req("RETIRO_EN_TIENDA", null, null, null));
+        assertThat(enviadoAlCheckout().getGuestName()).isEqualTo("A".repeat(100));
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private static EncargoCheckoutRequest req(String metodo, String direccion, String provincia, String canton) {

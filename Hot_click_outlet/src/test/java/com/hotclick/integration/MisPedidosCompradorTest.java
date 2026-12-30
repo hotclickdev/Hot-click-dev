@@ -97,6 +97,48 @@ class MisPedidosCompradorTest extends BaseIntegrationTest {
             .andExpect(status().isForbidden());
     }
 
+    @Test
+    @DisplayName("Marcas operativas: el comprador no las ve en su lista ni en el detalle (sí el agrupador del checkout); el ADMIN sí")
+    void marcasOperativas_ocultasAlComprador_visiblesAlAdmin() throws Exception {
+        paquete1.setGrupoPago("GRP-OPER-1");
+        paquete1.setOrigen("POS");
+        paquete1.setEsPrueba(true);
+        paquete1.setStockDescontadoEn(LocalDateTime.now());
+        paquete1.setStockReservadoEn(LocalDateTime.now());
+        paquete1.setStockRepuestoEn(LocalDateTime.now());
+        paquete1.setFacturaGenerada(true);
+        paquete1.setFacturaEnviadaWhatsapp(true);
+        paquete1.setEnvioZona("GAM");
+        paquete1.setEnvioMontoZona(5500);
+        pedidoRepository.saveAndFlush(paquete1);
+        String[] operativas = {"stockDescontadoEn", "stockReservadoEn", "stockRepuestoEn", "origen", "esPrueba",
+            "facturaGenerada", "facturaEnviadaWhatsapp", "envioZona", "envioMontoZona"};
+
+        String lista = mockMvc.perform(get("/api/pedidos/usuario/" + testUser.getId()).header("Authorization", userToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.content[?(@.numeroPedido == 'ORD-MP-100')].grupoPago").value("GRP-OPER-1"))
+            .andReturn().getResponse().getContentAsString();
+        String detalle = mockMvc.perform(get("/api/pedidos/" + paquete1.getId()).header("Authorization", userToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.grupoPago").value("GRP-OPER-1"))
+            .andExpect(jsonPath("$.data.numeroPedido").value("ORD-MP-100"))
+            .andReturn().getResponse().getContentAsString();
+        for (String campo : operativas) {
+            org.assertj.core.api.Assertions.assertThat(lista).doesNotContain("\"" + campo + "\"");
+            org.assertj.core.api.Assertions.assertThat(detalle).doesNotContain("\"" + campo + "\"");
+        }
+
+        String adminDetalle = mockMvc.perform(get("/api/pedidos/" + paquete1.getId()).header("Authorization", adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.origen").value("POS"))
+            .andExpect(jsonPath("$.data.esPrueba").value(true))
+            .andExpect(jsonPath("$.data.envioMontoZona").value(5500))
+            .andReturn().getResponse().getContentAsString();
+        for (String campo : operativas) {
+            org.assertj.core.api.Assertions.assertThat(adminDetalle).contains("\"" + campo + "\"");
+        }
+    }
+
     private Empresa crearEmpresa(String nombre, String comercial, String slug, String correo) {
         Empresa e = new Empresa();
         e.setNombreEmpresa(nombre);

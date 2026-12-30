@@ -21,8 +21,8 @@ inventario una vez por semana — todo desde Telegram, sin depender de soporte.
 ### 2. Configurar variables en el servidor
 
 ```bash
-ssh -i "C:\Users\pmdan\Downloads\hotclick-key.pem" ec2-user@18.227.68.15
-nano /home/ec2-user/app/.env
+ssh -i <LLAVE_SSH> <USUARIO_SSH>@<IP_EC2_RESPALDO>
+nano /home/<USUARIO_SSH>/app/.env
 ```
 
 Agregar (el secret se genera con `openssl rand -hex 32`):

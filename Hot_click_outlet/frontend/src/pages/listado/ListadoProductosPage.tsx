@@ -11,7 +11,8 @@ import { PAGE_SIZE, paginaEnRango, parsePageFromSearchParams } from '@/pages/cat
 import { topesPrecioSimples } from '@/pages/home/navegacionV2/navV2Helpers'
 import { formatPrice } from '@/utils/format'
 import {
-  FILTROS_LISTADO_VACIOS, ORDENES_LISTADO, aplicarFiltrosListado, filtrosDeUrl, hayFiltrosListado, opcionesDeListado, paramsConFiltro,
+  FILTROS_LISTADO_VACIOS, ORDENES_LISTADO, aplicarFiltrosListado, chipTrasQuitar, filtrosDeUrl, hayFiltrosListado, opcionesDeListado,
+  paramsConFiltro, textoDeChip,
   type FiltrosListado,
 } from './listadoFiltros'
 import { useMarcasPublicas, useProductosListado } from './useProductosListado'
@@ -41,6 +42,8 @@ export default function ListadoProductosPage() {
     habilitado: !(cargandoCategorias && (params.has('categoria') || params.has('cat'))),
   })
   const grilla = useRef<HTMLDivElement>(null)
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const chips = useRef(new Map<keyof FiltrosListado, HTMLButtonElement>())
   usePublicarMigas({ actual: t('encontrarV3.listado.titulo') })
 
   const visibles = useMemo(() => aplicarFiltrosListado(productos, filtros), [productos, filtros])
@@ -56,7 +59,9 @@ export default function ListadoProductosPage() {
     if (n > 0) siguiente.set('page', String(n + 1)); else siguiente.delete('page')
     setParams(siguiente)
   }
-  const limpiar = () => cambiar({ ...FILTROS_LISTADO_VACIOS, orden: filtros.orden })
+  // El botón que se toca desaparece: el foco pasa antes a algo que sigue en pantalla (si no, cae en `body`).
+  const enfocarTitulo = () => titulo.current?.focus({ preventScroll: true })
+  const limpiar = () => { enfocarTitulo(); cambiar({ ...FILTROS_LISTADO_VACIOS, orden: filtros.orden }) }
 
   const nombreCategoria = categorias.find((c) => c.slug === filtros.categoria)?.nombre ?? filtros.categoria
   const nombreMarca = marcasListado.find((m) => m.valor === filtros.marcaId)?.nombre
@@ -65,13 +70,26 @@ export default function ListadoProductosPage() {
   const activos: Activo[] = [
     filtros.categoria && { clave: 'categoria', texto: nombreCategoria },
     filtros.marcaId && { clave: 'marcaId', texto: `${t('encontrarV3.listado.marca')}: ${nombreMarca}` },
-    filtros.tienda && { clave: 'tienda', texto: `${t('encontrarV3.listado.tienda')}: ${nombreTienda}` },
+    filtros.tienda && { clave: 'tienda', texto: `${t('encontrarV3.listado.tienda')}: ${textoDeChip(nombreTienda)}` },
     filtros.max !== null && { clave: 'max', texto: t('encontrarV3.listado.hasta', { precio: formatPrice(filtros.max) }) },
   ].filter(Boolean) as Activo[]
   const valorVacio = (clave: keyof FiltrosListado): Partial<FiltrosListado> => ({ [clave]: FILTROS_LISTADO_VACIOS[clave] })
 
+  const quitar = (clave: keyof FiltrosListado) => {
+    const destino = chipTrasQuitar(activos.map((a) => a.clave), clave)
+    const chip = destino && chips.current.get(destino)
+    if (chip) chip.focus({ preventScroll: true }); else enfocarTitulo()
+    cambiar(valorVacio(clave))
+  }
+
   // Tope activo que no está entre los sugeridos (viene de un enlace): se muestra igual para poder quitarlo.
   const topesVisibles = filtros.max !== null && !topes.includes(filtros.max) ? [...topes, filtros.max].sort((a, b) => a - b) : topes
+
+  const alternarTope = (tope: number) => {
+    const quitarlo = filtros.max === tope
+    if (quitarlo && !topes.includes(tope)) enfocarTitulo()
+    cambiar({ max: quitarlo ? null : tope })
+  }
 
   return (
     <MainLayout>
@@ -83,7 +101,7 @@ export default function ListadoProductosPage() {
       />
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 pb-6 pt-4 lg:px-8 lg:pb-14 lg:pt-6 xl:px-[120px]">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 lg:text-[28px] lg:leading-[34px]">
+          <h1 ref={titulo} tabIndex={-1} className="font-display text-[22px] font-bold leading-[28px] tracking-normal text-hc-n-900 lg:text-[28px] lg:leading-[34px]">
             {t('encontrarV3.listado.titulo')}
           </h1>
           <p role="status" className="text-[13px] leading-[normal] text-hc-n-600">
@@ -91,7 +109,7 @@ export default function ListadoProductosPage() {
           </p>
         </div>
 
-        <nav aria-label={t('encontrarV3.listado.categoriasAria')} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+        <nav aria-label={t('encontrarV3.listado.categoriasAria')} className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
           <button type="button" aria-pressed={filtros.categoria === ''} onClick={() => cambiar({ categoria: '' })} className={filtros.categoria === '' ? CHIP_ACTIVO : CHIP_NORMAL}>
             {t('encontrarV3.listado.todas')}
           </button>
@@ -121,11 +139,11 @@ export default function ListadoProductosPage() {
         </div>
 
         {topesVisibles.length > 0 && (
-          <div role="group" aria-label={t('encontrarV3.listado.precioAria')} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+          <div role="group" aria-label={t('encontrarV3.listado.precioAria')} className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
             {topesVisibles.map((tope) => {
               const activo = filtros.max === tope
               return (
-                <button key={tope} type="button" aria-pressed={activo} onClick={() => cambiar({ max: activo ? null : tope })} className={activo ? CHIP_ACTIVO : CHIP_NORMAL}>
+                <button key={tope} type="button" aria-pressed={activo} onClick={() => alternarTope(tope)} className={activo ? CHIP_ACTIVO : CHIP_NORMAL}>
                   {t('encontrarV3.listado.hasta', { precio: formatPrice(tope) })}
                 </button>
               )
@@ -136,14 +154,15 @@ export default function ListadoProductosPage() {
         {activos.length > 0 && (
           <ul aria-label={t('encontrarV3.listado.activosAria')} className="flex flex-wrap items-center gap-2">
             {activos.map((a) => (
-              <li key={a.clave}>
+              <li key={a.clave} className="min-w-0 max-w-full">
                 <button
+                  ref={(el) => { if (el) chips.current.set(a.clave, el); else chips.current.delete(a.clave) }}
                   type="button"
-                  onClick={() => cambiar(valorVacio(a.clave))}
+                  onClick={() => quitar(a.clave)}
                   aria-label={t('encontrarV3.listado.quitar', { filtro: a.texto })}
-                  className={`${CHIP} border-hc-blue-100 bg-hc-blue-50 text-hc-blue-600`}
+                  className={`${CHIP} max-w-full border-hc-blue-100 bg-hc-blue-50 text-hc-blue-600`}
                 >
-                  {a.texto}
+                  <span className="truncate">{a.texto}</span>
                   <span aria-hidden="true" className="text-[16px] leading-none">×</span>
                 </button>
               </li>

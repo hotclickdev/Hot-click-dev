@@ -60,18 +60,19 @@ class FacturaPedidoControllersAutorizacionTest {
         when(propietario.puedeGestionarEmpresa(7L)).thenReturn(false); // LECTOR / CAJERO / EMPLEADO
         assertThat(c.subirXml(3L, xml).getStatusCode().value()).isEqualTo(403);
         c.resumen();
-        verify(vista).delNegocio(7L, false);
+        verify(vista).delNegocio(7L, false, false);
 
         when(propietario.puedeGestionarEmpresa(7L)).thenReturn(true);
+        when(propietario.puedeLeerDatosDueno(7L)).thenReturn(true);
         when(scope.isImpersonating()).thenReturn(true); // soporte
         assertThat(c.subirXml(3L, xml).getStatusCode().value()).isEqualTo(403);
         c.resumen();
-        verify(vista, org.mockito.Mockito.times(2)).delNegocio(7L, false);
+        verify(vista).delNegocio(7L, false, true); // soporte: ve el dinero, no los datos del comprador
         verify(servicio, never()).subirXml(anyLong(), anyLong(), any());
 
         when(scope.isImpersonating()).thenReturn(false);
         c.resumen();
-        verify(vista).delNegocio(7L, true);
+        verify(vista).delNegocio(7L, true, true);
     }
 
     @Test

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import AvatarTienda from '@/pages/home/navegacionV2/AvatarTienda'
 import type { Producto } from '@/types/producto'
 import {
-  FORMAS_PROVINCIA, LIENZO_MAPA, SLUGS_PROVINCIA, TIENDAS_POR_PROVINCIA, productosDeTienda, topProvincias,
+  FORMAS_PROVINCIA, LIENZO_MAPA, SLUGS_PROVINCIA, TIENDAS_POR_PROVINCIA, productosDeTienda, provinciasFueraDelTop, topProvincias,
   type Provincia, type SlugProvincia, type TiendaProvincia,
 } from './provinciasHelpers'
 import { NumeroBloque } from './NumeroBloque'
@@ -98,8 +98,10 @@ function TarjetaTiendaProvincia({ tienda, catalogo }: Readonly<{ tienda: TiendaP
  * Mapa y acordeón comparten la provincia abierta: tocar una provincia en el mapa abre su panel y viceversa.
  */
 export default function MapaProvincias({ provincias, catalogo }: Readonly<Props>) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const top = useMemo(() => topProvincias(provincias), [provincias])
+  const fuera = useMemo(() => provinciasFueraDelTop(provincias), [provincias])
+  const enLista = (nombres: string[]) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(nombres)
   const [abierta, setAbierta] = useState<SlugProvincia | null>(null)
   const refs = useRef(new Map<SlugProvincia, HTMLElement>())
   if (provincias.length === 0) return null
@@ -134,7 +136,7 @@ export default function MapaProvincias({ provincias, catalogo }: Readonly<Props>
                     aria-pressed={abierta === p.slug}
                     aria-controls={idPanel(p.slug)}
                     onClick={() => elegirDesdeMapa(p.slug)}
-                    className={`flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors ${abierta === p.slug ? 'bg-hc-blue-50' : 'hover:bg-hc-n-50'}`}
+                    className={`flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors ${abierta === p.slug ? 'bg-hc-blue-50' : 'hover:bg-hc-n-50'}`}
                   >
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-hc-n-900 text-[12px] font-bold text-hc-n-0">{i + 1}</span>
                     <span className="flex-1 text-[14px] font-semibold text-hc-n-900">{p.nombre}</span>
@@ -143,6 +145,11 @@ export default function MapaProvincias({ provincias, catalogo }: Readonly<Props>
                 </li>
               ))}
             </ol>
+            <div className="flex flex-col gap-1 px-2 text-[12px] leading-[16px] text-hc-n-600">
+              <p>{t('marcasV2.mapa.topRegla')}</p>
+              {fuera.conTiendas.length > 0 && <p>{t('marcasV2.mapa.topTambien', { provincias: enLista(fuera.conTiendas) })}</p>}
+              {fuera.sinTiendas.length > 0 && <p>{t('marcasV2.mapa.topSinTiendas', { provincias: enLista(fuera.sinTiendas) })}</p>}
+            </div>
           </div>
         </div>
       </section>

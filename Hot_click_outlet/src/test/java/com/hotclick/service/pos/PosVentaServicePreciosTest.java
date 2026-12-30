@@ -109,7 +109,7 @@ class PosVentaServicePreciosTest {
         com.hotclick.model.TurnoCaja turno = new com.hotclick.model.TurnoCaja();
         turno.setId(77L);
         turno.setEmpresa(empresa);
-        when(turnoCajaService.getTurnoActivo(5L)).thenReturn(Optional.of(turno));
+        when(turnoCajaService.getTurnoActivo(5L, 1L)).thenReturn(Optional.of(turno));
         when(cacheManager.getCache(anyString())).thenReturn(null);
     }
 
@@ -140,6 +140,7 @@ class PosVentaServicePreciosTest {
         when(companyScope.isAdminIT()).thenReturn(false);
 
         PosVentaDTO dto = new PosVentaDTO();
+        dto.setMetodoPago("EFECTIVO");
         dto.setDescuentoGlobal(1000);
         PosVentaDTO.Item item = new PosVentaDTO.Item();
         item.setProductoId(10L);
@@ -210,5 +211,9 @@ class PosVentaServicePreciosTest {
         assertThatThrownBy(() -> service.crearVenta(ventaConDescuento(1000), 5L, 1L, "soporte@test.cr"))
             .isInstanceOf(SecurityException.class);
         verify(pedidoRepository, never()).save(any());
+
+        // Con escritura habilitada en ese negocio, sí.
+        when(propietarioGuard.esSoporteConEscritura(1L)).thenReturn(true);
+        assertThat(service.crearVenta(ventaConDescuento(1000), 5L, 1L, "soporte@test.cr").getDescuentoTotal()).isEqualTo(1000);
     }
 }

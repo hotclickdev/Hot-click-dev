@@ -63,16 +63,16 @@ public class CatalogoPdfExtractor {
         this.enProceso = new Semaphore(Math.max(1, concurrentes));
     }
 
-    public List<ProductoExtraidoDto> extraerDePdf(MultipartFile archivo) throws Exception {
+    public List<ProductoExtraidoDto> extraerDePdf(MultipartFile archivo, Long empresaId) throws Exception {
         if (!enProceso.tryAcquire(15, TimeUnit.SECONDS)) throw new IllegalArgumentException(MSG_OCUPADO);
         try {
-            return extraer(archivo.getBytes());
+            return extraer(archivo.getBytes(), empresaId);
         } finally {
             enProceso.release();
         }
     }
 
-    private List<ProductoExtraidoDto> extraer(byte[] pdfBytes) throws Exception {
+    private List<ProductoExtraidoDto> extraer(byte[] pdfBytes, Long empresaId) throws Exception {
         String texto;
         int numPaginas;
         try (PDDocument pdf = cargar(pdfBytes)) {
@@ -87,11 +87,11 @@ public class CatalogoPdfExtractor {
         log.info("[import-pdf] {} páginas, {} chars de texto extraído", numPaginas, texto.length());
 
         if (!texto.isBlank()) {
-            return claudeClient.extraerConClaude(truncar(texto), "catálogo PDF");
+            return claudeClient.extraerConClaude(truncar(texto), "catálogo PDF", empresaId);
         }
 
         log.info("[import-pdf] sin texto extraíble, se reintenta con visión (páginas rasterizadas)");
-        return extraerDePdfEscaneado(pdfBytes, numPaginas);
+        return extraerDePdfEscaneado(pdfBytes, numPaginas, empresaId);
     }
 
     /**
@@ -109,7 +109,7 @@ public class CatalogoPdfExtractor {
         }
     }
 
-    private List<ProductoExtraidoDto> extraerDePdfEscaneado(byte[] pdfBytes, int numPaginas) throws Exception {
+    private List<ProductoExtraidoDto> extraerDePdfEscaneado(byte[] pdfBytes, int numPaginas, Long empresaId) throws Exception {
         int paginasAProcesar = Math.min(numPaginas, MAX_PAGINAS_VISION);
         if (numPaginas > MAX_PAGINAS_VISION) {
             log.warn("[import-pdf] PDF de {} páginas supera el máximo de {} páginas para visión — se procesan solo las primeras",
@@ -172,9 +172,13 @@ public class CatalogoPdfExtractor {
                         "completa, no un recorte del producto individual. Si una página no tiene imagen de referencia, poné null."));
 
                 try {
-                    List<ProductoExtraidoDto> productosLote = claudeClient.extraerConClaudeVision(contenido);
+                    List<ProductoExtraidoDto> productosLote = claudeClient.extraerConClaudeVision(contenido, empresaId);
                     resultado.addAll(productosLote);
                     log.info("[import-pdf] páginas {}-{}: {} productos", inicio + 1, fin, productosLote.size());
+                } catch (com.hotclick.exception.PlanLimitException e) {
+                    // Sin cupo para el siguiente lote: se entrega lo leído; si no hay nada, se avisa del cupo.
+                    if (resultado.isEmpty()) throw e;
+                    break;
                 } catch (Exception e) {
                     log.warn("[import-pdf] falló la extracción del lote de páginas {}-{}: {}", inicio + 1, fin, e.getMessage());
                 }

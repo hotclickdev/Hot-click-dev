@@ -19,7 +19,7 @@ import java.io.IOException;
 
 /**
  * "Mi dinero → Factura a HotClick". La empresa sale siempre de la sesión (CompanyScope); un registro de otro negocio
- * responde 404. Lectura: el equipo completo (cajero incluido). Subir el XML: solo el propietario y nunca en sesión de soporte.
+ * responde 404. Lectura: solo el propietario (N-029). Subir el XML: solo el propietario y nunca en sesión de soporte.
  */
 @RestController
 @RequestMapping("/api/empresa/facturas-hotclick")
@@ -39,6 +39,9 @@ public class EmpresaFacturaHotclickController {
     @GetMapping
     public ResponseEntity<ResponseDTO> resumen() {
         Long empresaId = companyScope.requireEmpresaId();
+        if (!propietarioGuard.puedeLeerDatosDueno(empresaId)) { // N-029: dinero del dueño
+            return ResponseEntity.status(403).body(ResponseDTO.error(PropietarioGuard.MSG));
+        }
         return ResponseEntity.ok(ResponseDTO.success("Factura a HotClick", facturas.resumen(empresaId)));
     }
 

@@ -14,15 +14,15 @@ describe('api: un 401 de /auth/2fa/* no reintenta con refresh', () => {
   it('esRutaDosFactores reconoce solo las rutas /auth/2fa', () => {
     for (const u of ['/auth/2fa/setup', '/auth/2fa/activate', '/auth/2fa/disable', '/auth/2fa/verify',
       '/auth/2fa/email/send', '/auth/2fa/recovery-codes/regenerate', '/auth/2fa/status?x=1',
-      '/auth/elevar/verificar', '/auth/elevar/totp/activar']) {
+      '/auth/elevar/verificar', '/auth/elevar/totp/activar', '/auth/webauthn/register/start', '/auth/webauthn/register/finish']) {
       expect(esRutaDosFactores(u), u).toBe(true)
     }
-    for (const u of ['/auth/login', '/auth/refresh', '/productos', '/auth/2fax', undefined]) {
+    for (const u of ['/auth/login', '/auth/refresh', '/productos', '/auth/2fax', '/auth/webauthn/login/start', '/auth/webauthn/registerx', undefined]) {
       expect(esRutaDosFactores(u), String(u)).toBe(false)
     }
   })
 
-  it.each(['/auth/2fa/setup', '/auth/2fa/activate', '/auth/2fa/disable'])(
+  it.each(['/auth/2fa/setup', '/auth/2fa/activate', '/auth/2fa/disable', '/auth/webauthn/register/start'])(
     'POST %s con 401 se rechaza sin llamar a /auth/refresh',
     async (ruta) => {
       const refresh = vi.spyOn(axios, 'post').mockResolvedValue({ data: { accessToken: 'nuevo' } })

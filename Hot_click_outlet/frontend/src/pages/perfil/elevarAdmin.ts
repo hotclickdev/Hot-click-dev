@@ -53,13 +53,47 @@ export function leerSecretoTotp(data: unknown): SecretoTotp | null {
 
 export interface ActivacionTotp { auth: AuthResponse; recoveryCodes: string[] }
 
+/**
+ * `/auth/2fa/status`: true si la app (TOTP) está activa. Las cuentas antiguas con 2FA activo y sin métodos guardados
+ * usan la app aunque `totpEnabled` venga en false.
+ */
+export function tieneAppActiva(data: unknown): boolean {
+  const d = objeto(data)
+  return d?.totpEnabled === true || (d?.enabled === true && d.emailOtpEnabled !== true)
+}
+
+/** Error de activar: el servidor pide volver a pedir y escribir el código del correo (faltó, venció o era otro). */
+export function pideVolverAlCodigoCorreo(err: unknown): boolean {
+  // El servidor responde { success, message, data: { requiereCodigoCorreo } } y el interceptor no desenvuelve errores.
+  const e = err as { response?: { data?: { data?: { requiereCodigoCorreo?: boolean } } } } | null
+  return e?.response?.data?.data?.requiereCodigoCorreo === true
+}
+
+/** Respuesta de /2fa/setup: true si activar la app pide además el código que se envió al correo. */
+export function pideCodigoCorreo(data: unknown): boolean {
+  return objeto(data)?.requiereCodigoCorreo === true
+}
+
+/**
+ * Los códigos de recuperación se ven una sola vez: con ellos en pantalla, la X, Escape o tocar afuera no cierran el
+ * modal. Solo se sale con el botón que confirma que se guardaron.
+ */
+export function cierreBloqueado(paso: string): boolean {
+  return paso === 'codigos' || paso === 'codigosRecuperacion'
+}
+
+/** Códigos de recuperación de una activación (se muestran una sola vez). Vacío si la cuenta ya los tenía. */
+export function leerCodigosRecuperacion(data: unknown): string[] {
+  const codigos = objeto(data)?.recoveryCodes
+  return Array.isArray(codigos) ? codigos.filter((c): c is string => typeof c === 'string') : []
+}
+
 /** Respuesta de /elevar/totp/activar: la sesión ADMIN y los códigos de recuperación (se muestran una sola vez). */
 export function leerActivacion(data: unknown): ActivacionTotp | null {
   const d = objeto(data)
   const auth = objeto(d?.auth)
   if (!d || !auth || typeof auth.accessToken !== 'string') return null
-  const codigos = Array.isArray(d.recoveryCodes) ? d.recoveryCodes.filter((c): c is string => typeof c === 'string') : []
-  return { auth: auth as unknown as AuthResponse, recoveryCodes: codigos }
+  return { auth: auth as unknown as AuthResponse, recoveryCodes: leerCodigosRecuperacion(d) }
 }
 
 /** Respuesta de /elevar/verificar: la sesión ADMIN directa, o null si no trae token. */

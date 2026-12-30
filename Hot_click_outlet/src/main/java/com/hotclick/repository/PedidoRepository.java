@@ -143,6 +143,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items WHERE p.usuarioFinal.id = :usuarioId ORDER BY p.fechaPedido DESC")
     List<Pedido> findByUsuarioFinalIdWithItems(@Param("usuarioId") Long usuarioId);
 
+    /** Variante batch de findByUsuarioFinalIdWithItems — una sola consulta para N clientes (evita N+1 en métricas LTV). */
+    @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items WHERE p.usuarioFinal.id IN :ids ORDER BY p.fechaPedido DESC")
+    List<Pedido> findByUsuarioFinalIdInWithItems(@Param("ids") Collection<Long> ids);
+
     /** Con items + usuarioFinal + bodega precargados — evita N+1 y LazyInitializationException al serializar en listarPendientes por empresa. */
     @Query("SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.items LEFT JOIN FETCH p.usuarioFinal LEFT JOIN FETCH p.bodega WHERE p.empresa.id = :empresaId AND p.estadoPedido = :estadoPedido AND p.estado = :estado")
     List<Pedido> findByEmpresaIdAndEstadoPedidoWithItems(@Param("empresaId") Long empresaId, @Param("estadoPedido") String estadoPedido, @Param("estado") Integer estado);
@@ -185,6 +189,25 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
            "WHERE p.empresa.id = :empresaId " +
            "ORDER BY p.fechaPedido DESC")
     List<Pedido> findAllWithDetailsByEmpresaId(@Param("empresaId") Long empresaId);
+
+    /** Paginación en dos pasos (sin fetch de colecciones en la página): ids del negocio, más recientes primero. */
+    @Query(value = "SELECT p.id FROM Pedido p WHERE p.empresa.id = :empresaId ORDER BY p.fechaPedido DESC, p.id DESC",
+           countQuery = "SELECT COUNT(p) FROM Pedido p WHERE p.empresa.id = :empresaId")
+    Page<Long> findIdsByEmpresaIdRecientes(@Param("empresaId") Long empresaId, Pageable pageable);
+
+    /** Ídem, todas las empresas (solo ADMIN de plataforma sin impersonar). */
+    @Query(value = "SELECT p.id FROM Pedido p ORDER BY p.fechaPedido DESC, p.id DESC",
+           countQuery = "SELECT COUNT(p) FROM Pedido p")
+    Page<Long> findIdsRecientes(Pageable pageable);
+
+    /** Segundo paso: pedidos con cliente, items, producto y categoría en una sola consulta (sin N+1). */
+    @Query("SELECT DISTINCT p FROM Pedido p " +
+           "LEFT JOIN FETCH p.usuarioFinal " +
+           "LEFT JOIN FETCH p.items i " +
+           "LEFT JOIN FETCH i.producto pr " +
+           "LEFT JOIN FETCH pr.categoria " +
+           "WHERE p.id IN :ids")
+    List<Pedido> findAllWithDetailsByIdIn(@Param("ids") java.util.Collection<Long> ids);
 
     @Query("SELECT p FROM Pedido p WHERE p.empresa.id = :empresaId AND p.estadoPedido = :estadoPedido AND p.estado = :estado")
     List<Pedido> findByEmpresaIdAndEstadoPedidoAndEstado(@Param("empresaId") Long empresaId, @Param("estadoPedido") String estadoPedido, @Param("estado") Integer estado);
@@ -279,7 +302,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query(value =
         "SELECT CAST(p.fecha_pedido AS date), " +
         "p.numero_pedido, " +
-        "COALESCE(u.nombre, p.cliente_nombre, 'Consumidor Final'), " +
+        "COALESCE(NULLIF(p.cliente_nombre, ''), u.nombre, 'Consumidor Final'), " +
         "p.subtotal, " +
         "CASE WHEN p.aplica_impuesto = true THEN p.monto_impuesto ELSE ROUND(p.subtotal * 13.0 / 113.0) END, " +
         "p.total_pedido, " +
@@ -336,8 +359,19 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         SELECT p FROM Pedido p
         JOIN FETCH p.empresa
         WHERE p.estadoPedido = 'PAGADO' AND p.fechaEnvio IS NULL AND p.fechaPedido < :limite
+          AND p.esPrueba = false
         """)
     List<Pedido> findPagadosSinMovimiento(@Param("limite") java.time.LocalDateTime limite);
+
+    /** Ficha de empresa: pedidos sin movimiento de una sola empresa, ya sin pedidos de prueba. */
+    @Query("""
+        SELECT p FROM Pedido p
+        WHERE p.empresa.id = :empresaId
+          AND p.estadoPedido = 'PAGADO' AND p.fechaEnvio IS NULL AND p.fechaPedido < :limite
+          AND p.esPrueba = false
+        """)
+    List<Pedido> findPagadosSinMovimientoPorEmpresa(
+        @Param("empresaId") Long empresaId, @Param("limite") java.time.LocalDateTime limite);
 
     @Query("""
         SELECT DISTINCT p FROM Pedido p

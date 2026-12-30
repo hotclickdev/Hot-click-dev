@@ -46,6 +46,7 @@ public class PosQrSessionService {
     @Autowired private BodegaRepository      bodegaRepo;
     @Autowired(required = false) private PosSinpeOnvoService sinpeOnvo;
     @Autowired private PosQrStockReserva stockReserva;
+    @Autowired private com.hotclick.controller.crm.CrmAccessGuard crmAccessGuard;
 
     void setSinpeOnvoParaTest(PosSinpeOnvoService s) { this.sinpeOnvo = s; }
     @Autowired(required = false) private PosTarjetaOnvoService tarjetaOnvo;
@@ -73,11 +74,34 @@ public class PosQrSessionService {
     }
 
     /** @param facturaElectronica M4: en régimen simplificado el QR cobra precio + IVA. */
+    /**
+     * Solo un cliente de la cartera del negocio puede ir en la sesión QR. Inexistente y ajeno dan el mismo 404
+     * de texto fijo (mismo contrato que la venta directa) para no revelar qué ids existen.
+     */
+    void exigirClienteDeLaCartera(Long clienteId, Long empresaId) {
+        if (clienteId == null || Constants.ID_USUARIO_MOSTRADOR.equals(clienteId)) return;
+        Usuario cliente = usuarioRepo.findById(clienteId).orElse(null);
+        if (cliente == null || !crmAccessGuard.clientePerteneceAEmpresa(cliente, empresaId)) {
+            throw new RecursoNoEncontradoException("Cliente no encontrado");
+        }
+    }
+
     @Transactional
     @SuppressWarnings("java:S107")
     public PosQrSesion crearSesion(Long usuarioId, Long empresaId, Long turnoId,
                             String metodoPago, Object metodosPago, List<Map<String, Object>> items,
                             String notas, Long clienteId, Long bodegaId, boolean facturaElectronica) {
+        return crearSesion(usuarioId, empresaId, turnoId, metodoPago, metodosPago, items, notas, clienteId, bodegaId,
+            facturaElectronica, null);
+    }
+
+    /** @param receptor receptor de la factura (ya validado); solo se guarda si {@code facturaElectronica}. */
+    @Transactional
+    @SuppressWarnings("java:S107")
+    public PosQrSesion crearSesion(Long usuarioId, Long empresaId, Long turnoId,
+                            String metodoPago, Object metodosPago, List<Map<String, Object>> items,
+                            String notas, Long clienteId, Long bodegaId, boolean facturaElectronica,
+                            ReceptorFactura receptor) {
         if (items == null || items.isEmpty()) {
             throw new IllegalArgumentException("El carrito no puede estar vacío");
         }
@@ -100,6 +124,7 @@ public class PosQrSessionService {
         Empresa empresa  = empresaRepo.findById(empresaId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
         exigirNegocioAprobado(empresa);
+        exigirClienteDeLaCartera(clienteId, empresaId);
 
         int total = 0;
         List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva = new java.util.ArrayList<>();
@@ -130,6 +155,9 @@ public class PosQrSessionService {
         sesion.setBodegaId(bodegaId);
         sesion.setTotal(total);
         sesion.setFacturaElectronica(facturaElectronica);
+        if (facturaElectronica && receptor != null) {
+            sesion.setReceptorFactura(receptor.tipo(), receptor.identificacion(), receptor.nombre(), receptor.correo());
+        }
         sesion.setMontoImpuesto(impuesto);
         sesion.setMetodoPago(metodoPago);
         sesion.setMetodosHabilitados(PosQrMetodos.aCsv(habilitados));
@@ -362,7 +390,12 @@ public class PosQrSessionService {
             throw new IllegalStateException("No se pudo cancelar el pago con tarjeta en ONVO; reintentá en unos segundos.");
         }
         sesion.setEstado(PosQrSesion.ESTADO_CANCELADO);
+        sesion.limpiarReceptorFactura();
         posQrRepo.save(sesion);
+        // N-041: cancelar devuelve el stock reservado ya, una sola vez (la marca atómica evita doble liberación con el barrido).
+        if (sesion.isStockReservado() && stockReserva != null) {
+            stockReserva.liberar(sesion, PosQrStockReserva.itemsDe(sesion));
+        }
     }
 
     /** Cerrada sin cobro: cancelada por la caja o vencida. */
@@ -385,6 +418,7 @@ public class PosQrSessionService {
                 throw new NoSuchElementException("El QR ha expirado");
             }
             sesion.setEstado(PosQrSesion.ESTADO_EXPIRADO);
+            sesion.limpiarReceptorFactura();
             posQrRepo.save(sesion);
             throw new NoSuchElementException("El QR ha expirado");
         }

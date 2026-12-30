@@ -3,12 +3,10 @@ package com.hotclick.service.wallet;
 import com.hotclick.model.WalletTransaccion;
 import com.hotclick.repository.WalletRepository;
 import com.hotclick.repository.WalletTransaccionRepository;
-import com.hotclick.service.envio.EnvioPropio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,29 +33,6 @@ class AjusteEnvioPropioWalletTest {
         when(walletRepo.restarDisponible(anyLong(), anyLong())).thenReturn(1);
     }
 
-    private static BigDecimal pct(String v) { return new BigDecimal(v); }
-
-    @Test
-    void montos_porcentajeDelEnvio() {
-        assertThat(EnvioPropio.ajusteComisionEnvio(pct("23"), 3000)).isEqualTo(690L);
-        assertThat(EnvioPropio.ajusteComisionEnvio(pct("10"), 3000)).isEqualTo(300L);
-    }
-
-    @Test
-    void montos_redondeoMitadHaciaArriba() {
-        assertThat(EnvioPropio.ajusteComisionEnvio(pct("7.5"), 3001)).isEqualTo(225L);  // 225,075
-        assertThat(EnvioPropio.ajusteComisionEnvio(pct("12.5"), 1004)).isEqualTo(126L); // 125,5
-        assertThat(EnvioPropio.ajusteComisionEnvio(pct("0.01"), 1000)).isZero();        // 0,1
-    }
-
-    @Test
-    void montos_sinEnvioOSinPorcentaje_noHayAjuste() {
-        assertThat(EnvioPropio.ajusteComisionEnvio(null, 3000)).isZero();
-        assertThat(EnvioPropio.ajusteComisionEnvio(pct("0"), 3000)).isZero();
-        assertThat(EnvioPropio.ajusteComisionEnvio(pct("23"), 0)).isZero();
-        assertThat(EnvioPropio.ajusteComisionEnvio(pct("23"), -5)).isZero();
-    }
-
     @Test
     void acredita_unMovimientoPositivoConReferenciaAlPedido() {
         assertThat(svc.acreditarAjusteEnvioPropio(16L, 690, 300L)).isTrue();
@@ -67,7 +42,7 @@ class AjusteEnvioPropioWalletTest {
         assertThat(cap.getValue().getMonto()).isEqualTo(690L);
         assertThat(cap.getValue().getReferenciaTipo()).isEqualTo("PEDIDO");
         assertThat(cap.getValue().getReferenciaId()).isEqualTo(300L);
-        assertThat(cap.getValue().getDescripcion()).contains("Ajuste por envío propio");
+        assertThat(cap.getValue().getDescripcion()).contains("Ajuste de comisión sobre el envío");
         verify(walletRepo).sumarAcreditado(16L, 690L);
     }
 

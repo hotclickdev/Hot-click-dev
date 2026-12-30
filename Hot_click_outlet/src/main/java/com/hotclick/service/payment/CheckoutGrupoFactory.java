@@ -95,6 +95,8 @@ public class CheckoutGrupoFactory {
                 costoEnvioPaquete(paquete));
             // ALTO-01: reserveForCheckout ya reservó estas unidades; el pedido queda dueño de esa reserva.
             pedido.setStockReservadoEn(java.time.LocalDateTime.now(com.hotclick.utils.Constants.ZONA_CR));
+            // Invitado: la cuenta se llama «Invitado», el nombre que escribió va en el pedido (con sesión llega null).
+            pedido.setClienteNombre(req.getGuestName());
             checkoutOrderFactory.addItemSnapshots(pedido, paquete.items(), reservation.productosMap());
             subpedidos.add(new Subpedido(pedido, pricing));
             totalCobro += pricing.total();

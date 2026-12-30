@@ -194,9 +194,9 @@ class BaseFiscalFlujoHttpTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("El cajero VE la situación fiscal (GET 200) pero no la escribe (403)")
-    void cajeroVeDatosFiscales() throws Exception {
-        assertThat(st(get("/api/empresa/fiscal"), tCajeroA)).isEqualTo(200);
+    @DisplayName("El cajero NO ve la situación fiscal (GET 403, N-029) ni la escribe (403)")
+    void cajeroNoVeDatosFiscales() throws Exception {
+        assertThat(st(get("/api/empresa/fiscal"), tCajeroA)).isEqualTo(403);
         assertThat(st(inscribir(CED_A), tCajeroA)).isEqualTo(403);
     }
 
@@ -214,8 +214,9 @@ class BaseFiscalFlujoHttpTest extends BaseIntegrationTest {
         assertThat(st(get("/api/empresa/fiscal"), userToken)).isEqualTo(403);
         assertThat(st(json(put("/api/empresa/fiscal/situacion"), situacion), userToken)).isEqualTo(403);
         assertThat(inscr(userToken, CED_A)).isEqualTo(403);
-        // lectura: el equipo (editor) y el dueño VEN (decisión del PO); el cajero: ver cajeroVeDatosFiscales (BUG QA-FISCAL-2)
-        assertThat(st(get("/api/empresa/fiscal"), tEditorA)).isEqualTo(200);
+        // lectura: solo el dueño VE; editor y cajero 403 (N-029, mínimo privilegio)
+        assertThat(st(get("/api/empresa/fiscal"), tEditorA)).isEqualTo(403);
+        assertThat(st(get("/api/empresa/fiscal"), tCajeroA)).isEqualTo(403);
         assertThat(st(get("/api/empresa/fiscal"), tDuenoA)).isEqualTo(200);
         for (String t : new String[] {tCajeroA, tEditorA}) {
             assertThat(st(json(put("/api/empresa/fiscal/situacion"), situacion), t)).isEqualTo(403);
@@ -337,7 +338,7 @@ class BaseFiscalFlujoHttpTest extends BaseIntegrationTest {
         // ADMIN aprueba: solo el plan
         assertThat(st(verificar(empA, "APROBAR", huellaDe(empA)), adminToken)).isEqualTo(200);
         assertThat(efectiva(tDuenoA)).isEqualByComparingTo("10.00");
-        assertThat(JsonPath.<Boolean>read(body(get("/api/empresa/fiscal"), tEditorA), "$.data.fiscalVerificado")).isTrue();
+        assertThat(JsonPath.<Boolean>read(body(get("/api/empresa/fiscal"), tDuenoA), "$.data.fiscalVerificado")).isTrue();
         // reenviar anula la verificación: extra otra vez
         assertThat(inscr(tDuenoA, CED_A)).isEqualTo(200);
         Empresa tras = empresaRepository.findById(empA.getId()).orElseThrow();

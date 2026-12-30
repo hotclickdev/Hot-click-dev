@@ -35,7 +35,7 @@ public record CancelacionCorreoDatos(
         return new CancelacionCorreoDatos(
             pedido.getId(),
             pedido.getNumeroPedido(),
-            cliente != null ? EntregaCorreoDatos.primerNombre(cliente.getNombre()) : "",
+            EntregaCorreoDatos.primerNombre(pedido.nombreComprador()),
             cliente != null ? cliente.getCorreo() : null,
             pedido.getTokenSeguimiento(),
             empresa != null ? EntregaCorreoDatos.nombreDe(empresa.getNombreComercial(), empresa.getNombreEmpresa()) : "",

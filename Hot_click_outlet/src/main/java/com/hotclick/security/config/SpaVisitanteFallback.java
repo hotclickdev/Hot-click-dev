@@ -40,7 +40,8 @@ public final class SpaVisitanteFallback {
         String metodo = request.getMethod();
         if (!"GET".equals(metodo) && !"HEAD".equals(metodo)) return false;
         String accept = request.getHeader(HttpHeaders.ACCEPT);
-        if (accept == null || !accept.contains(MediaType.TEXT_HTML_VALUE)) return false;
+        // N-053: rastreadores y previsualizadores mandan Accept */* (curl también): una ruta desconocida da 404, no 401.
+        if (accept == null || !(accept.contains(MediaType.TEXT_HTML_VALUE) || aceptaCualquiera(accept))) return false;
         String ruta = rutaSinContexto(request);
         if (ruta.isEmpty() || "/".equals(ruta)) return false;
         for (String prefijo : PREFIJOS_EXCLUIDOS) {
@@ -48,6 +49,13 @@ public final class SpaVisitanteFallback {
         }
         String ultimo = ruta.substring(ruta.lastIndexOf('/') + 1);
         return !ultimo.contains(".");
+    }
+
+    private static boolean aceptaCualquiera(String accept) {
+        for (String parte : accept.split(",")) {
+            if (parte.split(";", 2)[0].trim().equals(MediaType.ALL_VALUE)) return true;
+        }
+        return false;
     }
 
     private static String rutaSinContexto(HttpServletRequest request) {

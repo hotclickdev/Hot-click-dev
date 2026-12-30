@@ -323,13 +323,14 @@ class EmprendedorProductoTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Emprendedor no puede cambiar visibilidad de producto de otra empresa")
-    void toggleVisibleCatalogo_otraEmpresa_403() throws Exception {
+    @DisplayName("Emprendedor no puede cambiar visibilidad de producto de otra empresa → 404 (igual que inexistente)")
+    void toggleVisibleCatalogo_otraEmpresa_404() throws Exception {
         mockMvc.perform(patch("/api/productos/" + productoOtro.getId() + "/visibilidad-catalogo")
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"visibleCatalogo\":false}"))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.message").value("Producto no encontrado"));
     }
 
     @Test
@@ -443,7 +444,7 @@ class EmprendedorProductoTest extends BaseIntegrationTest {
 
     // ── SEC-98-01: el bulk valida cada producto ──────────────────────────────
     @Test
-    @DisplayName("SEC-98-01 | Bulk con un producto de especificaciones de más de 5000 caracteres → 400")
+    @DisplayName("SEC-98-01 | Bulk con un producto de especificaciones de más de 5000 caracteres → esa fila falla y no se guarda")
     void bulkImport_especificacionesLargas_400() throws Exception {
         String valido = buildProductoBody("Bulk Uno", "SKU-BULK-01", 5000, 3000, 1);
         String largo = buildProductoBody("Bulk Dos", "SKU-BULK-02", 5000, 3000, 1)
@@ -452,8 +453,18 @@ class EmprendedorProductoTest extends BaseIntegrationTest {
                 .header("Authorization", tokenEmp)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("[" + valido + "," + largo + "]"))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.message", org.hamcrest.Matchers.containsString("[1] especificaciones")));
+            // Contrato por fila: el lote no se rechaza, la fila larga se reporta con su número y no se guarda.
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.ok").value(1))
+            .andExpect(jsonPath("$.data.errors").value(1))
+            .andExpect(jsonPath("$.data.filas[0].estado").value("CREADO"))
+            .andExpect(jsonPath("$.data.filas[1].fila").value(2))
+            .andExpect(jsonPath("$.data.filas[1].estado").value("ERROR"))
+            .andExpect(jsonPath("$.data.filas[1].mensaje",
+                org.hamcrest.Matchers.containsString("especificaciones")));
+        org.assertj.core.api.Assertions.assertThat(productoRepository.findAll())
+            .extracting(p -> p.getNombreProducto())
+            .contains("Bulk Uno").doesNotContain("Bulk Dos");
     }
 
     // ── T-PROD-030: USUARIO_FINAL no puede eliminar productos → 403 ──────────

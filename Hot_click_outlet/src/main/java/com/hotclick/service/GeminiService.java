@@ -2,6 +2,7 @@ package com.hotclick.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hotclick.service.ai.ClaudeUsoRegistrador;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,6 +34,9 @@ public class GeminiService {
     @Autowired
     private RestTemplate restTemplate;
 
+    @Autowired
+    private ClaudeUsoRegistrador usoRegistrador;
+
     public static class ProductoIA {
         public String nombre;
         public String marca;
@@ -45,8 +49,9 @@ public class GeminiService {
     /**
      * Analiza una o varias imágenes en base64 y devuelve datos del producto.
      * Devuelve null si Claude no puede identificar el producto o falla la llamada.
+     * El consumo se registra a {@code empresaId} (null = plataforma).
      */
-    public ProductoIA analizarProducto(List<String> imagenesBase64) {
+    public ProductoIA analizarProducto(List<String> imagenesBase64, Long empresaId) {
         if (imagenesBase64 == null || imagenesBase64.isEmpty()) return null;
         if (apiKey == null || apiKey.isBlank()) {
             log.warn("[GeminiService] anthropic.api-key no configurada — análisis de imágenes deshabilitado");
@@ -111,7 +116,9 @@ public class GeminiService {
                 new HttpEntity<>(body, headers),
                 Map.class);
 
-            return parsearRespuesta(resp.getBody());
+            Map<?, ?> respuesta = resp.getBody();
+            if (respuesta != null) usoRegistrador.registrar(empresaId, JSON.valueToTree(respuesta.get("usage")));
+            return parsearRespuesta(respuesta);
         } catch (Exception e) {
             log.warn("[GeminiService] Claude no disponible para análisis de imagen: {}", e.getMessage());
             return null;

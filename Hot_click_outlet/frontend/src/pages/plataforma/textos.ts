@@ -24,6 +24,17 @@ export function estadoNegocio(estado: string): { texto: string; tono: TonoChip }
   return { texto: legible.charAt(0).toUpperCase() + legible.slice(1), tono: 'neutro' }
 }
 
+/** Catálogo de un negocio: visible, oculto por HotClick (el dueño no lo puede publicar) u oculto sin ese bloqueo (S-984-1). */
+export function estadoCatalogo(fila: Fila): { texto: string; tono: TonoChip; ayuda: string } {
+  if (fila.visibilidadPublica === true) {
+    return { texto: 'Visible', tono: 'ok', ayuda: 'Si lo ocultás, el dueño no lo puede volver a publicar.' }
+  }
+  if (fila.ocultaPorPlataforma === true) {
+    return { texto: 'Oculto por HotClick', tono: 'alerta', ayuda: 'El dueño no lo puede publicar hasta que lo mostrés.' }
+  }
+  return { texto: 'Oculto', tono: 'neutro', ayuda: 'El dueño lo puede publicar si su cuenta está activa y sin sanción.' }
+}
+
 /** Código en MAYÚSCULAS_CON_GUION como frase («LISTO_RETIRO» → «Listo retiro»); vacío → «—». */
 function frase(codigo: string): string {
   const legible = codigo.trim().split('_').join(' ').toLowerCase()

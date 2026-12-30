@@ -10,7 +10,7 @@ const DUENO = [
   'dinero', 'fiscal', 'equipo', 'sucursales', 'publicidad', 'importar', 'ia', 'borrar-datos',
 ]
 
-const SOLO_DUENO = ['plan', 'cobro', 'equipo', 'sucursales', 'negocio', 'reportes', 'telegram']
+const SOLO_DUENO = ['plan', 'cobro', 'equipo', 'sucursales', 'negocio', 'reportes', 'telegram', 'apariencia']
 const OPERACION = ['pos', 'pedidos', 'recoleccion', 'encargos', 'productos', 'bodegas']
 const PARA_TODOS = ['', 'opciones', 'perfil', 'notificaciones', 'ayuda', 'consultas']
 
@@ -18,6 +18,11 @@ describe('menú por capacidad (Dueño + Empleado)', () => {
   it('Empleado: no ve Tu plan, Mi dinero, Equipo, Sucursales, Datos del negocio, Reportes con costos ni Telegram', () => {
     for (const seg of SOLO_DUENO) expect(puedeSegmento(EMPLEADO, seg), seg).toBe(false)
     expect(puedeSegmento(EMPLEADO, 'tienda')).toBe(false)
+  })
+
+  it('Apariencia es solo del dueño: el servidor da 403 al ADMIN de equipo', () => {
+    expect(puedeSegmento(ADMIN_EQUIPO, 'apariencia')).toBe(false)
+    expect(puedeSegmento(DUENO, 'apariencia')).toBe(true)
   })
 
   it('Empleado: ve la operación diaria y lo de todos', () => {

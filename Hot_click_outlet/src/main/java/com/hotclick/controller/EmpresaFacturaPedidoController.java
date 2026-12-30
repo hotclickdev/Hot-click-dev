@@ -44,7 +44,9 @@ public class EmpresaFacturaPedidoController {
         Long empresaId = companyScope.requireEmpresaId();
         // Los datos del comprador solo los ve el propietario (nunca el equipo ni soporte).
         boolean propietario = !companyScope.isImpersonating() && propietarioGuard.puedeGestionarEmpresa(empresaId);
-        return ResponseEntity.ok(ResponseDTO.success("Facturas de pedidos", vista.delNegocio(empresaId, propietario)));
+        // N-029: el recargo y el enlace de pago son dinero del dueño (también para ADMIN y soporte); el equipo, no.
+        boolean verDinero = propietarioGuard.puedeLeerDatosDueno(empresaId);
+        return ResponseEntity.ok(ResponseDTO.success("Facturas de pedidos", vista.delNegocio(empresaId, propietario, verDinero)));
     }
 
     @PostMapping(value = "/{id}/xml", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

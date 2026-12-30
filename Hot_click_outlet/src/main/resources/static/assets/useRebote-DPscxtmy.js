@@ -1,1 +1,0 @@
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{l as t}from"./vendor-misc-HLyC27CZ.js";var n=e(t(),1);function r(e,t){return t===e.valor?e:{valor:t,golpes:t>e.valor?e.golpes+1:e.golpes}}function i(e,t=`hc-rebote`){let[i,a]=(0,n.useState)({valor:e,golpes:0}),o=r(i,e);return o!==i&&a(o),{key:o.golpes,className:o.golpes>0?t:``}}export{i as t};

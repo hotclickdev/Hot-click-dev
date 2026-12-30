@@ -26,7 +26,7 @@ public final class CatalogoChatSql {
             : "p.stock_actual > 0";
         String stock = "(" + stockCatalogo
             + " OR COALESCE(p.es_personalizado, FALSE) = TRUE)";
-        return "p.fk_id_estado = 1 AND p.visible_catalogo = TRUE AND p.vendido = FALSE AND "
+        return com.hotclick.catalogo.CatalogoPublicoGate.SQL_PRODUCTO + " AND "
             + stock + " AND " + filtroEmpresa(marketplace);
     }
 

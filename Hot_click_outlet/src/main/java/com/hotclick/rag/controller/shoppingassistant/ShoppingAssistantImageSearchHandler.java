@@ -95,8 +95,13 @@ public class ShoppingAssistantImageSearchHandler {
 
         GoogleVisionService.VisionResult vision;
         try {
-            String base64 = Base64.getEncoder().encodeToString(bytes);
+            // Sin EXIF/GPS: se re-codifica a JPEG antes de salir al proveedor de visión (Ley 8968).
+            byte[] limpia = com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(bytes, 1568, 0.85);
+            String base64 = Base64.getEncoder().encodeToString(limpia);
             vision = visionService.analizar(base64);
+        } catch (com.hotclick.exception.ImagenOcupadaException e) {
+            cuota.devolver(reserva);
+            throw e;   // GlobalExceptionHandler → 503 con Retry-After
         } catch (Exception e) {
             cuota.devolver(reserva);
             log.warn("[img-search] Error leyendo imagen: {}", e.getMessage());

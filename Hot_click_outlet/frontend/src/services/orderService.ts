@@ -8,6 +8,8 @@ export const orderService = {
   getCompra: (id: Id) => api.get(`/pedidos/${id}/compra`),
   getByUser: (userId: Id, page = 0, size = 20) => api.get(`/pedidos/usuario/${userId}?page=${page}&size=${size}`),
   getAll: () => api.get('/pedidos'),
+  /** Página de pedidos del negocio (más recientes primero): data = { content, totalElements, totalPages, number, size }. */
+  getPage: (page = 0, size = 20) => api.get('/pedidos', { params: { page, size } }),
   getPending: () => api.get('/pedidos/pendientes'),
   getDespacho: (id: Id) => api.get(`/pedidos/${id}/despacho`),
   updateStatus: (id: Id, estado: string, nota?: string | null) => api.put(`/pedidos/${id}/estado`, { estado, nota: nota || null }),
@@ -51,7 +53,8 @@ export const adminService = {
   /** Carrusel del inicio: solo superadmin; el backend rechaza negocios no activos u ocultos. */
   setEmpresaDestacado: (id: Id, destacado: boolean) =>
     api.put(`/admin/empresas/${id}/destacado`, { destacado }),
-  impersonarEmpresa: (id: Id) => api.post(`/admin/empresas/${id}/impersonar`),
+  /** Con motivo, la sesión de soporte entra directo en modo escritura. */
+  impersonarEmpresa: (id: Id, motivo: string) => api.post(`/admin/empresas/${id}/impersonar`, { motivo }),
   invitarMiembroEmpresa: (id: Id, body: JsonBody) => api.post(`/admin/empresas/${id}/equipo`, body),
   cambiarRolMiembroEmpresa: (id: Id, miembroId: Id, rolEnEmpresa: string) =>
     api.put(`/admin/empresas/${id}/equipo/${miembroId}/rol`, { rolEnEmpresa }),

@@ -19,10 +19,11 @@ class ExtraccionGeminiDetalleExtractor {
     @Autowired
     private GeminiService geminiService;
 
-    boolean aplicarGemini(ExtraccionService.DetallesProducto d, VisionResult visionResult, List<String> imagenesBase64) {
+    boolean aplicarGemini(ExtraccionService.DetallesProducto d, VisionResult visionResult, List<String> imagenesBase64,
+                          Long empresaId) {
         boolean geminiCompleto = false;
         try {
-            GeminiService.ProductoIA ia = geminiService.analizarProducto(imagenesBase64);
+            GeminiService.ProductoIA ia = geminiService.analizarProducto(imagenesBase64, empresaId);
             if (ia != null) {
                 // Validar nombre de Gemini: si Vision identificó etiquetas, el nombre
                 // de Gemini debe ser coherente con ellas. Si no lo es, preferir la etiqueta de Vision.

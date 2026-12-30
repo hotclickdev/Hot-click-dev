@@ -27,7 +27,7 @@ export default function PestanasHome({ vista }: { vista: VistaHome }) {
               <Link
                 to={rutaDeVista(v)}
                 aria-current={activa ? 'page' : undefined}
-                className={`block rounded-[10px] py-2 text-center text-[13px] font-semibold leading-[normal] lg:rounded-none lg:border-b-2 lg:bg-transparent lg:py-[14px] lg:shadow-none ${movil} ${pc}`}
+                className={`flex min-h-11 items-center justify-center rounded-[10px] py-2 text-center text-[13px] font-semibold leading-[normal] lg:block lg:min-h-0 lg:rounded-none lg:border-b-2 lg:bg-transparent lg:py-[14px] lg:shadow-none ${movil} ${pc}`}
               >
                 {encontrarV3Activa() && v === 'marcas' ? t('encontrarV3.pestanas.tiendas') : t(`navegacionV2.pestanas.${v}`)}
               </Link>

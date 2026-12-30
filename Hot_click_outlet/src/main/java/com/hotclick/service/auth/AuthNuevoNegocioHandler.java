@@ -49,15 +49,20 @@ public class AuthNuevoNegocioHandler {
     @Autowired private RefreshTokenService      refreshTokenService;
     @Autowired private UsuarioService           usuarioService;
     @Autowired private AuthSupport              authSupport;
+    @Autowired private AdminDosPasosPolicy      adminDosPasosPolicy;
     @Autowired private ModeracionAdminAvisoService moderacionAdminAvisoService;
     @Autowired private BodegaDespachoInicialService bodegaDespachoInicialService;
     @Autowired(required = false) private com.hotclick.service.onvo.cuenta.CuentaOnvoService cuentaOnvoService;
     @Autowired(required = false) private QaAltaPymeTestService qaAltaPymeTestService;
 
     @Transactional
-    public ResponseEntity<?> nuevoNegocio(RegistroEmpresaDTO dto, HttpServletRequest request) {
+    public ResponseEntity<?> nuevoNegocio(RegistroEmpresaDTO dto, HttpServletRequest request,
+                                          jakarta.servlet.http.HttpServletResponse response) {
         try {
             Usuario currentUser = authSupport.usuarioFromRequest(request);
+            // 2FA obligatorio para ADMIN (apagado por defecto): antes de crear nada, sin token ni refresh nuevos.
+            var corte = adminDosPasosPolicy.cortarSiExige(currentUser, response, "nuevo-negocio");
+            if (corte != null) return corte;
             if (miembroEmpresaRepository.countEmpresasByUsuarioId(currentUser.getId()) >= 20) {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Alcanzaste el límite de 20 negocios por cuenta"));
             }

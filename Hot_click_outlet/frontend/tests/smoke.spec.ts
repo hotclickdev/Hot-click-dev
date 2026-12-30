@@ -73,9 +73,13 @@ async function assertSinSkusMock(page: Page) {
 }
 
 async function cerrarOverlays(page: Page) {
-  const esenciales = page.getByRole('button', { name: /solo esenciales/i })
-  if (await esenciales.isVisible({ timeout: 2500 }).catch(() => false)) {
-    await esenciales.click()
+  // La barra solo trae Configurar y Aceptar todas; «Solo esenciales» vive en la hoja de preferencias.
+  const configurar = page.getByRole('region', { name: 'Uso de cookies' }).getByRole('button', { name: 'Configurar' })
+  if (await configurar.isVisible().catch(() => false)) {
+    await configurar.click()
+    const hoja = page.getByRole('dialog', { name: 'Preferencias de cookies' })
+    await hoja.getByRole('button', { name: 'Solo esenciales' }).click()
+    await expect(hoja).toBeHidden()
   }
   await cerrarBienvenida(page, 1_500)
 }
@@ -132,15 +136,17 @@ test.describe('Smoke público', () => {
     await page.goto('/productos?q=caf%C3%A9', { waitUntil: 'domcontentloaded' })
     await cerrarOverlays(page)
     const vacio = page.getByText(/No se encontraron productos|No encontramos/).first()
-    const cafe = page.getByRole('heading', { name: 'Café de especialidad 250g' })
-    await expect(vacio.or(cafe).or(page.getByRole('heading', { level: 3 })).first()).toBeVisible({ timeout: 20_000 })
+    // La tarjeta es un `article` y el nombre es un enlace a la ficha (el de la foto está oculto para lectores de pantalla).
+    const nombres = page.getByRole('main').getByRole('article').getByRole('link')
+    const cafe = nombres.filter({ hasText: 'Café de especialidad 250g' }).first()
+    await expect(vacio.or(nombres.first()).first()).toBeVisible({ timeout: 20_000 })
     if (await vacio.isVisible().catch(() => false)) {
       test.skip(true, 'Catálogo vacío: levantá el API H2 con hotclick.seed.catalogo-local=true')
     }
     await cerrarBienvenida(page, 8_000)
     const nombreEl = (await cafe.isVisible().catch(() => false))
       ? cafe
-      : page.getByRole('heading', { level: 3 }).first()
+      : nombres.first()
     const nombre = (await nombreEl.textContent())?.trim() ?? ''
     expect(nombre.length).toBeGreaterThan(2)
     await assertSinSkusMock(page)
@@ -150,7 +156,7 @@ test.describe('Smoke público', () => {
     await page.goto('/carrito', { waitUntil: 'domcontentloaded' })
     await cerrarOverlays(page)
     await expect(page.getByText(nombre, { exact: false }).first()).toBeVisible({ timeout: 15_000 })
-    await page.getByRole('button', { name: /Continuar a datos y pago|Continue to details|Continuar para dados/i }).click()
+    await page.getByRole('button', { name: 'Continuar compra' }).click()
     await expect(page).toHaveURL(/\/checkout/)
     await expect(page.getByText(nombre, { exact: false }).first()).toBeVisible({ timeout: 15_000 })
     guards.assertClean()

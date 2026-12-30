@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import en from '@/i18n/locales/en.json'
 import es from '@/i18n/locales/es.json'
 import pt from '@/i18n/locales/pt.json'
-import { GRUPOS, TODOS } from './menuPlataforma'
+import { GRUPOS, TODOS, itemsVisibles } from './menuPlataforma'
 
 type Panel = { grupos: Record<string, string>; menu: Record<string, string> }
 const paneles: Record<string, Panel> = { es: es.panelPlataforma, en: en.panelPlataforma, pt: pt.panelPlataforma }
@@ -26,7 +26,14 @@ describe('S-045: menú del panel de plataforma traducido', () => {
 
   it('mismas rutas de antes', () => {
     expect(TODOS.map((i) => i.to)).toContain('/plataforma/rutas')
-    expect(TODOS).toHaveLength(14)
+    expect(TODOS).toHaveLength(15)
+  })
+
+  it('Paquetes de inventario solo aparece con su interruptor encendido', () => {
+    const apagado = itemsVisibles(TODOS, { paquetes: false })
+    expect(apagado).toHaveLength(14)
+    expect(apagado.map((i) => i.to)).not.toContain('/plataforma/paquetes')
+    expect(itemsVisibles(TODOS, { paquetes: true }).map((i) => i.to)).toContain('/plataforma/paquetes')
   })
 
   it('el cascarón ya no tiene las etiquetas fijas en español', () => {

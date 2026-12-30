@@ -49,6 +49,9 @@ export const METODOS_ENVIO = [
   { value: 'ENVIO_A_DOMICILIO',  labelKey: 'adminOrders.homeDeliveryLabel' },
 ]
 
+/** Retiro en tienda (RETIRO, RETIRO_EN_TIENDA) o venta sin envío. Cualquier método ENVIO_* es envío. */
+export const esRetiroEnTienda = (metodo?: string | null) => !metodo || metodo.startsWith('RETIRO')
+
 export const ESTADOS_INICIAL = ['PENDIENTE', 'PAGADO', 'EN_PREPARACION']
 
 export const COLUMNAS_EXPORT_PEDIDOS = ['id', 'fecha', 'cliente', 'correo', 'estado', 'total', 'subtotal', 'envio', 'tipoEntrega', 'guia']

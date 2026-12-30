@@ -15,13 +15,10 @@ class AiCopilotCrossSellContextLoader {
 
     @Autowired private JdbcTemplate jdbc;
 
-    record CrossSellContext(String nombreCliente, List<String> comprados, List<Map<String, Object>> candidatos) {}
+    /** Sin datos del comprador: su nombre no sale hacia el proveedor de IA. */
+    record CrossSellContext(List<String> comprados, List<Map<String, Object>> candidatos) {}
 
     CrossSellContext cargar(Long empresaId, Long clienteId) {
-        List<String> nombreRows = jdbc.queryForList(
-            "SELECT nombre FROM hot_click_usuario_tb WHERE id_usuario = ?", String.class, clienteId);
-        String nombreCliente = nombreRows.isEmpty() ? "el cliente" : nombreRows.get(0);
-
         List<String> comprados = jdbc.queryForList("""
             SELECT DISTINCT p.nombre_producto
             FROM hot_click_pedido_item_tb pi
@@ -53,13 +50,13 @@ class AiCopilotCrossSellContextLoader {
             """, empresaId, clienteId, empresaId, clienteId, empresaId);
         if (candidatos.isEmpty()) return null;
 
-        return new CrossSellContext(nombreCliente, comprados, candidatos);
+        return new CrossSellContext(comprados, candidatos);
     }
 
     String armarDatosPrompt(CrossSellContext ctx) {
         java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
         StringBuilder datos = new StringBuilder();
-        datos.append("Cliente: ").append(ctx.nombreCliente()).append("\n");
+        datos.append("Cliente: un cliente de la tienda (no tenés su nombre)\n");
         datos.append("Ya compró: ").append(String.join(", ", ctx.comprados())).append("\n\n");
         datos.append("Productos disponibles que aún no compró (mismas categorías de interés):\n");
         ctx.candidatos().forEach(p -> datos.append(String.format("  - %s — ₡%s%n",

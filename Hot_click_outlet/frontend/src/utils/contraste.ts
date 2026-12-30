@@ -37,6 +37,20 @@ export function cumpleContraste(color: string, fondos: readonly string[], minimo
   })
 }
 
+/** Texto claro y oscuro de la marca; el negro puro solo entra si ninguno de los dos llega a 4,5:1. */
+const TEXTO_CLARO = '#FFFFFF'
+const TEXTO_OSCURO = '#14171C'
+const TEXTO_NEGRO = '#000000'
+
+/**
+ * Color de texto que se lee (4,5:1) sobre `fondo`. Respeta `preferido` si alcanza; si no, prueba blanco, tinta y negro.
+ * Todo fondo hex tiene solución: donde el blanco no llega, el negro sí. Con un fondo que no es hex devuelve `preferido`.
+ */
+export function textoLegibleSobre(fondo: string, preferido: string = TEXTO_CLARO): string {
+  if (luminanciaRelativa(fondo) === null) return preferido
+  return [preferido, TEXTO_CLARO, TEXTO_OSCURO].find((c) => cumpleContraste(c, [fondo])) ?? TEXTO_NEGRO
+}
+
 /** Fondo claro (para decidir si un tema de tienda necesita texto oscuro aunque la app esté en modo oscuro). */
 export function esColorClaro(hex: string): boolean {
   const l = luminanciaRelativa(hex)
