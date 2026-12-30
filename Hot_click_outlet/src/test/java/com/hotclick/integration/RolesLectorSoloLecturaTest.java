@@ -74,6 +74,7 @@ class RolesLectorSoloLecturaTest extends BaseIntegrationTest {
         m.put("POST /api/pedidos", json(post("/api/pedidos"), "{}"));
         m.put("POST /api/pedidos/manual", json(post("/api/pedidos/manual"), "{}"));
         m.put("PUT /api/pedidos/{id}/estado", json(put("/api/pedidos/999999/estado"), "{\"estado\":\"ENTREGADO\"}"));
+        m.put("POST /api/pedidos/{id}/marcar-entregado", post("/api/pedidos/999999/marcar-entregado"));
         m.put("PUT /api/pedidos/{id}/guia", json(put("/api/pedidos/999999/guia"), "{\"numeroGuia\":\"X1\"}"));
         m.put("POST /api/pedidos/{id}/notificar", post("/api/pedidos/999999/notificar"));
         m.put("DELETE /api/pedidos/{id}", delete("/api/pedidos/999999"));

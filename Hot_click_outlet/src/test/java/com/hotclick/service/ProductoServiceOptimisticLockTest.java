@@ -48,6 +48,7 @@ class ProductoServiceOptimisticLockTest {
     @Mock ProductoCacheEvictor cacheEvictor;
     @Mock ProductoGuardadoNotifier guardadoNotifier;
     @Mock ProductoCambioAuditoria cambioAuditoria;
+    @Mock org.springframework.transaction.PlatformTransactionManager txManager;
 
     @InjectMocks ProductoUpdater updater;
 
@@ -76,13 +77,13 @@ class ProductoServiceOptimisticLockTest {
     @Test
     @DisplayName("Sin OptimisticLock → éxito en 1 intento")
     void actualizar_noConflict_successIn1Try() {
-        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(producto));
         when(productoRepository.save(any())).thenReturn(producto);
 
         Producto result = updater.actualizarProducto(source, 1L, dto, "admin@test.cr");
 
         assertThat(result).isNotNull();
-        verify(productoRepository, times(1)).findById(1L);
+        verify(productoRepository, times(1)).findByIdForUpdate(1L);
         verify(productoRepository, times(1)).save(any());
     }
 
@@ -91,7 +92,7 @@ class ProductoServiceOptimisticLockTest {
     @Test
     @DisplayName("OptimisticLock en 1er intento → reintenta → éxito en 2do")
     void actualizar_failOnce_retriesSuccessfully() {
-        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(producto));
         when(productoRepository.save(any()))
             .thenThrow(new ObjectOptimisticLockingFailureException(Producto.class, 1L))
             .thenReturn(producto);
@@ -100,7 +101,7 @@ class ProductoServiceOptimisticLockTest {
 
         assertThat(result).isNotNull();
         // findById llamado 2 veces (una por intento)
-        verify(productoRepository, times(2)).findById(1L);
+        verify(productoRepository, times(2)).findByIdForUpdate(1L);
         verify(productoRepository, times(2)).save(any());
     }
 
@@ -109,7 +110,7 @@ class ProductoServiceOptimisticLockTest {
     @Test
     @DisplayName("OptimisticLock 3 veces → RuntimeException 'Conflicto de concurrencia'")
     void actualizar_fail3Times_throwsRuntimeException() {
-        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(producto));
         when(productoRepository.save(any()))
             .thenThrow(new ObjectOptimisticLockingFailureException(Producto.class, 1L))
             .thenThrow(new ObjectOptimisticLockingFailureException(Producto.class, 1L))
@@ -120,7 +121,7 @@ class ProductoServiceOptimisticLockTest {
             .hasMessageContaining("Conflicto de concurrencia");
 
         // 3 intentos exactos
-        verify(productoRepository, times(3)).findById(1L);
+        verify(productoRepository, times(3)).findByIdForUpdate(1L);
         verify(productoRepository, times(3)).save(any());
     }
 
@@ -129,7 +130,7 @@ class ProductoServiceOptimisticLockTest {
     @Test
     @DisplayName("Producto no encontrado → RuntimeException 'no encontrado'")
     void actualizar_productoNotFound_throwsException() {
-        when(productoRepository.findById(999L)).thenReturn(Optional.empty());
+        when(productoRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> updater.actualizarProducto(source, 999L, dto, "admin@test.cr"))
             .isInstanceOf(RuntimeException.class)
@@ -141,7 +142,7 @@ class ProductoServiceOptimisticLockTest {
     @Test
     @DisplayName("findEmpresaIdById() llamado UNA vez antes del retry loop (fix LAZY)")
     void actualizar_empresaIdReadOnceBeforeLoop() {
-        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(producto));
         when(productoRepository.save(any()))
             .thenThrow(new ObjectOptimisticLockingFailureException(Producto.class, 1L))
             .thenReturn(producto);

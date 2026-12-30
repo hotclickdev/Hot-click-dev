@@ -42,6 +42,7 @@ public class TelegramBotUpdateService {
     @Autowired private TelegramDatosQueryService   datosQueryService;
     @Autowired private TelegramFlujoService        telegramFlujoService;
     @Autowired private com.hotclick.service.telegram.TelegramAbusoService abuso;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
 
     // ── Entrada única desde el webhook ────────────────────────────────────────
 
@@ -60,10 +61,10 @@ public class TelegramBotUpdateService {
      */
     @org.springframework.scheduling.annotation.Async
     public void responderConIa(Long chatId, Long empresaId, String texto, String nombreUsuario, boolean puedeGestionar,
-                             boolean esDueno) {
+                             boolean esDueno, Long usuarioId) {
         try {
             AiCopilotService.ChatConAccionesResultado resultado =
-                aiCopilotService.chatSyncConAcciones(empresaId, texto, nombreUsuario, puedeGestionar, esDueno);
+                aiCopilotService.chatSyncConAcciones(empresaId, texto, nombreUsuario, puedeGestionar, esDueno, usuarioId);
             if (resultado != null) {
                 boolean hayAccionPendiente = resultado.accionPropuesta() != null;
                 bot.enviarMensajeIa(chatId, resultado.texto(), hayAccionPendiente ? null : menuBuilder.tecladoRespuestaIa());
@@ -78,7 +79,9 @@ public class TelegramBotUpdateService {
             if (contieneAlguna(lower, "vend", "venta", "ingres", "cobr", "pedido")) {
                 datos = datosQueryService.mensajeVentasHoy(empresaId);
             } else if (contieneAlguna(lower, "stock", "inventari", "producto", "agotad")) {
-                datos = datosQueryService.mensajeInventario(empresaId);
+                boolean verExistencias = !visibilidadEmpleado.ocultosPara(empresaId, esDueno)
+                    .contains(com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS);
+                datos = datosQueryService.mensajeInventario(empresaId, verExistencias);
             } else if (contieneAlguna(lower, "finanz", "gananc", "utilidad", "ticket")) {
                 if (esDueno) {
                     datos = datosQueryService.mensajeFinanzasMes(empresaId);

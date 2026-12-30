@@ -54,6 +54,14 @@ public class PaymentOrderConfirmationService {
     @Autowired private PagoRepository             pagoRepository;
     @Autowired private StockReservationService    stockReservationService;
     @Autowired private PaymentNotificationsFacade paymentNotificationsFacade;
+
+    /**
+     * S-041: contra entrega de Envío Normal cuyo efectivo confirmó el ADMIN con el pedido ya ENTREGADO. No pasa por el
+     * reclamo (el pedido no vuelve a PAGADO): solo acredita la billetera y avisa, por el mismo punto común.
+     */
+    public void acreditarContraEntregaConfirmada(com.hotclick.model.Pedido pedido, com.hotclick.model.Pago pago) {
+        paymentNotificationsFacade.onPedidoConfirmado(pedido, pago);
+    }
     @Autowired private PosQrVentaService          posQrVentaService;
     @Autowired private PedidoGrupoService         pedidoGrupoService;
     @Autowired @Lazy private EncargoService       encargoService;

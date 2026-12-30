@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import Spinner from '@/components/ui/Spinner'
 import ImagenPrivada from '@/components/ui/ImagenPrivada'
 import { useToast } from '@/components/ui/Toast'
@@ -9,7 +10,6 @@ import {
 } from '@/services/encargoService'
 import EstadoVacioConversacional from '@/prototipo/compartido/motion/EstadoVacioConversacional'
 import { ItemListaStagger, ListaStagger } from '@/prototipo/compartido/motion/ListaStagger'
-import { Chip } from '@/prototipo/compartido/ui'
 import {
   etiquetaEstadoEncargo,
   estiloEstadoEncargo,
@@ -17,9 +17,9 @@ import {
 } from '@/prototipo/compartido/ventaLlegada'
 import { useEncargos, useEncargosKpis } from './useEncargos'
 import EncargoDetalle from './EncargoDetalle'
+import FiltrosEstadoEncargo from './FiltrosEstadoEncargo'
 import { formatPrice } from '@/utils/format'
-
-const FILTROS = ['TODOS', 'PENDIENTE', 'APROBADO', 'PENDIENTE_PAGO', 'PAGADO', 'RECHAZADO', 'VENCIDO'] as const
+import { encargosPorPagar } from '@/prototipo/compartido/kpisEncargos'
 
 type Props = Readonly<{
   titulo?: string
@@ -138,37 +138,13 @@ export default function EncargosPanel({
       {!venta && mostrarKpis && kpis ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <KpiCard label="Pendientes" valor={kpis.pendientes} destacado />
-          <KpiCard label="Por pagar" valor={kpis.pendientePago} />
+          <KpiCard label="Por pagar" valor={encargosPorPagar(kpis)} />
           <KpiCard label="Pagados" valor={kpis.pagados} />
           <KpiCard label="Ticket prom." valor={formatPrice(kpis.ticketPromedioCotizado)} />
         </div>
       ) : null}
 
-      <div
-        data-mm="seller-encargos-filtros"
-        className={venta ? 'flex gap-2 overflow-x-auto' : 'flex flex-wrap gap-2'}
-      >
-        {FILTROS.map((f) => (
-          venta ? (
-            <Chip key={f} activo={filtro === f} onClick={() => setFiltro(f)}>
-              {etiquetaEstadoEncargo(f)}
-            </Chip>
-          ) : (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFiltro(f)}
-              className="text-xs px-3 py-1.5 rounded-full border"
-              style={{
-                borderColor: filtro === f ? 'var(--hc-accent)' : 'var(--hc-border)',
-                background: filtro === f ? 'rgba(231,59,51,0.08)' : 'transparent',
-              }}
-            >
-              {f}
-            </button>
-          )
-        ))}
-      </div>
+      <FiltrosEstadoEncargo filtro={filtro} onCambiar={setFiltro} venta={venta} />
 
       {isLoading ? (
         <div className="flex justify-center py-16"><Spinner /></div>
@@ -221,20 +197,21 @@ export default function EncargosPanel({
 }
 
 function FilaEncargoVenta({ encargo }: { encargo: Encargo }) {
+  const { t } = useTranslation()
   const fotos = [encargo.imagenUrl1, encargo.imagenUrl2, encargo.imagenUrl3].filter(Boolean)
   return (
     <>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-bold">{encargo.productoNombre || `Producto #${encargo.productoId}`}</p>
         <span
-          className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium"
+          className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium"
           style={estiloEstadoEncargo(encargo.estado)}
         >
-          {etiquetaEstadoEncargo(encargo.estado)}
+          {etiquetaEstadoEncargo(encargo.estado, t)}
         </span>
       </div>
-      <p className="text-[11px] text-hc-muted">{encargo.nombreCliente}</p>
-      <p className="text-[11px] text-hc-blue-600">Llegó por {llegadaEncargo(encargo.pedidoId)}</p>
+      <p className="text-[12px] text-hc-muted">{encargo.nombreCliente}</p>
+      <p className="text-[12px] text-hc-blue-600">Llegó por {llegadaEncargo(encargo.pedidoId)}</p>
       {encargo.precioCotizado ? (
         <p className="text-[13px] font-bold text-hc-primary">{formatPrice(encargo.precioCotizado)}</p>
       ) : null}
@@ -250,13 +227,14 @@ function FilaEncargoVenta({ encargo }: { encargo: Encargo }) {
 }
 
 function FilaEncargoClasica({ encargo }: { encargo: Encargo }) {
+  const { t } = useTranslation()
   const fotos = [encargo.imagenUrl1, encargo.imagenUrl2, encargo.imagenUrl3].filter(Boolean)
   return (
     <div className="flex justify-between gap-3">
       <div>
         <p className="font-medium text-sm">{encargo.productoNombre || `Producto #${encargo.productoId}`}</p>
         <p className="text-xs mt-0.5" style={{ color: 'var(--hc-muted)' }}>
-          {encargo.nombreCliente} · {encargo.estado}
+          {encargo.nombreCliente} · {etiquetaEstadoEncargo(encargo.estado, t)}
           {encargo.estadoFulfillment ? ` · ${encargo.estadoFulfillment}` : ''}
         </p>
       </div>
@@ -272,7 +250,7 @@ function FilaEncargoClasica({ encargo }: { encargo: Encargo }) {
 function KpiCard({ label, valor, destacado }: { label: string; valor: number | string; destacado?: boolean }) {
   return (
     <div className="rounded-xl border p-3" style={{ borderColor: 'var(--hc-border)', background: destacado ? 'rgba(231,59,51,0.06)' : undefined }}>
-      <p className="text-[11px]" style={{ color: 'var(--hc-muted)' }}>{label}</p>
+      <p className="text-[12px]" style={{ color: 'var(--hc-muted)' }}>{label}</p>
       <p className="text-lg font-bold" style={{ color: 'var(--hc-text)' }}>{valor}</p>
     </div>
   )

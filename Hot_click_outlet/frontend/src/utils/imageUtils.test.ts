@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ANCHOS_PROXY, extractBucketPath, getOptimizedUrl, getResponsiveImage } from './imageUtils'
+import { ANCHOS_PROXY, extractBucketPath, getOptimizedUrl, getResponsiveImage, urlMiniatura, urlMiniaturaBucket } from './imageUtils'
 import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 const OCI = 'https://objectstorage.us-ashburn-1.oraclecloud.com/n/ns-prueba/b/hotclick-media/o'
@@ -74,5 +74,58 @@ describe('ImagenLiviana', () => {
     const html = renderToStaticMarkup(createElement(ImagenLiviana, { src: 'https://img.clerk.com/a.png', anchos: [160], sizes: '40px', alt: '' }))
     expect(html).toContain('src="https://img.clerk.com/a.png"')
     expect(html).not.toContain('srcSet')
+  })
+})
+
+const UUID = '0a1b2c3d-1111-2222-3333-444455556666'
+
+describe('urlMiniatura', () => {
+  it('foto de producto WebP del bucket: devuelve <clave>_t.webp por convención', () => {
+    expect(urlMiniatura(`${OCI}/productos/${UUID}.webp`, 480)).toBe(`${OCI}/productos/${UUID}_t.webp`)
+    expect(urlMiniaturaBucket(`${OCI}/productos/${UUID}.webp?v=2`)).toBe(`${OCI}/productos/${UUID}_t.webp?v=2`)
+  })
+
+  it('fotos antiguas (JPG/PNG), la propia miniatura y otras carpetas no tienen miniatura', () => {
+    expect(urlMiniatura(`${OCI}/productos/${UUID}.jpg`)).toBe(`${OCI}/productos/${UUID}.jpg`)
+    expect(urlMiniaturaBucket(`${OCI}/productos/${UUID}_t.webp`)).toBeNull()
+    expect(urlMiniaturaBucket(`${OCI}/Empredimientos/${UUID}.webp`)).toBeNull()
+    expect(urlMiniaturaBucket(`${OCI}/productos/${UUID}.webp/../x.webp`)).toBeNull()
+  })
+
+  it('Unsplash: añade fm=webp, w, q=70, auto=format y fit=crop sin pisar lo que ya trae', () => {
+    const u = new URL(urlMiniatura('https://images.unsplash.com/photo-1?ixid=abc', 320))
+    expect(u.searchParams.get('ixid')).toBe('abc')
+    expect(u.searchParams.get('fm')).toBe('webp')
+    expect(u.searchParams.get('w')).toBe('320')
+    expect(u.searchParams.get('q')).toBe('70')
+    expect(u.searchParams.get('auto')).toBe('format')
+    expect(u.searchParams.get('fit')).toBe('crop')
+    const con = new URL(urlMiniatura('https://images.unsplash.com/photo-1?w=900&q=90&fm=jpg', 320))
+    expect(con.searchParams.get('w')).toBe('900')
+    expect(con.searchParams.get('q')).toBe('90')
+    expect(con.searchParams.get('fm')).toBe('jpg')
+  })
+
+  it('otras URLs, vacías o inválidas: la misma', () => {
+    expect(urlMiniatura('https://img.clerk.com/a.png')).toBe('https://img.clerk.com/a.png')
+    expect(urlMiniatura('/assets/x.png')).toBe('/assets/x.png')
+    expect(urlMiniatura(null)).toBe('')
+  })
+})
+
+describe('ImagenLiviana con WebP y Unsplash', () => {
+  it('foto WebP del bucket: arranca por la miniatura (480w) y suma anchos mayores del proxy', () => {
+    const html = renderToStaticMarkup(createElement(ImagenLiviana, { src: `${OCI}/productos/${UUID}.webp`, anchos: [240, 480, 640], sizes: '50vw', alt: '' }))
+    expect(html).toContain(`src="${OCI}/productos/${UUID}_t.webp"`)
+    expect(html).toContain('_t.webp 480w')
+    expect(html).toContain('w=640 640w')
+    expect(html).not.toContain('w=240')
+  })
+
+  it('Unsplash: srcset directo en WebP', () => {
+    const html = renderToStaticMarkup(createElement(ImagenLiviana, { src: 'https://images.unsplash.com/photo-1', anchos: [320, 640], sizes: '50vw', alt: '' }))
+    expect(html).toContain('fm=webp')
+    expect(html).toContain('w=320')
+    expect(html).toContain('640w')
   })
 })

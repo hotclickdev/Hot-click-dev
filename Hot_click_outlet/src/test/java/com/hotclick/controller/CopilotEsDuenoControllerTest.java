@@ -69,6 +69,7 @@ class CopilotEsDuenoControllerTest {
 
         RateLimiter limiter = mock(RateLimiter.class);
         when(limiter.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(limiter.tryAcquireEstricto(anyString(), anyInt(), anyInt())).thenReturn(true);
         TextModerationService moderacion = mock(TextModerationService.class);
         when(moderacion.moderar(any(String[].class))).thenReturn(new TextModerationService.ModerationResult(true, null));
 
@@ -133,7 +134,7 @@ class CopilotEsDuenoControllerTest {
 
     private boolean capturar() {
         ArgumentCaptor<Boolean> esDueno = ArgumentCaptor.forClass(Boolean.class);
-        verify(copilot).chatStream(eq(EMPRESA), anyString(), any(SseEmitter.class), esDueno.capture());
+        verify(copilot).chatStream(eq(EMPRESA), anyString(), any(SseEmitter.class), esDueno.capture(), any());
         return esDueno.getValue();
     }
 

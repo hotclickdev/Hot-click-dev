@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.exception.AdminProtegidoException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.model.Rol;
 import com.hotclick.model.Usuario;
@@ -7,12 +8,15 @@ import com.hotclick.repository.RolRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class AdminUsuarioService {
@@ -24,6 +28,7 @@ public class AdminUsuarioService {
     @Autowired private RolRepository rolRepository;
     @Autowired private com.hotclick.security.LiberadorFallos liberadorFallos;
     @Autowired private SesionesUsuarioService sesionesUsuarioService;
+    @Autowired private AuditoriaAdminRegistroService auditoria;
 
     @Transactional(readOnly = true)
     public List<Usuario> listarTodos() {
@@ -49,10 +54,13 @@ public class AdminUsuarioService {
         Rol entidadRol = rolRepository.findByNombreRol(rol)
             .orElseThrow(() -> new IllegalStateException("Rol '" + rol + "' no existe en la BD"));
         Usuario usuario = usuarioConRoles(id);
+        Integer estadoAntes = usuario.getEstado();
         usuario.setEstado(Constants.ESTADO_ACTIVO);
         usuario.getRoles().clear();
         usuario.getRoles().add(entidadRol);
         usuarioRepository.save(usuario);
+        auditar(AuditoriaAdminRegistroService.USUARIO_APROBADO, id,
+            "estado " + estadoAntes + "→" + Constants.ESTADO_ACTIVO + ", rol " + rol);
         return rol;
     }
 
@@ -63,25 +71,30 @@ public class AdminUsuarioService {
         }
         Rol rol = rolRepository.findByNombreRol(rolNombre.trim())
             .orElseThrow(() -> new IllegalArgumentException("Rol '" + rolNombre + "' no existe"));
+        if (!Constants.ROL_ADMIN.equals(rol.getNombreRol())) {
+            protegerAdmin(id);
+        }
         Usuario usuario = usuarioConRoles(id);
+        String rolesAntes = usuario.getRoles().stream().map(Rol::getNombreRol).sorted().collect(Collectors.joining(","));
         usuario.getRoles().clear();
         usuario.getRoles().add(rol);
         usuarioRepository.save(usuario);
+        auditar(AuditoriaAdminRegistroService.USUARIO_ROL, id, "rol " + rolesAntes + "→" + rol.getNombreRol());
     }
 
     public void rechazar(Long id) {
-        setEstado(id, Constants.ESTADO_ELIMINADO);
+        setEstado(id, Constants.ESTADO_ELIMINADO, AuditoriaAdminRegistroService.USUARIO_RECHAZADO);
     }
 
     public void eliminar(Long id) {
-        setEstado(id, Constants.ESTADO_ELIMINADO);
+        setEstado(id, Constants.ESTADO_ELIMINADO, AuditoriaAdminRegistroService.USUARIO_ELIMINADO);
     }
 
     public String cambiarEstado(Long id, int nuevoEstado) {
         if (nuevoEstado != Constants.ESTADO_ACTIVO && nuevoEstado != Constants.ESTADO_INACTIVO) {
             throw new IllegalArgumentException("Estado inválido (usa 1=activo, 2=inactivo)");
         }
-        setEstado(id, nuevoEstado);
+        setEstado(id, nuevoEstado, AuditoriaAdminRegistroService.USUARIO_ESTADO);
         return nuevoEstado == Constants.ESTADO_ACTIVO ? "Usuario activado" : "Usuario desactivado";
     }
 
@@ -93,16 +106,22 @@ public class AdminUsuarioService {
         usuario.setEstado(Constants.ESTADO_ACTIVO);
         usuario.setMotivoEliminacion(null);
         usuarioRepository.save(usuario);
+        auditar(AuditoriaAdminRegistroService.USUARIO_RESTAURADO, id,
+            "estado " + Constants.ESTADO_ELIMINADO + "→" + Constants.ESTADO_ACTIVO);
     }
 
     public void bloquear(Long id) {
+        protegerAdmin(id);
         Usuario usuario = usuario(id);
         if (usuario.getEstado() != null && usuario.getEstado() == Constants.ESTADO_ELIMINADO) {
             throw new IllegalArgumentException("No se puede bloquear un usuario eliminado");
         }
+        Integer estadoAntes = usuario.getEstado();
         usuario.setEstado(Constants.ESTADO_SUSPENDIDO);
         usuarioRepository.save(usuario);
         sesionesUsuarioService.cortarSesiones(usuario);
+        auditar(AuditoriaAdminRegistroService.USUARIO_BLOQUEADO, id,
+            "estado " + estadoAntes + "→" + Constants.ESTADO_SUSPENDIDO);
     }
 
     public void desbloquear(Long id) {
@@ -116,6 +135,32 @@ public class AdminUsuarioService {
         // Los contadores de fallos (global y por IP) se limpian junto con bloqueadoHasta: si no, el primer error
         // después del desbloqueo volvía a bloquear la cuenta.
         liberadorFallos.liberar(usuario.getId()); // tras el commit y en transacción aparte
+        auditar(AuditoriaAdminRegistroService.USUARIO_DESBLOQUEADO, id,
+            "estado " + Constants.ESTADO_SUSPENDIDO + "→" + Constants.ESTADO_ACTIVO);
+    }
+
+    /**
+     * F3a-004: si el objetivo es un ADMIN activo, rechaza la acción cuando es la propia cuenta de quien la pide
+     * o cuando es el último admin activo (409). Sobre usuarios que no son admin no hace nada.
+     */
+    private void protegerAdmin(Long id) {
+        if (usuarioRepository.countAdminActivoPorId(id) == 0) {
+            return;
+        }
+        if (esCuentaPropia(id)) {
+            throw new AdminProtegidoException(AdminProtegidoException.MENSAJE_PROPIA_CUENTA);
+        }
+        if (usuarioRepository.countAdminsActivos() <= 1) {
+            throw new AdminProtegidoException(AdminProtegidoException.MENSAJE_ULTIMO_ADMIN);
+        }
+    }
+
+    private boolean esCuentaPropia(Long id) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getName() == null) {
+            return false;
+        }
+        return usuarioRepository.findByCorreo(auth.getName()).map(u -> id.equals(u.getId())).orElse(false);
     }
 
     private Usuario usuario(Long id) {
@@ -128,8 +173,17 @@ public class AdminUsuarioService {
             .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
     }
 
-    private void setEstado(Long id, int estado) {
+    /** Solo ids y estados: nada de correo, contraseña, cédula ni tokens del usuario afectado. */
+    private void auditar(String accion, Long usuarioId, String detalle) {
+        auditoria.registrarAccionAdmin(accion, "USUARIO", usuarioId, null, detalle);
+    }
+
+    private void setEstado(Long id, int estado, String accion) {
+        if (estado != Constants.ESTADO_ACTIVO) {
+            protegerAdmin(id);
+        }
         Usuario usuario = usuario(id);
+        Integer estadoAntes = usuario.getEstado();
         usuario.setEstado(estado);
         // Motivo: ELIMINADO desde aquí es siempre decisión de admin (no reinvitable); al volver a ACTIVO se limpia.
         if (estado == Constants.ESTADO_ELIMINADO) {
@@ -142,6 +196,7 @@ public class AdminUsuarioService {
         if (estado != Constants.ESTADO_ACTIVO) {
             sesionesUsuarioService.cortarSesiones(usuario);
         }
+        auditar(accion, id, "estado " + estadoAntes + "→" + estado);
     }
 
     private Map<String, Object> filaOperador(Usuario usuario) {

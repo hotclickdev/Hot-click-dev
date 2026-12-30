@@ -21,7 +21,7 @@ export default function TiendaNoDisponible() {
           icono={<IconoBuscarNada />}
           titulo={t('tienda.noDisponibleTitulo')}
           texto={t('tienda.noDisponibleTexto')}
-          accion={{ texto: t('tienda.verProductosHotclick'), to: '/productos' }}
+          accion={{ texto: t('tienda.verProductosHotclick'), to: '/categorias' }}
           secundaria={{ texto: t('tienda.irAHotclick'), to: '/' }}
         />
       </main>

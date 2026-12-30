@@ -3,20 +3,25 @@
  * Run: pnpm exec playwright test tests/seller-wizard-errors.spec.ts
  */
 import { test, expect, type Page, type Route } from '@playwright/test'
-import { entrarSeller, expectPaso } from './seller-wizard-helpers'
+import { entrarSeller } from './seller-wizard-helpers'
 
 test.use(process.env.CI ? {} : { channel: 'chrome' })
 
 test.describe('Wizard errores / edge PYME', () => {
-  test('bodega: Continuar vacío muestra role=alert', async ({ page }) => {
+  test('bodega: Guardar vacío marca todos los campos y enfoca el primero', async ({ page }) => {
     await entrarSeller(page, 'PYME')
-    await expectPaso(page, '/pyme/bodegas/nueva', 'Paso 1 de 4', 'Nombre de la bodega')
-    await page.getByRole('button', { name: 'Continuar' }).click()
-    const alerta = page.getByRole('alert')
-    await expect(alerta).toBeVisible()
-    await expect(alerta).toHaveText('El nombre es obligatorio.')
-    await expect(page.getByText('Paso 1 de 4')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Nombre de la bodega' })).toBeVisible()
+    let envios = 0
+    await page.route('**/api/bodegas', async (route: Route) => {
+      if (route.request().method() === 'POST') envios += 1
+      return route.fallback()
+    })
+    await page.goto('/pyme/bodegas/nueva', { waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: 'Guardar bodega' }).click()
+    for (const texto of ['El nombre es obligatorio.', 'Elegí la provincia.', 'Elegí el cantón.', 'Escribí la dirección exacta.']) {
+      await expect(page.getByText(texto)).toBeVisible()
+    }
+    await expect(page.getByLabel('Nombre de la bodega')).toBeFocused()
+    expect(envios).toBe(0)
   })
 
   test('producto catálogo: Continuar en identidad vacía muestra alert', async ({ page }) => {
@@ -35,23 +40,18 @@ test.describe('Wizard errores / edge PYME', () => {
     await expect(page.getByText('Paso 3 de 5')).toBeVisible()
   })
 
-  test('bodega: doble Continuar inválido → un solo alert, sin saltar paso', async ({ page }) => {
+  test('bodega: una tarifa de envío inválida abre «Más opciones»', async ({ page }) => {
     await entrarSeller(page, 'PYME')
-    await expectPaso(page, '/pyme/bodegas/nueva', 'Paso 1 de 4', 'Nombre de la bodega')
-    const continuar = page.getByRole('button', { name: 'Continuar' })
-    await Promise.all([continuar.click(), continuar.click()])
-    await expect(page.getByRole('alert')).toHaveCount(1)
-    await expect(page.getByRole('alert')).toHaveText('El nombre es obligatorio.')
-    await expect(page.getByText('Paso 1 de 4')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Nombre de la bodega' })).toBeVisible()
-    await expect(page.getByText('Paso 2 de 4')).toHaveCount(0)
-  })
-
-  test('reduced-motion: bodega nueva sigue mostrando Paso 1 de 4', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await entrarSeller(page, 'PYME')
-    await expectPaso(page, '/pyme/bodegas/nueva', 'Paso 1 de 4', 'Nombre de la bodega')
-    await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible()
+    await page.goto('/pyme/bodegas/nueva', { waitUntil: 'domcontentloaded' })
+    const opciones = page.getByRole('button', { name: /Más opciones/ })
+    await opciones.click()
+    await page.getByRole('switch', { name: 'Activar envío propio en esta bodega' }).click()
+    await page.getByLabel('Tarifa por viaje (₡)').fill('10,5')
+    await opciones.click()
+    await expect(page.getByLabel('Tarifa por viaje (₡)')).toBeHidden()
+    await page.getByRole('button', { name: 'Guardar bodega' }).click()
+    await expect(opciones).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByText(/La tarifa tiene que ser un monto entero/)).toBeVisible()
   })
 
   test('bodega: pide teléfono, lo manda y muestra el límite del plan (403)', async ({ page }) => {
@@ -84,30 +84,27 @@ test.describe('Wizard errores / edge PYME', () => {
         }),
       })
     })
-    await expectPaso(page, '/pyme/bodegas/nueva', 'Paso 1 de 4', 'Nombre de la bodega')
-    const continuar = page.getByRole('button', { name: 'Continuar' })
+    await page.goto('/pyme/bodegas/nueva', { waitUntil: 'domcontentloaded' })
     await page.getByLabel('Nombre de la bodega').fill('Bodega Central')
-    await continuar.click()
-    await expect(page.getByText('Paso 2 de 4')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Ubicación de despacho' })).toBeVisible()
     await page.getByRole('combobox', { name: /^Provincia/ }).selectOption('San José')
     await page.getByRole('combobox', { name: /^Cantón/ }).selectOption('San José')
     await expect(page.getByText('No se pudo cargar la división del IGN')).toHaveCount(0)
     await page.getByRole('combobox', { name: /^Distrito/ }).selectOption('Carmen')
     await page.getByLabel('Dirección exacta', { exact: true }).fill('San José, Costa Rica')
-    await continuar.click()
-    await expect(page.getByText('Paso 3 de 4')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Teléfono' })).toBeVisible()
-    await continuar.click()
-    await expect(page.getByRole('alert')).toHaveText('El teléfono es obligatorio.')
-    // Click (no solo focus): deja el cursor después del +506 que precarga PhoneField.
-    await page.getByLabel('Teléfono de la bodega').click()
+    const telefono = page.getByLabel('Teléfono de la bodega')
+    // El teléfono del negocio ya viene puesto; se borra para probar que es obligatorio.
+    await expect(telefono).toHaveValue('+506 0000-0006')
+    await telefono.click()
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.press('Delete')
+    await page.getByRole('button', { name: 'Guardar bodega' }).click()
+    await expect(page.getByText('El teléfono es obligatorio.')).toBeVisible()
+    await page.keyboard.type('00000009')
+    await expect(telefono).toHaveValue('+506 0000-0009')
+    // Seleccionar todo y escribir reemplaza el número completo, sin perder dígitos.
+    await page.keyboard.press('ControlOrMeta+A')
     await page.keyboard.type('00000002')
-    await expect(page.getByLabel('Teléfono de la bodega')).toHaveValue('+506 0000-0002')
-    await continuar.click()
-    await expect(page.getByText('Paso 4 de 4')).toBeVisible()
-    // Guardia anti doble clic: el último paso ignora clics los primeros 600 ms (ARMADO_FINAL_MS).
-    await page.waitForTimeout(700)
+    await expect(telefono).toHaveValue('+506 0000-0002')
     await page.getByRole('button', { name: 'Guardar bodega' }).click()
     await expect(page.getByText('Has alcanzado el límite de bodegas de tu plan (2/2).')).toBeVisible()
     expect(cuerpo).toMatchObject({
@@ -139,16 +136,16 @@ async function pedidoPyme(page: Page, estado: string) {
 }
 
 test.describe('Pedido sin pago confirmado PYME (BUG-02)', () => {
-  test('SINPE sin comprobante: esperando pago y sin Confirmar envío', async ({ page }) => {
+  test('SINPE sin comprobante: esperando pago y sin «Ya lo envié»', async ({ page }) => {
     await pedidoPyme(page, 'PENDIENTE_COMPROBANTE')
     await expect(page.getByText('Esperando pago', { exact: true })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('Podés despacharlo cuando se confirme el pago.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Confirmar envío' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Ya lo envié' })).toHaveCount(0)
   })
 
-  test('pago confirmado: Pendiente de envío con Confirmar envío', async ({ page }) => {
+  test('pago confirmado: Por preparar con «Ya lo envié»', async ({ page }) => {
     await pedidoPyme(page, 'PAGADO')
-    await expect(page.getByText('Pendiente de envío', { exact: true })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('button', { name: 'Confirmar envío' })).toBeVisible()
+    await expect(page.getByText('Por preparar', { exact: true })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: 'Ya lo envié' })).toBeVisible()
   })
 })

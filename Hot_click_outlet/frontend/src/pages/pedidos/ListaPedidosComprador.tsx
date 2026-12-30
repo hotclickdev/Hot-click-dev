@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { formatPrice } from '@/utils/format'
-import { fechaConAnio, fechaCorta, miniaturasDePedido } from '../perfil/cuenta/cuentaHelpers'
+import { fechaConAnio, miniaturasDePedido, textoProductosPedido } from '../perfil/cuenta/cuentaHelpers'
 import { IcoChevron } from '../perfil/cuenta/iconosCuenta'
 import { Miniatura } from '../perfil/cuenta/piezasCuenta'
 import ChipEstadoPedido from './ChipEstadoPedido'
+import { pieTarjetaPedido } from './pieTarjetaPedido'
 import {
-  FILTROS_PEDIDOS, cantidadProductos, filtrarPedidos, paquetesEntregados, tiendasDelPedido,
+  FILTROS_PEDIDOS, cantidadProductos, filtrarPedidos, tiendasDelPedido,
   type FiltroPedidos, type PedidoComprador,
 } from './pedidoVistaHelpers'
 
@@ -16,32 +17,11 @@ type ListaPedidosCompradorProps = {
   onFiltro: (filtro: FiltroPedidos) => void
 }
 
-/** Línea del pie de cada tarjeta: Figma `28:1358` (varios paquetes) y `28:1376` / `28:1394` (un paquete). */
-function usePie(pedido: PedidoComprador, idioma: string): string {
-  const { t } = useTranslation()
-  if (pedido.paquetes.length > 1) {
-    return t('misPedidos.resumenPaquetes', {
-      paquetes: t('misPedidos.paquetes', { count: pedido.paquetes.length }),
-      entregados: t('misPedidos.paquetesEntregados', { count: paquetesEntregados(pedido) }),
-    })
-  }
-  const unico = pedido.paquetes[0]
-  const llegada = fechaCorta(unico.fechaEntregaEstimada, idioma)
-  switch (pedido.estado) {
-    case 'ENTREGADO': return t('misPedidos.pie.entregadoEl', { fecha: fechaCorta(unico.fechaEntregaReal ?? unico.fechaPedido, idioma) })
-    case 'ENVIADO': return llegada ? t('misPedidos.pie.llegaEl', { fecha: llegada }) : t('misPedidos.pie.enCamino')
-    case 'LISTO_RETIRO': return t('misPedidos.pie.listoRetiro')
-    case 'EN_PREPARACION': return t('misPedidos.pie.enPreparacion')
-    case 'PAGADO': return t('misPedidos.pie.pagado')
-    case 'CANCELADO': return t('misPedidos.pie.cancelado')
-    default: return t('misPedidos.pie.pendiente')
-  }
-}
-
 function TarjetaPedido({ pedido }: { pedido: PedidoComprador }) {
   const { t, i18n } = useTranslation()
-  const pie = usePie(pedido, i18n.language)
+  const pie = pieTarjetaPedido(t, pedido, i18n.language)
   const fotos = miniaturasDePedido(pedido.paquetes, 2)
+  const nombres = textoProductosPedido(t, pedido.paquetes)
   const productos = cantidadProductos(pedido)
   const tiendas = tiendasDelPedido(pedido)
   const etiqueta = /^\d+$/.test(pedido.numero) ? `#${pedido.numero}` : pedido.numero
@@ -59,7 +39,9 @@ function TarjetaPedido({ pedido }: { pedido: PedidoComprador }) {
       </div>
       <div className="flex items-center gap-2">
         {fotos.map((f, i) => <Miniatura key={i} src={f.src} tam={52} />)}
-        <div className="flex min-w-0 flex-1 flex-col items-end gap-px">
+        {/* Nombre del producto: sin foto, el número solo no distingue un pedido de otro (QA C-009). */}
+        <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-hc-n-900">{nombres}</p>
+        <div className="flex shrink-0 flex-col items-end gap-px">
           <p className="font-display text-[15px] font-bold text-hc-n-900">{formatPrice(pedido.total)}</p>
           {detalle && <p className="text-[12px] text-hc-n-600">{detalle}</p>}
         </div>
@@ -87,7 +69,7 @@ export default function ListaPedidosComprador({ pedidos, filtro, onFiltro }: Lis
     <div className="flex flex-col lg:mx-auto lg:w-full lg:max-w-[560px]">
       {/* En escritorio no hay barra interna: el título de la pantalla es este h1 (Figma no dibuja la versión de escritorio). */}
       <h1 className="hidden font-display text-[28px] font-bold leading-[normal] text-hc-n-900 lg:block lg:pt-8">{t('cuenta.menu.pedidos')}</h1>
-      <div role="tablist" aria-label={t('misPedidos.filtros.etiqueta')} className="flex gap-2 overflow-x-auto pb-1 pl-4 pt-[14px] [scrollbar-width:none] lg:pl-0">
+      <div role="tablist" aria-label={t('misPedidos.filtros.etiqueta')} className="flex gap-2 overflow-x-auto pt-[7px] pl-4 [scrollbar-width:none] lg:pl-0">
         {FILTROS_PEDIDOS.map((id) => {
           const activo = id === filtro
           return (
@@ -97,9 +79,11 @@ export default function ListaPedidosComprador({ pedidos, filtro, onFiltro }: Lis
               role="tab"
               aria-selected={activo}
               onClick={() => onFiltro(id)}
-              className={`shrink-0 rounded-full border px-[14px] py-2 text-[13px] font-medium leading-[normal] ${activo ? 'border-hc-blue-600 bg-hc-blue-600 text-hc-n-0' : 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'}`}
+              className="group flex min-h-11 shrink-0 items-center text-[13px] font-medium leading-[normal] focus-visible:outline-none"
             >
-              {t(`misPedidos.filtros.${id}`)}
+              <span className={`rounded-full border px-[14px] py-2 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-hc-focus-ring ${activo ? 'border-hc-blue-600 bg-hc-blue-600 text-hc-n-0' : 'border-hc-n-200 bg-hc-n-0 text-hc-n-900'}`}>
+                {t(`misPedidos.filtros.${id}`)}
+              </span>
             </button>
           )
         })}

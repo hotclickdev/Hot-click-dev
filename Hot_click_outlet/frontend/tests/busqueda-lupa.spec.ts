@@ -66,6 +66,25 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
     await expect(panel.getByText('Buscar con una foto')).toBeVisible()
   })
 
+  test('sugiere un producto que no está en la primera página del catálogo', async ({ page }) => {
+    await preparar(page)
+    await page.route('**/api/productos?*', (route) => {
+      const params = new URL(route.request().url()).searchParams
+      const tamano = Math.min(Number(params.get('size')), 50)
+      const desde = Number(params.get('page')) * tamano
+      const content = Array.from({ length: Math.max(0, Math.min(tamano, 120 - desde)) }, (_, i) => ({
+        id: desde + i + 1, nombreProducto: desde + i === 119 ? 'Taladro percutor' : `Artículo ${desde + i + 1}`,
+        precioVenta: 1000, stockActual: 1,
+      }))
+      return route.fulfill({ json: { success: true, data: { content, totalElements: 120 } } })
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await page.getByRole('searchbox', { name: 'Buscar' }).fill('taladro')
+    await expect(page.getByRole('region', { name: 'Buscar en HotClick' })
+      .getByRole('button', { name: /^Taladro percutor ₡/ })).toBeVisible()
+  })
+
   test('un payload no se ejecuta y la navegación queda dentro de HotClick', async ({ page }) => {
     await preparar(page)
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -106,8 +125,9 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
   test('en móvil el panel de búsqueda activa sigue el mismo recorrido', async ({ page }) => {
     await preparar(page)
     await page.setViewportSize({ width: 390, height: 844 })
+    // Mixto 4: en el inicio el header móvil no trae buscador (van las pestañas); se abre desde Buscar de la barra inferior.
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await page.getByRole('button', { name: 'Buscá o describí lo que necesitás' }).click()
+    await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Buscar' }).click()
     const dialogo = page.getByRole('dialog', { name: 'Buscar en HotClick' })
     await dialogo.getByRole('searchbox').fill('regalo para mi mamá')
     await expect(dialogo.getByText('Preguntale al asistente')).toBeVisible()
@@ -120,9 +140,14 @@ test.describe('Lupa: resultados, seguridad y navegación', () => {
     await preparar(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    const casilla = page.getByRole('button', { name: /regalo a mi pareja|accesorio para mi celular|perro o mi gato|cuidar mi piel|Juguetes para niños/i })
-    await expect(casilla).toBeVisible()
-    await expect(casilla).toHaveClass(/text-hc-blue-600/)
-    await expect(casilla).toHaveClass(/font-semibold/)
+    const casillas = page.getByRole('button', { name: /regalo a mi pareja|accesorio para mi celular|perro o mi gato|cuidar mi piel|Juguetes para niños/i })
+    // Mixto 4: el asistente está en el hero y en el bloque 2 de la pestaña Marcas; las dos casillas cumplen lo mismo.
+    await expect(casillas).toHaveCount(2)
+    await expect(page.getByRole('region', { name: /Preguntale al asistente/ }).locator(casillas)).toHaveCount(1)
+    for (const casilla of [casillas.first(), casillas.last()]) {
+      await expect(casilla).toBeVisible()
+      await expect(casilla).toHaveClass(/text-hc-blue-600/)
+      await expect(casilla).toHaveClass(/font-semibold/)
+    }
   })
 })

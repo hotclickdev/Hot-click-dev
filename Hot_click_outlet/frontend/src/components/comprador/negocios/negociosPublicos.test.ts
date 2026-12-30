@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import i18n from '@/i18n'
 import type { NegocioPublico } from '@/services/negocioService'
-import { PLANES_DIRECTORIO, normalizarListaNegocios, planDesdeParam, rutaDirectorioPlan, rutaTienda } from './negociosPublicos'
+import { normalizarListaNegocios, rutaTienda } from './negociosPublicos'
 import { claveBusquedaNegocios } from './useBuscarNegocios'
 import InsigniaPlan from './InsigniaPlan'
 import FilaNegocio from './FilaNegocio'
@@ -14,20 +13,8 @@ import type { SearchPanelModel } from '@/components/ui/searchPanel/useSearchPane
 const luna: NegocioPublico = { slug: 'casa-luna-506', nombre: 'Casa Luna 506', logoUrl: '', categoria: 'Hogar', plan: 'PYME', productos: 8 }
 
 describe('negocios públicos · directorio por plan', () => {
-  it('tres entradas en orden: Emprendimientos, Pymes, Negocio Plus', () => {
-    expect(PLANES_DIRECTORIO.map((p) => p.alias)).toEqual(['emprendimientos', 'pymes', 'negocio-plus'])
-    expect(PLANES_DIRECTORIO.map((p) => i18n.t(p.nav, { lng: 'es' }))).toEqual(['Emprendimientos', 'Pymes', 'Negocio Plus'])
-  })
-
-  it('rutas: directorio filtrado y tienda por slug', () => {
-    expect(rutaDirectorioPlan('pymes')).toBe('/negocios?plan=pymes')
+  it('ruta de la tienda por slug', () => {
     expect(rutaTienda({ slug: 'casa luna' })).toBe('/tienda/casa%20luna')
-  })
-
-  it('planDesdeParam: solo alias conocidos', () => {
-    expect(planDesdeParam('negocio-plus')?.plan).toBe('NEGOCIO_PLUS')
-    expect(planDesdeParam('oro')).toBeNull()
-    expect(planDesdeParam(null)).toBeNull()
   })
 
   it('normalizarListaNegocios descarta basura', () => {

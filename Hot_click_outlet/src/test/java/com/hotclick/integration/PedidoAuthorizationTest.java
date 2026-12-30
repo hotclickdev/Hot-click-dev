@@ -59,7 +59,7 @@ class PedidoAuthorizationTest extends BaseIntegrationTest {
         userPedido.setCostoTotalProductos(15000);
         userPedido.setUtilidadBruta(0);
         userPedido.setMetodoPago("SINPE");
-        userPedido.setMetodoEnvio(Constants.ENVIO_RETIRO);
+        userPedido.setMetodoEnvio("DOMICILIO"); // fixture de envío (N-030)
         userPedido.setCostoEnvio(0);
         userPedido.setDescuentoTotal(0);
         userPedido.setMontoImpuesto(0);

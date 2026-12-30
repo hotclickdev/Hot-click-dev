@@ -107,7 +107,10 @@ export async function eliminarCapturaItem(id: string) {
   await db.delete('capturaQueue', id)
 }
 
-/** Comprime a JPEG ~1280px calidad 0.7. Falla visible si el canvas no puede. */
+/**
+ * Comprime a ~1280px: WebP 0,75 si el navegador lo codifica de verdad (pesa menos para la cola offline y la
+ * subida), si no JPEG 0,7. Falla visible si el canvas no puede.
+ */
 export async function comprimirImagenCaptura(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   const max = 1280
@@ -121,14 +124,10 @@ export async function comprimirImagenCaptura(file: File): Promise<Blob> {
   if (!ctx) throw new Error('No se pudo comprimir la foto')
   ctx.drawImage(bitmap, 0, 0, w, h)
   bitmap.close()
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) reject(new Error('Foto demasiado grande o formato no soportado'))
-        else resolve(blob)
-      },
-      'image/jpeg',
-      0.7,
-    )
-  })
+  const aBlob = (tipo: string, calidad: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, tipo, calidad))
+  const webp = await aBlob('image/webp', 0.75)
+  if (webp && webp.type === 'image/webp' && webp.size > 0) return webp
+  const jpeg = await aBlob('image/jpeg', 0.7)
+  if (!jpeg) throw new Error('Foto demasiado grande o formato no soportado')
+  return jpeg
 }

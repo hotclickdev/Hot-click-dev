@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
 import { useVerificarCorreoOtp } from '@/hooks/useVerificarCorreoOtp'
 
 /** Aviso persistente (gate suave) mientras el correo del dueño no está verificado. */
 export default function VerificacionCorreoBanner() {
+  const { t } = useTranslation()
   const correoVerificado = useAuthStore((s) => s.correoVerificado)
   const userEmail = useAuthStore((s) => s.userEmail)
   const [abierto, setAbierto] = useState(false)
@@ -29,21 +31,21 @@ export default function VerificacionCorreoBanner() {
       role="status"
     >
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <span>Verificá tu correo para poder activar un plan de pago.</span>
+        <span>{t('comprador.app.verificaCorreo')}</span>
         <button
           type="button"
           onClick={alternar}
           className="font-semibold underline"
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
         >
-          {abierto ? 'Ocultar' : 'Verificar ahora'}
+          {abierto ? t('comprador.app.ocultar') : t('comprador.app.verificarAhora')}
         </button>
       </div>
       {abierto ? (
         <form onSubmit={otp.verificar} className="flex flex-wrap items-center justify-center gap-2">
           <input
             type="text" inputMode="numeric" pattern="[0-9]*" maxLength={6}
-            placeholder="Código de 6 dígitos"
+            placeholder={t('comprador.app.codigo6')}
             value={otp.codigoVerif}
             onChange={(e) => otp.setCodigoVerif(e.target.value.replace(/\D/g, '').slice(0, 6))}
             className="px-2 py-1 rounded-md text-sm text-center"
@@ -55,7 +57,7 @@ export default function VerificacionCorreoBanner() {
             className="font-semibold underline disabled:opacity-50"
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
           >
-            {otp.loading ? 'Verificando…' : 'Confirmar'}
+            {otp.loading ? t('comprador.app.verificando') : t('comprador.app.confirmar')}
           </button>
           <button
             type="button"
@@ -64,7 +66,7 @@ export default function VerificacionCorreoBanner() {
             className="underline disabled:opacity-50"
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
           >
-            {otp.reenvioLoad ? 'Enviando…' : 'Reenviar código'}
+            {otp.reenvioLoad ? t('comprador.app.enviando') : t('comprador.app.reenviarCodigo')}
           </button>
           {otp.aviso ? <span className="w-full text-xs" role="status">{otp.aviso}</span> : null}
           {otp.error ? <span className="w-full text-xs" role="alert">{otp.error}</span> : null}

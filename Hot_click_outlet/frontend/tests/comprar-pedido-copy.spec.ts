@@ -38,7 +38,7 @@ test.describe('Comprar — lenguaje de pedido', () => {
   test('banner de retorno y página de pedido dicen pedido, no carrito', async ({ page }) => {
     await mockApiYSeedPedido(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/productos', { waitUntil: 'domcontentloaded' })
+    await page.goto('/productos?q=audifonos', { waitUntil: 'domcontentloaded' })
 
     await expect(page.getByText(/en el pedido/i)).toBeVisible()
     const verPedido = page.getByRole('link', { name: /ver pedido/i }).first()

@@ -4,18 +4,26 @@ import { rutaVolver } from '@/pages/plataforma/tiendaRapida'
 import CabeceraAtras from '../ui/CabeceraAtras'
 import { Boton } from '@/prototipo/compartido/ui'
 import { RUTA_EMPRENDEDOR } from '../constants'
-import { mensajeErrorProducto, publicarProductoVendedor } from '@/prototipo/compartido/catalogoVendedorApi'
+import {
+  mensajeErrorProducto,
+  publicarProductoVendedor,
+  type ResultadoPublicacion,
+} from '@/prototipo/compartido/catalogoVendedorApi'
+import { crearClaveAlta } from '@/utils/claveAlta'
+import { textoExitoPublicacion } from '@/prototipo/compartido/exitoPublicacionProducto'
 import FormularioPorPasos from '@/prototipo/compartido/FormularioPorPasos'
 import PasosProductoVendedor from '@/prototipo/compartido/PasosProductoVendedor'
 import useFormProductoVendedor from '@/prototipo/compartido/useFormProductoVendedor'
 import { tituloFormProducto } from '@/prototipo/compartido/personalizadoProductoHelpers'
 import { pasosProducto, validarPasoProducto } from '@/prototipo/compartido/productoVendedorPasos'
+import { RequiereBodega } from '@/prototipo/compartido/AvisoSinBodega'
 import PantallaExitoWizard, {
   navegarConTransicion,
 } from '@/prototipo/compartido/motion/PantallaExitoWizard'
 
 type Props = Readonly<{ personalizado?: boolean }>
 
+const RUTA_NUEVA_BODEGA = `${RUTA_EMPRENDEDOR}/opciones/bodegas/nueva`
 const TOTAL_FLUJO_NUEVO = 5
 const AUTO_CIERRE_EXITO_MS = 2200
 
@@ -28,7 +36,9 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
   const form = useFormProductoVendedor(personalizado)
   const pasos = useMemo(() => pasosProducto(personalizado, false), [personalizado])
   const idPaso = pasos[form.paso]?.id
+  const [claveAlta] = useState(crearClaveAlta)
   const [exito, setExito] = useState(false)
+  const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
 
   function irAProductos() {
     navegarConTransicion(() => navigate(volver ?? `${RUTA_EMPRENDEDOR}/productos`))
@@ -44,7 +54,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
     form.setGuardando(true)
     form.setErrorSubmit(null)
     try {
-      await publicarProductoVendedor(form.payloadPublicacion())
+      setResultado(await publicarProductoVendedor(form.payloadPublicacion(), claveAlta))
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo publicar el producto.'))
@@ -54,11 +64,12 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
   }
 
   if (exito) {
+    const texto = textoExitoPublicacion(resultado)
     return (
       <main className="flex flex-col gap-[22px] px-5 py-8">
         <PantallaExitoWizard
-          titulo="Producto publicado"
-          mensaje="Ya está en tu catálogo. Podés seguir editándolo cuando quieras."
+          titulo={texto.titulo}
+          mensaje={texto.mensaje}
           accion={<Boton onClick={irAProductos}>Ver productos</Boton>}
         />
       </main>
@@ -71,6 +82,7 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
         titulo={tituloFormProducto(false, personalizado)}
         to={`${RUTA_EMPRENDEDOR}/productos/nuevo`}
       />
+      <RequiereBodega to={RUTA_NUEVA_BODEGA}>
       <FormularioPorPasos
         pasos={pasos}
         pasoActual={form.paso}
@@ -111,9 +123,12 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
           onPrecioMaxChange={form.setPrecioMax}
           imagenUrl={form.imagenUrl}
           onImagenChange={form.setImagenUrl}
+          bodegaId={form.bodegaId}
+          onBodegaChange={form.setBodegaId}
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>
+      </RequiereBodega>
     </main>
   )
 }

@@ -126,7 +126,7 @@ test.describe('Móvil 390', () => {
 
   test('/productos (header global, barra)', async ({ page }) => {
     await preparar(page)
-    await ir(page, '/productos')
+    await ir(page, '/productos?q=taza')
     await medir(page, '/productos 390', 'header', '12:551 / 43:1530 / 26:722', 'header', { x: 0, y: 0, w: 390 })
     await barraInferior(page, '/productos 390')
   })
@@ -192,7 +192,7 @@ test.describe('Desktop 1440', () => {
 
   test('/productos (header completo 12:809)', async ({ page }) => {
     await preparar(page, { carrito: 2 })
-    await ir(page, '/productos')
+    await ir(page, '/productos?q=taza')
     await medir(page, '/productos 1440', 'header completo', '30:1824 / 12:809', 'header', { x: 0, y: 0, w: 1440, h: 111 })
   })
 

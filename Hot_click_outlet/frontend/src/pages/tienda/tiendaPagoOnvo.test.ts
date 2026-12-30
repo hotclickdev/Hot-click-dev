@@ -26,4 +26,12 @@ describe('QA5 ALTO: checkout de tienda por ONVO', () => {
     expect(r.metodoEnvio).toBe('RETIRO_EN_TIENDA')
     expect(r.guestEmail).toBeUndefined()
   })
+  it('el invitado manda el nombre que escribió; con sesión no', () => {
+    const datos = {
+      nombreCliente: ' Ana Mora ', correoCliente: 'a@b.cr', telefonoCliente: '', direccionEntrega: '',
+      metodoEnvio: 'RETIRO', notas: '', items: [],
+    }
+    expect(payloadCheckoutTienda(datos, 'ONVO', true).guestName).toBe('Ana Mora')
+    expect(payloadCheckoutTienda(datos, 'ONVO', false)).not.toHaveProperty('guestName')
+  })
 })

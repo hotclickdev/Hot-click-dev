@@ -1,5 +1,6 @@
 package com.hotclick.controller.spa;
 
+import com.hotclick.dto.CategoriaConProductosDTO;
 import com.hotclick.dto.seo.SeoPublicoDtos.ProductoSeo;
 import com.hotclick.dto.seo.SeoPublicoDtos.ProvinciaSeo;
 import com.hotclick.dto.seo.SeoPublicoDtos.SectorDetalle;
@@ -165,8 +166,23 @@ public class SpaSeoSupport {
     public String injectSector(String html, SectorDetalle sector) {
         String title = sector.nombre() + " en Costa Rica — comprá en línea | HotClick";
         String desc = recortar(sector.descripcion(), 155);
-        String path = "/comprar/" + sector.slug();
+        // Misma selección que la página de la categoría: la canónica es esa, para no duplicar.
+        String path = "/categoria/" + sector.slug();
         return injectPagina(html, title, desc, path, "index, follow", jsonSector(sector, desc, path));
+    }
+
+    /** /categoria/{slug}: sin productos públicos sale con noindex (página fina). */
+    public String injectCategoria(String html, CategoriaConProductosDTO categoria) {
+        String title = categoria.nombre() + " en Costa Rica — comprá en línea | HotClick";
+        String desc = recortar(categoria.nombre()
+            + " de emprendedores, pymes y negocios de Costa Rica. Comprá en línea en HotClick, con envío a todo el país.", 155);
+        String path = "/categoria/" + categoria.slug();
+        String url = appUrl + path;
+        String json = "{\"@context\":\"https://schema.org\",\"@graph\":["
+            + coleccion(categoria.nombre(), desc, url) + "," + migas(url, categoria.nombre()) + "]}";
+        String imagen = categoria.fotoUrl() == null || categoria.fotoUrl().isBlank() ? appUrl + "/og-image.png" : categoria.fotoUrl();
+        return injectPagina(html, title, desc, path, categoria.cantidad() > 0 ? "index, follow" : "noindex, follow",
+            json, imagen, "HOTCLICK");
     }
 
     public String injectProvincia(String html, ProvinciaSeo provincia) {
@@ -337,7 +353,7 @@ public class SpaSeoSupport {
     private String migas(String url, String nombre) {
         return "{\"@type\":\"BreadcrumbList\",\"itemListElement\":["
             + miga(1, "Inicio", appUrl + "/") + ","
-            + miga(2, "Productos", appUrl + "/productos") + ","
+            + miga(2, "Categorías", appUrl + "/categorias") + ","
             + miga(3, nombre, url) + "]}";
     }
 

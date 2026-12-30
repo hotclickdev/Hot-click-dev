@@ -1,8 +1,10 @@
 /**
  * Gate al merge: lista de amenazas, registro de pentest,
- * args de tenant en el copilot, y test nominal si cambia Stripe.
+ * args de tenant en el copilot, test nominal si cambia Stripe y
+ * datos de acceso (IP pública, llave SSH) en líneas nuevas de docs o config.
  */
 
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { appendGithubOutput, gitChangedFiles, listFiles, parseLabels } from './lib.mjs';
 
@@ -108,13 +110,114 @@ export function parsePentest(text) {
   return fields;
 }
 
-export function evaluateSeguridadMerge({ changedFiles, testFiles, pentestText, copilotFiles, skip }) {
+// ── Datos de acceso en el repo público ──────────────────────────────────────
+// Solo mira líneas AGREGADAS en docs, config y scripts (.md, .yml, .json, .xml,
+// .html, .js/.ts/.mjs, nginx, Dockerfile, .env…). Quedan fuera Java, frontend/src,
+// pruebas, static/ y lockfiles, que usan IPs de ejemplo. Nunca reimprime el
+// valor: reporta archivo:línea y tipo.
+// Armado por partes para que el propio gate no aparezca como línea omitida.
+export const DATOS_ACCESO_OK = ['datos', 'acceso', 'ok'].join('-');
+const DOC_CONFIG =
+  /\.(md|mdx|txt|ya?ml|json|toml|ini|conf|cfg|env|properties|sh|ps1|cmd|bat|xml|html?|[cm]?js|[cm]?ts)$|(^|\/)(Dockerfile[^/]*|\.env[^/]*|nginx[^/]*|sites-(?:available|enabled)\/[^/]+|conf\.d\/[^/]+)$/i;
+// El lookahead deja pasar el punto de fin de frase y sigue excluyendo versiones de 5+ partes.
+const IPV4 = /(?<![\w.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?!\w|\.\d)/g;
+const LLAVE = /(?:[\w.-]+\.(?:pem|ppk)\b|\bid_(?:rsa|ed25519|ecdsa)\b|\bssh\s+-i\s+(?!["']?<))/i;
+const CERT_TLS = /\b(?:localhost[\w.-]*|fullchain|privkey|cert|chain)\.pem\b/gi;
+const RESOLVERS = new Set(['1.1.1.1', '1.0.0.1', '8.8.8.8', '8.8.4.4', '9.9.9.9']);
+
+export function isDocOConfig(path) {
+  const p = normalize(path);
+  if (p.includes('/src/test/') || p.includes('/frontend/src/') || /\.test\./.test(p)) return false;
+  if (p.startsWith('Hot_click_outlet/src/main/resources/static/') || /(^|\/)(pnpm-lock\.yaml|package-lock\.json)$/.test(p)) return false;
+  return DOC_CONFIG.test(p);
+}
+
+export function isIpv4Publica(octets) {
+  const [a, b, c] = octets.map(Number);
+  if (octets.some((o) => Number(o) > 255)) return false;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && b === 168) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  // Rangos de documentación (RFC 5737): sirven para ejemplos.
+  if ((a === 192 && b === 0 && c === 2) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113)) return false;
+  return true;
+}
+
+/** Ruta de la cabecera `+++ b/x` o `+++ "b/x"` (nombres con tildes u otros caracteres). */
+export function pathDeCabecera(raw) {
+  let rest = raw.slice(4).trim();
+  if (rest.startsWith('"') && rest.endsWith('"')) rest = rest.slice(1, -1).replace(/\\"/g, '"');
+  return rest.startsWith('b/') ? rest.slice(2) : null;
+}
+
+/** Recorre un diff unificado y devuelve hallazgos {path, line, tipo} sin el valor. */
+export function scanDatosAcceso(diffText) {
+  return scanDatosAccesoDetalle(diffText).hits;
+}
+
+/** Igual que scanDatosAcceso, más las líneas que usaron el marcador de omisión. */
+export function scanDatosAccesoDetalle(diffText) {
+  const hits = [];
+  const omitidas = [];
+  let path = null;
+  let line = 0;
+  for (const raw of String(diffText).split(/\r?\n/)) {
+    if (raw.startsWith('+++ ')) {
+      path = pathDeCabecera(raw);
+      continue;
+    }
+    const hunk = raw.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (hunk) {
+      line = Number(hunk[1]);
+      continue;
+    }
+    if (!path || raw.startsWith('--- ')) continue;
+    if (raw.startsWith('+')) {
+      const text = raw.slice(1);
+      if (isDocOConfig(path) && text.includes(DATOS_ACCESO_OK)) {
+        omitidas.push({ path, line });
+      } else if (isDocOConfig(path)) {
+        for (const m of text.matchAll(IPV4)) {
+          if (!RESOLVERS.has(m[0]) && isIpv4Publica(m.slice(1, 5))) {
+            hits.push({ path, line, tipo: 'IP pública' });
+            break;
+          }
+        }
+        if (LLAVE.test(text.replace(CERT_TLS, ''))) hits.push({ path, line, tipo: 'llave SSH' });
+      }
+      line += 1;
+    } else if (!raw.startsWith('-')) {
+      line += 1;
+    }
+  }
+  return { hits, omitidas };
+}
+
+export function evaluateDatosAcceso(diffText) {
+  const { hits, omitidas } = scanDatosAccesoDetalle(diffText);
+  if (!hits.length) {
+    const nota = omitidas.length
+      ? ` (${omitidas.length} línea(s) con ${DATOS_ACCESO_OK}: ${omitidas.slice(0, 20).map((o) => `${o.path}:${o.line}`).join(', ')})`
+      : '';
+    return { ok: true, reason: `sin IP pública ni llave SSH en líneas nuevas de docs o config${nota}`, omitidas };
+  }
+  const list = hits.slice(0, 20).map((h) => `${h.path}:${h.line} (${h.tipo})`).join(', ');
+  return {
+    ok: false,
+    reason: `datos de acceso en el repo público: ${list}. Usá <IP_SERVIDOR>, <USUARIO_SSH> o <LLAVE_SSH>; si es un ejemplo, usá 203.0.113.x o marcá la línea con ${DATOS_ACCESO_OK}`,
+  };
+}
+
+export function evaluateSeguridadMerge({ changedFiles, testFiles, pentestText, copilotFiles, skip, diffText = '' }) {
   if (skip) return { ok: true, reason: `label ${SKIP_LABEL}` };
   const checks = [
     evaluateAmenazas(changedFiles),
     evaluateStripeTests({ changedFiles, testFiles }),
     scanCopilotTenantArgs(copilotFiles),
     evaluatePentest(pentestText),
+    evaluateDatosAcceso(diffText),
   ];
   const failed = checks.find((check) => !check.ok);
   if (failed) return failed;
@@ -123,6 +226,13 @@ export function evaluateSeguridadMerge({ changedFiles, testFiles, pentestText, c
 
 function normalize(path) {
   return String(path).replaceAll('\\', '/');
+}
+
+function gitAddedDiff(base, head) {
+  return execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '-U0', '--no-color', '--diff-filter=AMR', `${base}...${head}`], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
 }
 
 function readCopilotFiles() {
@@ -139,6 +249,7 @@ function main() {
   const head = process.env.HEAD_SHA || '';
   const noRange = !base || !head || /^0+$/.test(base);
   const changedFiles = noRange ? [] : gitChangedFiles(base, head);
+  const diffText = noRange ? '' : gitAddedDiff(base, head);
   const testFiles = listFiles('Hot_click_outlet/src/test', (file) => file.endsWith('.java'));
   const verdict = evaluateSeguridadMerge({
     changedFiles,
@@ -146,7 +257,10 @@ function main() {
     pentestText: readFileSync(PENTEST_DOC, 'utf8'),
     copilotFiles: readCopilotFiles(),
     skip,
+    diffText,
   });
+  const { omitidas } = scanDatosAccesoDetalle(diffText);
+  for (const o of omitidas) console.log(`Aviso: ${DATOS_ACCESO_OK} en ${o.path}:${o.line} (revisar a mano)`);
   if (noRange && !skip) {
     console.log('Sin rango de diff: se omite la lista de amenazas y el test de Stripe.');
   }

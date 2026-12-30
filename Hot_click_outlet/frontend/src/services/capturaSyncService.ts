@@ -45,7 +45,8 @@ export async function procesarColaCaptura() {
     try {
       const payload = { ...(item.payload as LineaRequest) }
       if (item.fotoBlob) {
-        const file = new File([item.fotoBlob], 'captura.jpg', { type: 'image/jpeg' })
+        const tipoFoto = item.fotoBlob.type === 'image/webp' ? 'image/webp' : 'image/jpeg'
+        const file = new File([item.fotoBlob], tipoFoto === 'image/webp' ? 'captura.webp' : 'captura.jpg', { type: tipoFoto })
         // Aviso de desnudez: acá no hay selector para elegir otra; si no la confirma, la línea se sube sin foto.
         if (await fotoConfirmada(file)) {
           const { data } = await inventarioPaqueteService.subirImagen(file)

@@ -12,7 +12,7 @@ export type ClavePlan = 'EMPRENDEDOR' | 'PYME' | 'NEGOCIO_PLUS'
 export const COMISION_MINIMA_CRC = 0
 
 export const PLAN_PRECIOS: Record<ClavePlan, { comisionPct: number }> = {
-  EMPRENDEDOR: { comisionPct: 9 },
+  EMPRENDEDOR: { comisionPct: 10 },
   PYME: { comisionPct: 7.5 },
   NEGOCIO_PLUS: { comisionPct: 6 },
 }

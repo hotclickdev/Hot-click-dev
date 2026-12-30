@@ -6,25 +6,25 @@ import { ICONOS_PEDIDOS } from '../iconosPedidos'
 import { accionesHabilitadas, urlWhatsApp } from '../paquetePedido'
 import { mensajeWhatsApp } from '../textosPedido'
 import type { CompraCliente } from '../comprasCliente'
+import { rutaOpinar } from '../../perfil/cuenta/cuentaHelpers'
 import type { PedidoCliente } from '../pedidoHelpers'
 
 const RUTA_GARANTIA = '/servicios'
-const RUTA_OPINAR = '/perfil'
 
-const BOTON = 'flex min-w-0 flex-1 items-center justify-center gap-[6px] rounded-[10px] border border-hc-n-200 bg-hc-n-0 px-[10px] py-[9px] text-[12px] font-semibold leading-[14px] text-hc-blue-600'
+const BOTON = 'flex min-h-11 min-w-24 flex-1 items-center justify-center gap-[6px] rounded-[10px] border border-hc-n-200 bg-hc-n-0 px-[10px] py-[6px] text-[12px] font-semibold leading-[14px] text-hc-blue-600'
 
 function Contenido({ icono, texto }: { icono: string; texto: string }): ReactNode {
   return (
     <>
       <IconoFigma src={icono} size={15} />
-      <span className="whitespace-nowrap">{texto}</span>
+      <span>{texto}</span>
     </>
   )
 }
 
 function AccionAlEntregar({ habilitada, to, icono, texto }: { habilitada: boolean; to: string; icono: string; texto: string }) {
   if (!habilitada) {
-    return <span aria-disabled="true" className={`${BOTON} opacity-45`}><Contenido icono={icono} texto={texto} /></span>
+    return <button type="button" disabled className={`${BOTON} cursor-default opacity-45`}><Contenido icono={icono} texto={texto} /></button>
   }
   return <Link to={to} className={BOTON}><Contenido icono={icono} texto={texto} /></Link>
 }
@@ -35,14 +35,14 @@ export default function AccionesPaquete({ compra, paquete }: { compra: CompraCli
   const entregado = accionesHabilitadas(paquete)
   const wa = urlWhatsApp(mensajeWhatsApp(t, compra, paquete))
   return (
-    <div className="flex items-center gap-[8px]">
+    <div className="flex flex-wrap items-center gap-[8px]">
       {wa && (
         <a href={wa} target="_blank" rel="noopener noreferrer" className={BOTON}>
           <Contenido icono={ICONOS_PEDIDOS.whatsapp} texto={t('misPedidos.paquete.whatsapp')} />
         </a>
       )}
       <AccionAlEntregar habilitada={entregado} to={RUTA_GARANTIA} icono={ICONOS_PEDIDOS.garantia} texto={t('misPedidos.paquete.garantia')} />
-      <AccionAlEntregar habilitada={entregado} to={RUTA_OPINAR} icono={ICONOS_PEDIDOS.opinar} texto={t('misPedidos.paquete.opinar')} />
+      <AccionAlEntregar habilitada={entregado} to={rutaOpinar({ pedidoId: paquete.id })} icono={ICONOS_PEDIDOS.opinar} texto={t('misPedidos.paquete.opinar')} />
     </div>
   )
 }

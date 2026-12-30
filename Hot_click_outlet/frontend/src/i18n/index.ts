@@ -1,10 +1,10 @@
 import i18n, { type BackendModule, type ResourceKey } from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import es from './locales/es.json'
+import * as esInicio from './textosEsInicio'
 import { variablesTiemposEnvio } from '@/config/tiemposEnvio'
 
 /**
- * QA 30-nov, M4: solo el español va en el JS inicial (cada idioma pesa ~210 KB sin comprimir).
+ * QA 30-nov, M4: solo el español de las primeras pantallas va en el JS inicial (cada idioma pesa ~260 KB).
  * Inglés y portugués se bajan en su propio chunk la primera vez que se eligen; `changeLanguage` espera la carga.
  */
 const CARGADORES: Record<string, () => Promise<{ default: ResourceKey }>> = {
@@ -42,7 +42,7 @@ void i18n
   .use(backendIdiomasDiferidos)
   .use(initReactI18next)
   .init({
-    resources: { es: { translation: es } },
+    resources: { es: { translation: { ...esInicio } } },
     // es viene en el bundle; en/pt los pide al backend diferido.
     partialBundledLanguages: true,
     lng: initialLang,
@@ -52,5 +52,19 @@ void i18n
     // D13: los tiempos de envío salen de `config/tiemposEnvio.ts` (una sola fuente).
     interpolation: { escapeValue: false, defaultVariables: variablesTiemposEnvio() },
   })
+
+let textosResto: Promise<void> | null = null
+
+/** Suma los textos en español que no van en el JS inicial. Una sola descarga; si falla, el próximo intento la repite. */
+export function cargarTextosResto(): Promise<void> {
+  textosResto ??= import('./textosEsResto').then(
+    (m) => { i18n.addResourceBundle('es', 'translation', { ...m }, true, false) },
+    (e: unknown) => {
+      textosResto = null
+      throw e
+    },
+  )
+  return textosResto
+}
 
 export default i18n

@@ -145,4 +145,13 @@ describe('el verde de éxito como texto usa --hc-success-text', () => {
     expect(inicio).toBeGreaterThan(-1)
     expect(bloque).toContain('color: var(--hc-success-text);')
   }, 20_000)
+  it('logo: «Hot» usa rojo profundo (aprobado por el dueño) con contraste AA en claro y oscuro', () => {
+    const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+    const claro = [...css.matchAll(/--hc-wordmark-hot:\s*(#C9302A);/gi)]
+    const oscuro = [...css.matchAll(/--hc-wordmark-hot:\s*(#FF6A62);/gi)]
+    expect(claro.length).toBeGreaterThanOrEqual(2)
+    expect(oscuro.length).toBeGreaterThanOrEqual(2)
+    expect(contraste('#C9302A', '#FFFFFF')).toBeGreaterThanOrEqual(5.3)
+    expect(contraste('#FF6A62', '#0C0E12')).toBeGreaterThanOrEqual(6.4)
+  })
 })

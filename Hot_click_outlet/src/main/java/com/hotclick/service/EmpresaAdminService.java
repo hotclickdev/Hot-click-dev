@@ -132,7 +132,11 @@ public class EmpresaAdminService {
             throw new IllegalArgumentException("Hay una sanción vigente. El catálogo sigue oculto.");
         }
         empresa.setVisibilidadPublica(visible);
+        // S-984-1: ocultar desde la plataforma bloquea al dueño; mostrar quita el bloqueo.
+        empresa.setOcultaPorPlataforma(!visible);
         empresaRepository.save(empresa);
+        auditoriaAdminRegistroService.registrarSiAdmin("EMPRESA_VISIBILIDAD", "EMPRESA", id, id,
+            visible ? "Visible en el catálogo" : "Oculta por la plataforma");
         return visible;
     }
 
@@ -263,6 +267,7 @@ public class EmpresaAdminService {
         m.put("planSaas", e.getPlanSaas());
         m.put("estadoEmpresa", e.getEstadoEmpresa());
         m.put("visibilidadPublica", Boolean.TRUE.equals(e.getVisibilidadPublica()));
+        m.put("ocultaPorPlataforma", e.isOcultaPorPlataforma());
         m.put("destacado", Boolean.TRUE.equals(e.getDestacado()));
         m.put("destacadoOrden", e.getDestacadoOrden());
         m.put("fechaRegistro", e.getFechaRegistro());
@@ -301,6 +306,7 @@ public class EmpresaAdminService {
     }
 
     private static String nombreClientePedido(Pedido p) {
+        if (p.getClienteNombre() != null && !p.getClienteNombre().isBlank()) return p.nombreComprador();
         if (p.getUsuarioFinal() == null) return "—";
         String apellido = p.getUsuarioFinal().getApellidoPaterno() != null
             ? p.getUsuarioFinal().getApellidoPaterno() : "";
@@ -328,6 +334,10 @@ public class EmpresaAdminService {
             throw new IllegalArgumentException("Campo tiendaPausada requerido (true o false)");
         }
         Empresa empresa = empresa(id);
+        // V299: mientras el negocio esté suspendido por un recargo de factura, la tienda no se puede reanudar a mano.
+        if (!pausar && empresa.isSuspendidoFactura()) {
+            throw new IllegalArgumentException("La tienda está en pausa por un pago pendiente de recargo de factura. Se reactiva sola al pagarlo.");
+        }
         empresa.setTiendaPausada(pausar);
         empresaRepository.save(empresa);
         auditoriaAdminRegistroService.registrarSiAdmin(

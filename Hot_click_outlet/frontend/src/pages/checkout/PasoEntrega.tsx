@@ -2,9 +2,10 @@ import { useTranslation } from 'react-i18next'
 import { nombreVendedor } from '@/components/comprador/productCardHelpers'
 import AvisoVariosEmprendimientos from '@/components/comprador/AvisoVariosEmprendimientos'
 import IconoFigma from '@/components/comprador/IconoFigma'
+import { compraRapidaActiva } from '@/config/featureFlags'
 import { formatPrice } from '@/utils/format'
 import { Campo, CampoSelector, CampoTexto } from './PiezasCheckout'
-import { WHATSAPP, bodegaRetiroDePaquete, opcionesEnvio } from './checkoutHelpers'
+import { WHATSAPP, bodegaRetiroDePaquete, opcionesEnvioDestino, textoEnvioTotal } from './checkoutHelpers'
 import { ICONOS_CHECKOUT } from './iconosCheckout'
 import { useDivisionTerritorial } from '@/utils/useDivisionTerritorial'
 import { PROVINCIAS_CR, cantonesDeProvincia } from './ubicacionesCR'
@@ -16,6 +17,7 @@ const CLAVES_OPCION: Record<string, { titulo: string; sub?: string }> = {
   ENVIO_NORMAL_GAM: { titulo: 'envioNormal', sub: 'envioNormalSub' },
   ENVIO_NORMAL_FUERA_GAM: { titulo: 'envioNormal', sub: 'envioNormalFueraSub' },
   ENVIO_RAPIDO: { titulo: 'envioRapido', sub: 'envioRapidoSub' },
+  ENVIO_PROPIO_NEGOCIO: { titulo: 'envioPropio', sub: 'envioPropioSub' },
   ENCOMIENDA_PROPIA: { titulo: 'encomienda', sub: 'encomiendaSub' },
   RETIRO_EN_TIENDA: { titulo: 'retiro' },
 }
@@ -98,6 +100,7 @@ type PaqueteEntregaProps = {
   metodo: string
   varios: boolean
   destinoGAM: boolean
+  destinoPendiente: boolean
   onElegir: (valor: string) => void
   encomienda: string
   onEncomienda: (nombre: string) => void
@@ -123,10 +126,10 @@ function CampoEncomienda({ paquete, escritorio, valor, onCambiar }: { paquete: P
   )
 }
 
-function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGAM, onElegir, encomienda, onEncomienda }: PaqueteEntregaProps) {
+/** Opciones de entrega de un paquete; también la usa el pago de un encargo cotizado (H-80). */
+export function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGAM, destinoPendiente, onElegir, encomienda, onEncomienda }: PaqueteEntregaProps) {
   const { t } = useTranslation()
-  const normalDescartado = destinoGAM ? 'ENVIO_NORMAL_FUERA_GAM' : 'ENVIO_NORMAL_GAM'
-  const opciones = opcionesEnvio(bodegaRetiroDePaquete(paquete)).filter((o) => o.value !== normalDescartado && !(o.value === 'ENVIO_RAPIDO' && !destinoGAM))
+  const opciones = opcionesEnvioDestino(bodegaRetiroDePaquete(paquete), destinoGAM, destinoPendiente, paquete.envioPropio)
   const negocio = nombreVendedor(paquete)
   const titulo = negocio ? t('cart.paquete', { n: numero, negocio }) : t('cart.paqueteSinNegocio', { n: numero })
   const conteo = t('cart.paqueteProductos', { count: paquete.items.length })
@@ -180,6 +183,8 @@ function PaqueteEntrega({ paquete, numero, escritorio, metodo, varios, destinoGA
 /** Atajo "Envío internacional" por WhatsApp (Figma `52:2261`). */
 function AtajoInternacional() {
   const { t } = useTranslation()
+  // Sin teléfono de soporte el enlace sería wa.me/ sin número (QA C-007): no se muestra.
+  if (!WHATSAPP) return null
   return (
     <a
       href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t('checkout.f.waInternacional'))}`}
@@ -201,40 +206,46 @@ function AtajoInternacional() {
 type PasoEntregaProps = {
   form: CheckoutFormState
   escritorio: boolean
+  /** Checkout rápido (VITE_FF_COMPRA_RAPIDA): sin encabezado repetido y con `autocomplete` de dirección. */
+  unaPantalla?: boolean
   /** Elegir método: aplica la regla "envío rápido exige pago previo" del checkout original. */
   onElegirEnvio: (bodegaId: string, valor: string) => void
 }
 
 /** Dirección de entrega (provincia, cantón, señas) y entrega por paquete. Figma `29:1248`, `51:2000`, `30:2420`. */
-export default function PasoEntrega({ form, escritorio, onElegirEnvio }: PasoEntregaProps) {
+export default function PasoEntrega({ form, escritorio, unaPantalla = false, onElegirEnvio }: PasoEntregaProps) {
   const { t } = useTranslation()
   const territorio = useDivisionTerritorial()
   const { paquetes, metodoEnvioPorPaquete, necesitaDireccion, costoEnvio, envioVaria } = form
   const varios = paquetes.length > 1
   const errorDireccion = form.direccionDirty ? form.direccionError : ''
+  const faltaProvincia = form.direccionDirty && !form.provincia
+  const faltaCanton = form.direccionDirty && Boolean(form.provincia) && !form.canton
+  // QA Fase B, H-2: sin `aria-invalid` en el selector, «Pagar» no encuentra el campo que falta y parece no responder.
+  const marcarSelectores = compraRapidaActiva()
   const provincias = territorio.listo ? territorio.provincias : PROVINCIAS_CR
   const cantones = territorio.listo ? territorio.cantonesDe(form.provincia) : cantonesDeProvincia(form.provincia)
   const distritos = territorio.distritosDe(form.provincia, form.canton)
 
   const direccion = necesitaDireccion && (
     <div className={escritorio ? 'flex flex-col gap-[14px]' : 'flex flex-col gap-3'}>
-      {!escritorio && <h2 className="font-display text-[16px] font-semibold leading-5 tracking-normal text-hc-n-900">{t('checkout.f.direccionTitulo')}</h2>}
+      {!escritorio && !unaPantalla && <h2 className="font-display text-[16px] font-semibold leading-5 tracking-normal text-hc-n-900">{t('checkout.f.direccionTitulo')}</h2>}
       {territorio.error && <p className="text-[12px] leading-[15px] text-hc-n-600" role="status">{t('checkout.f.divisionNoDisponible')}</p>}
       <div className={`flex items-start ${escritorio ? 'gap-[14px]' : 'gap-[10px]'}`}>
-        <Campo etiqueta={t('checkout.f.provincia')} error={form.direccionDirty && !form.provincia ? t('checkout.f.provinciaRequerida') : ''}>
+        <Campo etiqueta={t('checkout.f.provincia')} error={faltaProvincia ? t('checkout.f.provinciaRequerida') : ''}>
           {({ id, describedBy }) => (
-            <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.provincia} opciones={provincias} placeholder={t('checkout.f.elegir')} onCambiar={form.setProvincia} />
+            <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.provincia} opciones={provincias} placeholder={t('checkout.f.elegir')} onCambiar={form.setProvincia} error={marcarSelectores && faltaProvincia} autoComplete={unaPantalla ? 'address-level1' : undefined} />
           )}
         </Campo>
-        <Campo etiqueta={t('checkout.f.canton')} error={form.direccionDirty && form.provincia && !form.canton ? t('checkout.f.cantonRequerido') : ''}>
+        <Campo etiqueta={t('checkout.f.canton')} error={faltaCanton ? t('checkout.f.cantonRequerido') : ''}>
           {({ id, describedBy }) => (
-            <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.canton} opciones={cantones} placeholder={t('checkout.f.elegir')} onCambiar={form.setCanton} deshabilitado={!form.provincia} />
+            <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.canton} opciones={cantones} placeholder={t('checkout.f.elegir')} onCambiar={form.setCanton} error={marcarSelectores && faltaCanton} deshabilitado={!form.provincia} autoComplete={unaPantalla ? 'address-level2' : undefined} />
           )}
         </Campo>
       </div>
       <Campo etiqueta={t('checkout.f.distrito')}>
         {({ id, describedBy }) => (
-          <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.distrito} opciones={distritos} placeholder={t('checkout.f.elegir')} onCambiar={form.setDistrito} deshabilitado={!form.canton || distritos.length === 0} />
+          <CampoSelector id={id} describedBy={describedBy} escritorio={escritorio} valor={form.distrito} opciones={distritos} placeholder={t('checkout.f.elegir')} onCambiar={form.setDistrito} deshabilitado={!form.canton || distritos.length === 0} autoComplete={unaPantalla ? 'address-level3' : undefined} />
         )}
       </Campo>
       <Campo etiqueta={t('checkout.f.senas')} error={errorDireccion}>
@@ -246,6 +257,7 @@ export default function PasoEntrega({ form, escritorio, onElegirEnvio }: PasoEnt
             valor={form.direccion}
             maxLength={200}
             autoComplete="street-address"
+            enterKeyHint={unaPantalla ? 'done' : undefined}
             error={Boolean(errorDireccion)}
             onCambiar={(valor) => {
               form.setDireccion(valor)
@@ -275,6 +287,7 @@ export default function PasoEntrega({ form, escritorio, onElegirEnvio }: PasoEnt
           escritorio={escritorio}
           varios={varios}
           destinoGAM={form.destinoGAM}
+          destinoPendiente={form.destinoPendiente}
           metodo={metodoEnvioPorPaquete[paquete.bodegaId] ?? ''}
           onElegir={(valor) => onElegirEnvio(paquete.bodegaId, valor)}
           encomienda={form.encomiendaPorPaquete[paquete.bodegaId] ?? ''}
@@ -285,7 +298,7 @@ export default function PasoEntrega({ form, escritorio, onElegirEnvio }: PasoEnt
       <AtajoInternacional />
       <div className="flex items-center justify-between rounded-[12px] bg-hc-n-100 px-[14px] py-3 text-[14px] leading-[normal] text-hc-n-900">
         <p className="font-medium">{t('cart.envioTotal', { count: paquetes.length })}</p>
-        <p className="font-semibold">{envioVaria && costoEnvio === 0 ? t('checkout.f.varia') : formatPrice(costoEnvio)}</p>
+        <p className="font-semibold">{textoEnvioTotal({ necesitaDireccion, destinoPendiente: form.destinoPendiente, envioVaria, costoEnvio }, t)}</p>
       </div>
     </div>
   )

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_CHECKOUT } from '@/pages/checkout/iconosCheckout'
+import LineasResumen from '@/pages/checkout/LineasResumen'
 import { formatPrice } from '@/utils/format'
 import type { PaqueteCarrito } from './cartHelpers'
 
@@ -21,19 +22,26 @@ type ResumenCarritoProps = {
   botonDeshabilitado?: boolean
   /** El envío total no incluye el costo de encomienda (lo cobra la empresa de transporte). */
   envioVaria?: boolean
+  /** Carrito: el envío aún no se eligió; se avisa que se suma en el checkout (QA C-016). */
+  avisoEnvioAlElegir?: boolean
+  /** Checkout de escritorio con VITE_FF_COMPRA_RAPIDA: nombra cada producto de cada paquete. */
+  conProductos?: boolean
 }
 
 /** Resumen del pedido: Figma `37:1647` (móvil, dentro del flujo) y `30:2351` (escritorio, columna lateral). */
 export default function ResumenCarrito({
   paquetes, unidades, subtotal, envio, total, escritorio, onContinuar, onWhatsApp,
-  textoBoton, consentimiento, botonDeshabilitado, envioVaria = false,
+  textoBoton, consentimiento, botonDeshabilitado, envioVaria = false, avisoEnvioAlElegir = false, conProductos = false,
 }: ResumenCarritoProps) {
   const { t } = useTranslation()
   const [detalleAbierto, setDetalleAbierto] = useState(true)
+  const envioPendiente = envioVaria && envio === 0
+  // "Varía" en el carrito: el checkout suma el envío al elegir la entrega; se avisa (QA C-016).
+  const avisoEnvio = avisoEnvioAlElegir && envioPendiente
 
   if (escritorio) {
     return (
-      <aside className="flex w-[380px] shrink-0 flex-col gap-[14px] rounded-[18px] border border-hc-n-200 bg-hc-n-0 p-6 leading-[normal]">
+      <aside className="hc-reveal flex w-[380px] shrink-0 flex-col gap-[14px] rounded-[18px] border border-hc-n-200 bg-hc-n-0 p-6 leading-[normal]">
         <h2 className="font-display text-[18px] font-bold tracking-normal text-hc-n-900">{t('cart.summary')}</h2>
         <div className="h-px bg-hc-n-200" />
         {paquetes.map((paquete) => (
@@ -42,6 +50,7 @@ export default function ResumenCarrito({
               <p>{paquete.negocio}</p>
               <p>{formatPrice(paquete.subtotal)}</p>
             </div>
+            {conProductos && <LineasResumen items={paquete.items} />}
             <div className="flex items-center justify-between text-[12px] text-hc-n-600">
               <p>{t('cart.paqueteProductos', { count: paquete.items.length })}</p>
               <p>{paquete.envioVaria ? t('checkout.f.envioVariaLinea') : t('cart.envioDe', { precio: formatPrice(paquete.envio) })}</p>
@@ -55,11 +64,12 @@ export default function ResumenCarrito({
         </div>
         <div className="flex items-center justify-between text-[13px]">
           <p className="font-medium text-hc-n-600">{t('cart.envioLinea', { count: paquetes.length })}</p>
-          <p className="font-semibold text-hc-n-900">{envioVaria && envio === 0 ? t('checkout.f.varia') : formatPrice(envio)}</p>
+          <p className="font-semibold text-hc-n-900">{envioPendiente ? t('checkout.f.varia') : formatPrice(envio)}</p>
         </div>
+        {avisoEnvio && <p className="text-[12px] leading-4 text-hc-n-600">{t('cart.envioSeCalcula')}</p>}
         <div className="h-px bg-hc-n-200" />
         <div className="flex items-center justify-between text-hc-n-900">
-          <p className="text-[16px] font-semibold">{t('cart.total')}</p>
+          <p className="text-[16px] font-semibold">{avisoEnvio ? t('cart.totalEstimado') : t('cart.total')}</p>
           <p className="font-display text-[20px] font-bold">{formatPrice(total)}</p>
         </div>
         <p className="text-[12px] text-hc-n-600">{t('cart.ivaIncluido')}</p>
@@ -99,8 +109,9 @@ export default function ResumenCarrito({
           {t('cart.envioLinea', { count: paquetes.length })}
           <IconoFigma src={ICONOS_CHECKOUT.resumenChevron} size={14} className={`text-hc-blue-600 transition-transform ${detalleAbierto ? '' : 'rotate-180'}`} />
         </button>
-        <p className="text-[14px] font-semibold text-hc-n-900">{envioVaria && envio === 0 ? t('checkout.f.varia') : formatPrice(envio)}</p>
+        <p className="text-[14px] font-semibold text-hc-n-900">{envioPendiente ? t('checkout.f.varia') : formatPrice(envio)}</p>
       </div>
+      {avisoEnvio && <p className="text-[12px] leading-4 text-hc-n-600">{t('cart.envioSeCalcula')}</p>}
       {detalleAbierto && (
         <div className="flex flex-col gap-1 border-l-2 border-hc-n-200 pl-3 text-[12px] text-hc-n-600">
           {paquetes.map((paquete) => (
@@ -117,6 +128,24 @@ export default function ResumenCarrito({
         <p className="text-[18px]">{formatPrice(total)}</p>
       </div>
       <p className="text-[11px] leading-[15px] text-hc-n-600">{t('cart.notaResumen')}</p>
+      <BotonContinuarResumen texto={t('cart.continuar')} onContinuar={onContinuar} />
     </section>
+  )
+}
+
+/**
+ * H-86: botón propio del resumen móvil. El pie fijo (`PieCarritoMovil`) se oculta mientras el resumen está en
+ * pantalla; sin este botón no quedaba ninguna forma visible de seguir a la compra.
+ */
+export function BotonContinuarResumen({ texto, onContinuar }: { texto: string; onContinuar: () => void }) {
+  return (
+    <button
+      type="button"
+      data-continuar-resumen
+      onClick={onContinuar}
+      className="mt-1 flex items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 py-[14px] text-[15px] font-semibold leading-[normal] text-hc-n-0"
+    >
+      {texto}
+    </button>
   )
 }

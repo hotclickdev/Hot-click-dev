@@ -1,0 +1,11 @@
+# /etc/cron.d/hotclick-respaldo-drive  — EJEMPLO, no instalado.
+# Hora del servidor en UTC. 08:30 UTC = 2:30 a. m. en Costa Rica (poco tráfico).
+# Guía: docs/infra/respaldo-drive.md
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Todas las noches: base de datos + configuración + archivos.
+30 8 * * * root /opt/hotclick/bin/respaldo-drive.sh nocturno >/dev/null 2>&1
+
+# Domingos: código (git bundle) + secretos (solo si cambiaron).
+30 9 * * 0 root /opt/hotclick/bin/respaldo-drive.sh semanal >/dev/null 2>&1

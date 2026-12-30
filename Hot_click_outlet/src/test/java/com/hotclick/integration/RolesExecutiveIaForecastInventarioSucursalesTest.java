@@ -138,6 +138,9 @@ class RolesExecutiveIaForecastInventarioSucursalesTest extends BaseIntegrationTe
                 "GET /api/admin/inventario/dashboard", "GET /api/admin/pos/sinpe-confirmaciones")) {
             var res = llamar(ruta, adminToken).getResponse();
             assertThat(res.getContentAsString()).as("ADMIN " + ruta).doesNotContain(PropietarioGuard.MSG);
+            // H-38: el dashboard ejecutivo es de un negocio; el ADMIN de plataforma sin «ver como el negocio» no tiene
+            // (antes 500, ahora 403 EMPRESA_REQUERIDA). No es la guarda de propietario la que lo frena.
+            if (res.getContentAsString().contains(com.hotclick.exception.EmpresaRequeridaException.CODIGO)) continue;
             assertThat(res.getStatus()).as("ADMIN " + ruta).isNotIn(401, 403);
         }
     }

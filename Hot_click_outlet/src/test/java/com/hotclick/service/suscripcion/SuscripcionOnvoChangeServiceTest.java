@@ -389,7 +389,7 @@ class SuscripcionOnvoChangeServiceTest {
     void soloPagoConfirmadoReactiva() {
         empresa.setEstadoEmpresa("SUSPENDIDO_IMPAGO");
         when(planRepo.findByNombre("PYME")).thenReturn(Optional.of(planPyme));
-        when(empresaRepo.findById(10L)).thenReturn(Optional.of(empresa));
+        when(empresaRepo.findByIdForUpdate(10L)).thenReturn(Optional.of(empresa));
         when(suscripcionRepo.findActivaByEmpresaId(10L)).thenReturn(Optional.empty());
 
         service.aplicarPlanLocal(10L, "PYME", null);
@@ -427,7 +427,7 @@ class SuscripcionOnvoChangeServiceTest {
     void otroProveedorNoReactiva() {
         empresa.setEstadoEmpresa("SUSPENDIDO_IMPAGO");
         when(planRepo.findByNombre("PYME")).thenReturn(Optional.of(planPyme));
-        when(empresaRepo.findById(10L)).thenReturn(Optional.of(empresa));
+        when(empresaRepo.findByIdForUpdate(10L)).thenReturn(Optional.of(empresa));
         when(suscripcionRepo.findActivaByEmpresaId(10L)).thenReturn(Optional.empty());
         service.planPagoConfirmado(10L, "PYME", "MANUAL", "ord-1");
         assertThat(empresa.getEstadoEmpresa()).isEqualTo("SUSPENDIDO_IMPAGO");
@@ -453,6 +453,8 @@ class SuscripcionOnvoChangeServiceTest {
         planPyme.setPrecioMensual(12345);
         Suscripcion vencida = new Suscripcion();
         vencida.setPlan(planPyme);
+        // S-021: el plan se relee por id (el de la suscripción puede ser un proxy perezoso sin sesión).
+        when(planRepo.findById(planPyme.getId())).thenReturn(Optional.of(planPyme));
         when(suscripcionRepo.findTopByEmpresaIdAndEstadoOrderByFechaCreacionDesc(10L, "VENCIDO"))
             .thenReturn(Optional.of(vencida));
         assertThat(service.planPendienteDeSuspension(10L)).get()

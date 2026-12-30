@@ -38,6 +38,12 @@ import java.util.Set;
  *       {@code failed} de un refund ya creado vuelve al estado previo.</li>
  * </ol>
  * Los pedidos sin pago ONVO cobrado (pagados por fuera de la app) no pasan por acá: se cancelan como siempre.
+ * Decisión del dueño (2026-12-14): el reembolso siempre devuelve el total pagado ({@code pago.monto}); el endpoint
+ * no recibe monto. Excepción (2026-12-20, F3b-002): en una compra con varios negocios (un cobro, varios pedidos con el
+ * mismo {@code grupo_pago}) se devuelve POR PEDIDO con reembolso parcial: ver {@link ReembolsoPorPedidoService}. Un pago SINPE por ONVO no se reembolsa por la API:
+ * el pedido y el pago pasan a REEMBOLSO_PENDIENTE (202 con {@link #CODIGO_SINPE_MANUAL}) sin llamar a ONVO; el reembolso
+ * se pide a ONVO por correo y, cuando lo confirma, el admin lo registra con {@code resolverManual(DEVUELTO, true)}
+ * (mismo camino de siempre: pago REEMBOLSADO, pedido CANCELADO, stock repuesto y crédito del negocio revertido).
  * Con {@code succeeded} (en la llamada, en una reconsulta o por webhook {@code refund.*}) repone el stock una sola vez.
  * <p>Las lecturas a ONVO (sesión e intent) se hacen antes del FOR UPDATE: el intent sale del merchantToken, que
  * ONVO no cambia. Con el lock se vuelve a validar todo y se exige el mismo merchantToken; si cambió, 409 sin
@@ -54,9 +60,21 @@ public class ReembolsoOnvoService {
         "Este pedido ya fue reembolsado. No se volvió a devolver nada; revisá el detalle del pago si tenés dudas.";
     public static final String MSG_SIN_PAGO_ONVO =
         "Este pedido no tiene un cobro de ONVO para devolver. Si se pagó por fuera de la app, cancelalo como siempre.";
-    public static final String MSG_ESTADO = "Solo se puede reembolsar un pedido pagado que todavía no se envió (estado actual: %s).";
+    /**
+     * Decisión del dueño (2026-12-14): la API de ONVO no reembolsa pagos SINPE. El admin no recibe un error técnico
+     * sino la instrucción de pedirlo a ONVO por correo. El código lo usa la pantalla para mostrarlo traducido.
+     */
+    public static final String CODIGO_SINPE_MANUAL = "REEMBOLSO_SINPE_MANUAL";
+    public static final String MSG_SINPE_MANUAL =
+        "Este pedido se pagó por SINPE Móvil con ONVO y la API de ONVO no devuelve pagos SINPE. "
+            + "Quedó en REEMBOLSO_PENDIENTE: el reembolso lo hace ONVO a mano. Escribile a ONVO por correo con el "
+            + "número de pedido y el monto pagado (el total); cuando ONVO confirme la devolución, registrala como "
+            + "devuelta en este pedido.";
+    public static final String MSG_ESTADO ="Solo se puede reembolsar un pedido pagado que todavía no se envió (estado actual: %s).";
+    /** Red de seguridad del camino del cobro completo; las compras con grupo_pago van por {@link ReembolsoPorPedidoService}. */
     public static final String MSG_VARIOS_PAQUETES =
-        "La compra tiene varios paquetes con un solo cobro: el reembolso por ONVO de un paquete suelto todavía no está disponible.";
+        "La compra tiene varios paquetes con un solo cobro: no se puede devolver el cobro completo de un paquete suelto. "
+            + "Reembolsá cada pedido por separado.";
     public static final String MSG_SIN_INTENT = "No se pudo identificar el cobro en ONVO. No se hizo ningún reembolso.";
     public static final String MSG_RECHAZO =
         "ONVO rechazó el reembolso. No se devolvió nada y el pedido sigue como estaba.";
@@ -128,18 +146,39 @@ public class ReembolsoOnvoService {
     /** Error con el código HTTP que debe ver el admin. */
     public static class ReembolsoException extends RuntimeException {
         private final int status;
-        public ReembolsoException(int status, String mensaje) { super(mensaje); this.status = status; }
+        private final String codigo;
+        public ReembolsoException(int status, String mensaje) { this(status, mensaje, null); }
+        public ReembolsoException(int status, String mensaje, String codigo) {
+            super(mensaje);
+            this.status = status;
+            this.codigo = codigo;
+        }
         public int getStatus() { return status; }
+        /** Código estable para la pantalla (null si el mensaje basta). */
+        public String getCodigo() { return codigo; }
     }
 
-    public record Resultado(int status, String mensaje, String estadoPedido, String estadoPago) {}
+    /** Pago SINPE Móvil de ONVO (marketplace o caja), en cualquier estado: merchantToken ONVOPI:&lt;intent&gt;. */
+    static boolean esSinpeOnvo(Pago pago) {
+        return pago != null
+            && Constants.PROVEEDOR_SINPE.equalsIgnoreCase(pago.getProveedor())
+            && pago.getMerchantToken() != null
+            && pago.getMerchantToken().startsWith(com.hotclick.service.pos.PosSinpeOnvoService.PREFIJO_ONVO_PI);
+    }
+
+    /** codigo: estable para la pantalla (null casi siempre; CODIGO_SINPE_MANUAL en el reembolso manual de SINPE). */
+    public record Resultado(int status, String mensaje, String estadoPedido, String estadoPago, String codigo) {
+        public Resultado(int status, String mensaje, String estadoPedido, String estadoPago) {
+            this(status, mensaje, estadoPedido, estadoPago, null);
+        }
+    }
 
     /** ambiguo: ya se llamó a ONVO y no quedó ni id ni un 4xx. No se repite el POST. */
     private record Preparado(Long pagoId, String intentId, String refundIdExistente, String numeroPedido,
                              String idempotencyKey, Integer monto, String moneda, boolean ambiguo) {}
 
     /** reconsulta = ya hay un refund con id para releer; no hace falta el intent. */
-    private record Lectura(String token, boolean reconsulta, boolean pendiente) {}
+    private record Lectura(String token, boolean reconsulta, boolean pendiente, boolean sinpeOnvo) {}
 
     /** Resultado del webhook refund.*: el controller lo traduce a HTTP (2xx solo si quedó procesado). */
     public enum WebhookResultado { RESUELTO, YA_RESUELTO, PENDIENTE, NO_ENCONTRADO, NO_CONSULTABLE }
@@ -149,6 +188,66 @@ public class ReembolsoOnvoService {
     private final OnvoService onvoService;
     private final ReembolsoStockService stockService;
     private final TransactionTemplate tx;
+
+    /** S-027: revierte el crédito del negocio cuando el reembolso se confirma. Opcional (algunas pruebas no lo cablean). */
+    @Autowired(required = false)
+    private com.hotclick.service.wallet.WalletCreditService walletCredit;
+
+    /** Reembolso por pedido de las compras con varios negocios. Opcional: algunas pruebas no lo cablean. */
+    @Autowired(required = false)
+    private ReembolsoPorPedidoService porPedido;
+
+    void setPorPedido(ReembolsoPorPedidoService v) { this.porPedido = v; }
+
+    /** V299: un reembolso anula la obligación de factura del pedido si el recargo todavía no se pagó. Opcional. */
+    @Autowired(required = false)
+    private com.hotclick.service.fiscal.obligacion.ObligacionFacturaService obligacionFactura;
+
+    /** @return true si esta llamada revirtió algo en el saldo del negocio (la venta ya estaba acreditada). */
+    private boolean revertirCreditoDelNegocio(Pedido pedido) {
+        // B1: bloquea la retención antes de revertir; una entrega concurrente espera y ve REEMBOLSADA, o ya acreditó y se revierte.
+        if (pedido != null) com.hotclick.service.RetencionOnvoBloqueo.tomar(retencionRepo, entityManager, pedido.getId());
+        return ReversaVentaNegocio.revertir(pedido, obligacionFactura, walletCredit);
+    }
+
+    /**
+     * Correos de reembolso (apagados por defecto): se copian los datos acá y salen después del commit, fuera de la
+     * transacción. Opcional como el crédito del negocio: algunas pruebas no lo cablean.
+     */
+    @Autowired(required = false)
+    private com.hotclick.service.email.ReembolsoCorreoAviso correoAviso;
+
+    private void avisarReembolsoCompletado(Pedido pedido, Pago pago, String estadoPrevioPedido, boolean ventaRevertida) {
+        if (correoAviso == null) return;
+        correoAviso.reembolsoCompletado(pedido, pago, esSinpeOnvo(pago),
+            com.hotclick.service.email.ReembolsoCorreoAviso.motivoDe(estadoPrevioPedido), ventaRevertida);
+    }
+
+    /** Retención de comisión de ONVO del pedido; se cierra al reembolsar por completo. Opcional en pruebas. */
+    @Autowired(required = false)
+    private com.hotclick.repository.PedidoRetencionOnvoRepository retencionRepo;
+
+    /** Para releer la retención bajo bloqueo (B1). Null en pruebas unitarias sin Spring. */
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
+    /**
+     * Decisión del dueño: un reembolso TOTAL no cobra comisión. Cierra la marca de retención del pedido (REEMBOLSADA)
+     * para que no quede RETENIDA ni se liquide como comisión cobrada. No mueve dinero (la devolución de la parte de
+     * HotClick en ONVO es manual). Idempotente. Reembolso parcial: no la cierra (regla anterior, sin cambios).
+     */
+    void cerrarRetencionSiTotal(Pedido pedido, Pago pago) {
+        if (retencionRepo == null || pedido == null || pago == null || pedido.getId() == null) return;
+        Integer monto = pago.getMonto();
+        Integer devuelto = pago.getMontoReembolsado();
+        if (monto == null || devuelto == null || devuelto.intValue() != monto.intValue()) return;
+        retencionRepo.findByPedidoId(pedido.getId()).ifPresent(r -> {
+            if (r.reembolsada()) return;
+            r.setEstado(com.hotclick.model.PedidoRetencionOnvo.REEMBOLSADA);
+            retencionRepo.save(r);
+            log.info("[reembolso] Pedido {}: reembolso total, retención de comisión cerrada", pedido.getId());
+        });
+    }
 
     @Autowired
     public ReembolsoOnvoService(PedidoRepository pedidoRepository, PagoRepository pagoRepository,
@@ -166,8 +265,12 @@ public class ReembolsoOnvoService {
     }
 
     public Resultado reembolsar(Long pedidoId, String operador) {
+        // Compra con varios negocios (un cobro, varios pedidos): se devuelve SOLO este pedido, con reembolso parcial.
+        if (porPedido != null && porPedido.aplica(pedidoId)) return porPedido.reembolsar(pedidoId, operador);
         // 1) Lectura sin lock y GET a ONVO fuera de la transacción: no se tiene el FOR UPDATE esperando la red.
         Lectura l = tx.execute(s -> leer(pedidoId));
+        // SINPE por ONVO: no hay refund por API. Se deja pendiente (idempotente) y el reembolso es manual.
+        if (l.sinpeOnvo()) return tx.execute(s -> pasarSinpeAPendiente(pedidoId));
         // Con id de refund solo se reconsulta. Sin id (aunque ya esté REEMBOLSO_PENDIENTE) hace falta el intent.
         String intentId = l.reconsulta() ? null : intentDe(l.token());
         // 2) Con el lock se revalida todo (estado, pago, mismo token) y recién ahí se pasa a REEMBOLSO_PENDIENTE.
@@ -391,25 +494,30 @@ public class ReembolsoOnvoService {
     public WebhookResultado resolverPorWebhook(String refundId) {
         if (refundId == null || !onvoService.reembolsable(refundId)) return WebhookResultado.NO_CONSULTABLE;
         Pago pagoLeido = pagoRepository.findByOnvoReembolsoId(refundId).orElse(null);
+        if (pagoLeido == null && porPedido != null) return porPedido.resolverPorWebhook(refundId);
         if (pagoLeido == null || pagoLeido.getPedido() == null || pagoLeido.getPedido().getId() == null) return WebhookResultado.NO_ENCONTRADO;
         OnvoReembolso r = onvoService.obtenerReembolso(refundId);
         if (r == null || !refundId.equals(r.id())) return WebhookResultado.NO_CONSULTABLE;
         Long pedidoId = pagoLeido.getPedido().getId();
-        return tx.execute(s -> {
-            Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId).orElse(null);
-            Pago pago = pagoRepository.findById(pagoLeido.getId()).orElse(null);
-            if (pedido == null || pago == null || !refundId.equals(pago.getOnvoReembolsoId())) {
-                return WebhookResultado.NO_ENCONTRADO;
-            }
-            if (!Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) return WebhookResultado.YA_RESUELTO;
-            Resultado res = aplicar(pedido, pago, r, "webhook ONVO");
-            // BAJO Seguridad: un refund failed sin estado previo guardado deja el pago REEMBOLSO_PENDIENTE; eso no
-            // está resuelto, así que PENDIENTE (409) para que ONVO reintente, igual que un pending.
-            if (res.status() == 202 || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) {
-                return WebhookResultado.PENDIENTE;
-            }
-            return WebhookResultado.RESUELTO;
-        });
+        Long pagoId = pagoLeido.getId();
+        return tx.execute(s -> aplicarWebhook(pedidoId, pagoId, refundId, r));
+    }
+
+    /** Parte transaccional del webhook: relee pedido (FOR UPDATE) y pago y aplica la respuesta de ONVO. */
+    private WebhookResultado aplicarWebhook(Long pedidoId, Long pagoId, String refundId, OnvoReembolso r) {
+        Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId).orElse(null);
+        Pago pago = pagoRepository.findById(pagoId).orElse(null);
+        if (pedido == null || pago == null || !refundId.equals(pago.getOnvoReembolsoId())) {
+            return WebhookResultado.NO_ENCONTRADO;
+        }
+        if (!Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) return WebhookResultado.YA_RESUELTO;
+        Resultado res = aplicar(pedido, pago, r, "webhook ONVO");
+        // BAJO Seguridad: un refund failed sin estado previo guardado deja el pago REEMBOLSO_PENDIENTE; eso no
+        // está resuelto, así que PENDIENTE (409) para que ONVO reintente, igual que un pending.
+        if (res.status() == 202 || Constants.PAGO_REEMBOLSO_PENDIENTE.equals(pago.getEstadoPago())) {
+            return WebhookResultado.PENDIENTE;
+        }
+        return WebhookResultado.RESUELTO;
     }
 
     /** Resultado de la revisión manual en el panel de ONVO. */
@@ -422,6 +530,10 @@ public class ReembolsoOnvoService {
      * si ONVO confirma failed/canceled; sin id, con un POST sin respuesta, se audita como NO_DEVUELTO_SIN_ID.
      */
     public Resultado resolverManual(Long pedidoId, ResolucionManual resolucion, boolean confirmado, String operador) {
+        // Compra con varios negocios: la resolución aplica SOLO a este pedido, nunca al total del cobro.
+        if (porPedido != null && porPedido.aplica(pedidoId)) {
+            return porPedido.resolverManual(pedidoId, resolucion, confirmado, operador);
+        }
         if (resolucion == null) throw new ReembolsoException(400, "Falta el resultado (DEVUELTO o NO_DEVUELTO).");
         if (resolucion == ResolucionManual.DEVUELTO && !confirmado) throw new ReembolsoException(400, MSG_MANUAL_SIN_CONFIRMAR);
         if (resolucion == ResolucionManual.DEVUELTO) bloquearSiOnvoDiceNoDevuelto(pedidoId);
@@ -430,18 +542,23 @@ public class ReembolsoOnvoService {
             Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId)
                 .orElseThrow(() -> new ReembolsoException(404, MSG_NO_EXISTE));
             Pago pago = CompraPaquetes.pagoDe(pedido, pagoRepository).orElse(null);
-            if (pago == null || !Constants.PROVEEDOR_ONVO.equalsIgnoreCase(pago.getProveedor()) || !pendiente(pedido, pago)) {
+            boolean esOnvo = pago != null && (Constants.PROVEEDOR_ONVO.equalsIgnoreCase(pago.getProveedor()) || esSinpeOnvo(pago));
+            if (!esOnvo || !pendiente(pedido, pago)) {
                 throw new ReembolsoException(409, MSG_MANUAL_NO_PENDIENTE);
             }
             String quien = operador == null || operador.isBlank() ? "ADMIN" : operador;
             String resolucionGuardada = resolucion.name();
             String mensaje;
             if (resolucion == ResolucionManual.DEVUELTO) {
+                String previoPedido = estadoPrevioParaCorreo(pedido, pago);
                 pago.setEstadoPago(Constants.PAGO_REEMBOLSADO);
                 pago.setMontoReembolsado(pago.getMonto());
                 pago.setMontoReembolsoPendiente(0);
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 stockService.reponerSiCorresponde(this, pedido, quien);
+                boolean ventaRevertida = revertirCreditoDelNegocio(pedido);
+                cerrarRetencionSiTotal(pedido, pago);
+                avisarReembolsoCompletado(pedido, pago, previoPedido, ventaRevertida);
                 mensaje = MSG_MANUAL_DEVUELTO;
             } else {
                 // El refund que se verificó afuera tiene que ser el mismo que hay ahora bajo el lock.
@@ -533,7 +650,45 @@ public class ReembolsoOnvoService {
         Pago pago = CompraPaquetes.pagoDe(pedido, pagoRepository).orElse(null);
         boolean reconsulta = pago != null && pago.getOnvoReembolsoId() != null && pendiente(pedido, pago);
         return new Lectura(pago == null ? null : pago.getMerchantToken(), reconsulta,
-            pago != null && pendiente(pedido, pago));
+            pago != null && pendiente(pedido, pago), esSinpeOnvo(pago));
+    }
+
+    /**
+     * Pago SINPE cobrado por ONVO: la API no lo reembolsa, así que bajo el FOR UPDATE se pasa pedido y pago a
+     * REEMBOLSO_PENDIENTE (guardando los estados previos) sin llamar a ONVO. Segundo clic: mismo 202, sin cambios.
+     * Se cierra con {@code resolverManual(DEVUELTO, true)} cuando ONVO confirma la devolución por correo.
+     */
+    private Resultado pasarSinpeAPendiente(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findByIdForUpdate(pedidoId)
+            .orElseThrow(() -> new ReembolsoException(404, MSG_NO_EXISTE));
+        Pago pago = CompraPaquetes.pagoDe(pedido, pagoRepository).orElse(null);
+        if (!esSinpeOnvo(pago)) throw new ReembolsoException(409, MSG_CAMBIO);
+        if (pendiente(pedido, pago)) {
+            return new Resultado(202, MSG_SINPE_MANUAL, pedido.getEstadoPedido(), pago.getEstadoPago(), CODIGO_SINPE_MANUAL);
+        }
+        if (Constants.PAGO_REEMBOLSADO.equals(pago.getEstadoPago())) throw new ReembolsoException(409, MSG_YA_REEMBOLSADO);
+        if (!Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) throw new ReembolsoException(409, MSG_SIN_PAGO_ONVO);
+        String estado = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
+        boolean cancelado = Constants.PEDIDO_CANCELADO.equals(estado);
+        if (!cancelado && !REEMBOLSABLES.contains(estado)) {
+            throw new ReembolsoException(409, String.format(MSG_ESTADO, estado));
+        }
+        LocalDateTime ahora = LocalDateTime.now();
+        pago.setReembolsoEstadoPedidoPrevio(estado);
+        pago.setReembolsoEstadoPagoPrevio(pago.getEstadoPago());
+        if (!cancelado) pedido.setEstadoPedido(Constants.PEDIDO_REEMBOLSO_PENDIENTE);
+        pago.setEstadoPago(Constants.PAGO_REEMBOLSO_PENDIENTE);
+        pago.setMontoReembolsoPendiente(pago.getMonto());
+        // Lo pidió el admin: sin correo de "reembolso pendiente" del barrido.
+        pago.setAvisoReembolsoAdminEn(ahora);
+        pago.setAvisoReembolsoAdminEnviadoEn(ahora);
+        pedidoRepository.save(pedido);
+        pagoRepository.save(pago);
+        if (correoAviso != null) {
+            correoAviso.sinpeEnGestion(pedido, pago, com.hotclick.service.email.ReembolsoCorreoAviso.motivoDe(estado));
+        }
+        log.info("[reembolso] Pedido {}: pago SINPE por ONVO pasa a REEMBOLSO_PENDIENTE (reembolso manual en ONVO)", pedido.getId());
+        return new Resultado(202, MSG_SINPE_MANUAL, pedido.getEstadoPedido(), pago.getEstadoPago(), CODIGO_SINPE_MANUAL);
     }
 
     private Preparado preparar(Long pedidoId, String tokenLeido, String intentId) {
@@ -556,7 +711,7 @@ public class ReembolsoOnvoService {
         if (pago != null && Constants.PAGO_REEMBOLSADO.equals(pago.getEstadoPago())) {
             throw new ReembolsoException(409, MSG_YA_REEMBOLSADO);
         }
-        if (!onvo || !Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) {
+        if (!onvo ||!Constants.PAGO_CAPTURADO.equals(pago.getEstadoPago())) {
             throw new ReembolsoException(409, MSG_SIN_PAGO_ONVO);
         }
         // Cancelado con el cobro todavía capturado: se devuelve igual y el pedido sigue CANCELADO.
@@ -675,14 +830,18 @@ public class ReembolsoOnvoService {
         String status = r.status() == null ? "" : r.status().toLowerCase(Locale.ROOT);
         switch (status) {
             case "succeeded" -> {
+                String previoPedido = estadoPrevioParaCorreo(pedido, pago);
                 pago.setEstadoPago(Constants.PAGO_REEMBOLSADO);
                 pago.setMontoReembolsado(pago.getMonto());
                 pago.setMontoReembolsoPendiente(0);
                 pago.setReembolsoError(null);
                 pedido.setEstadoPedido(Constants.PEDIDO_CANCELADO);
                 stockService.reponerSiCorresponde(this, pedido, operador);
+                boolean ventaRevertida = revertirCreditoDelNegocio(pedido);
+                cerrarRetencionSiTotal(pedido, pago);
                 pedidoRepository.save(pedido);
                 pagoRepository.save(pago);
+                avisarReembolsoCompletado(pedido, pago, previoPedido, ventaRevertida);
                 log.info("[reembolso] Pedido {} reembolsado por ONVO ({})", pedido.getId(), OnvoService.enmascarar(r.id()));
                 return new Resultado(200, MSG_OK, pedido.getEstadoPedido(), pago.getEstadoPago());
             }
@@ -701,6 +860,15 @@ public class ReembolsoOnvoService {
                 return new Resultado(202, MSG_PROCESANDO, pedido.getEstadoPedido(), pago.getEstadoPago());
             }
         }
+    }
+
+    /**
+     * Estado del pedido antes del reembolso, para elegir el texto del correo: el que guardó {@code preparar} (V227) o,
+     * si el pago ya llegó en REEMBOLSO_PENDIENTE (sobreventa, cobro sobre un pedido cancelado), el que tiene ahora.
+     */
+    private static String estadoPrevioParaCorreo(Pedido pedido, Pago pago) {
+        String previo = pago.getReembolsoEstadoPedidoPrevio();
+        return previo != null ? previo : pedido.getEstadoPedido();
     }
 
     private void revertir(Long pedidoId, Preparado p) {

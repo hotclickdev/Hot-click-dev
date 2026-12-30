@@ -15,6 +15,10 @@ export type FilaTarifa = {
   href?: { url: string; ariaLabel: string }
 }
 
+/**
+ * Filas de la página de envíos. En pantalla, nombre, tiempo, nota y precio salen de i18n por `id`
+ * (`comprador.envios`, ver `TEXTOS_TARIFA` en EnviosPage); los textos de acá quedan como referencia en español.
+ */
 /** Tarifas de la página de envíos. Los tiempos salen de `config/tiemposEnvio.ts` (D13, confirmados el 2-oct-2026); los montos no se publican fijos: se calculan en el carrito ([PENDIENTE] decisión del dueño). No alterar sin avisar al negocio. */
 export const TARIFAS: FilaTarifa[] = [
   {

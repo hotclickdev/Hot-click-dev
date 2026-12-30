@@ -47,6 +47,7 @@ public class OnvoPaymentProvider implements PaymentProvider {
     @Autowired(required = false) private com.hotclick.service.onvo.cuenta.ComisionOnvoSyncService comisionSync;
     @Autowired(required = false) private com.hotclick.repository.PedidoRetencionOnvoRepository retencionRepo;
     @Autowired(required = false) private com.hotclick.service.fiscal.ConfiguracionFiscalService configFiscal;
+    @Autowired(required = false) private com.hotclick.monitoreo.CobroHuerfanoAlerta cobroHuerfanoAlerta;
 
     @Override
     public String getNombre() {
@@ -522,8 +523,12 @@ public class OnvoPaymentProvider implements PaymentProvider {
             pago = pagoRepository.findFirstByOnvoPaymentIntentId(intentId).orElse(null);
             if (pago == null) {
                 Long pedidoId = pedidoIdDeMetadata(intent);
-                if (pedidoId == null) return Verificacion.NO_ENCONTRADO;
-                pago = pagoRepository.findTopByPedidoId(pedidoId).orElse(null);
+                if (pedidoId != null) pago = pagoRepository.findTopByPedidoId(pedidoId).orElse(null);
+                if (pago == null) {
+                    // Cobro sin registro: ONVO cobró un intent que no está en ningún Pago nuestro. Solo avisa (sigue NO_ENCONTRADO).
+                    avisarCobroSinRegistro(intentId, intent);
+                    return Verificacion.NO_ENCONTRADO;
+                }
             }
             if (pago == null || pago.getMerchantToken() == null
                     || !Constants.PROVEEDOR_ONVO.equalsIgnoreCase(pago.getProveedor())) {
@@ -558,6 +563,21 @@ public class OnvoPaymentProvider implements PaymentProvider {
             case EN_DUDA, COBRADO_SIN_CAPTURAR -> Verificacion.EN_PROCESO;
             case SIN_COBRO, SIN_COBRO_SESION_ABIERTA -> Verificacion.NO_PAGADO;
         };
+    }
+
+    /**
+     * Alerta de cobro sin registro, solo si el GET a ONVO confirma el intent en succeeded (el cuerpo del webhook no
+     * prueba nada). De mejor esfuerzo: nunca lanza ni cambia lo que responde el webhook.
+     */
+    private void avisarCobroSinRegistro(String intentId, Map<?, ?> intent) {
+        if (cobroHuerfanoAlerta == null) return;
+        try {
+            if ("succeeded".equalsIgnoreCase(texto(intent, "status"))) {
+                cobroHuerfanoAlerta.registrar(intentId, intent);
+            }
+        } catch (RuntimeException e) {
+            log.warn("[onvo] No se pudo avisar el cobro sin registro: intent={} ({})", OnvoService.enmascarar(intentId), e.getClass().getSimpleName());
+        }
     }
 
     private static Long pedidoIdDeMetadata(Map<?, ?> intent) {

@@ -3,6 +3,7 @@ package com.hotclick.repository;
 import com.hotclick.model.ComprobanteSinpe;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,9 +23,13 @@ public interface ComprobanteSinpeRepository extends JpaRepository<ComprobanteSin
     @Query("SELECT c FROM ComprobanteSinpe c WHERE c.id = :id")
     Optional<ComprobanteSinpe> findByIdForUpdate(@Param("id") Long id);
 
+    // Las dos búsquedas paginadas traen el pedido: el controller arma ComprobanteSinpeDTO (lee numeroPedido y
+    // total) cuando la transacción de listar ya cerró, y con pedido LAZY eso daba 500 en cuanto había filas.
+    @EntityGraph(attributePaths = "pedido")
     @Query("SELECT c FROM ComprobanteSinpe c WHERE (:estado IS NULL OR c.estado = :estado) ORDER BY c.fechaSubida DESC")
     Page<ComprobanteSinpe> buscarPorEstado(@Param("estado") String estado, Pageable pageable);
 
+    @EntityGraph(attributePaths = "pedido")
     @Query("SELECT c FROM ComprobanteSinpe c WHERE (:estado IS NULL OR c.estado = :estado) "
             + "AND c.pedido.empresa.id = :empresaId ORDER BY c.fechaSubida DESC")
     Page<ComprobanteSinpe> buscarPorEstadoYEmpresa(@Param("estado") String estado,

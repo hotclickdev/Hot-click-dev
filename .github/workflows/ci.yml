@@ -6,17 +6,48 @@ on:
   pull_request:
     branches: [ master ]
 
+permissions:
+  contents: read
+
+# Cancela la corrida vieja del mismo PR cuando llega un push nuevo (ahorra runners y cola).
+# En master (push) y workflow_dispatch cada corrida tiene su propio grupo: nunca se cancela.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  backend:
-    name: Tests Java
+  # La suite de «mvn test» repartida en dos runners. El reparto es complementario (scripts/ci/java-tanda-*.txt):
+  # «integracion» = clases *Test de integration/ que empiezan por A-O; «resto» = todo lo demás, por exclusión.
+  # El check que resume el resultado sigue llamándose «Tests Java» (job «backend», abajo).
+  backend-tandas:
+    name: Tests Java (${{ matrix.tanda }})
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tanda: integracion
+            propiedad: surefire.includesFile
+            lista: scripts/ci/java-tanda-integracion-incluye.txt
+          - tanda: resto
+            propiedad: surefire.excludesFile
+            lista: scripts/ci/java-tanda-resto-excluye.txt
+    # Cada pierna de la matriz llena solo sus propias claves.
+    outputs:
+      pruebas_integracion: ${{ steps.conteo.outputs.pruebas_integracion }}
+      omitidas_integracion: ${{ steps.conteo.outputs.omitidas_integracion }}
+      clases_integracion: ${{ steps.conteo.outputs.clases_integracion }}
+      pruebas_resto: ${{ steps.conteo.outputs.pruebas_resto }}
+      omitidas_resto: ${{ steps.conteo.outputs.omitidas_resto }}
+      clases_resto: ${{ steps.conteo.outputs.clases_resto }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Java 21
-        uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287 # v5.3.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -27,13 +58,22 @@ jobs:
 
       # Receta Flyway de historial completo (FlywayBaseVacia*: esquema base equivalente a V1 + baseline V1 + V2..V70 +
       # hook + V71..VN, Testcontainers pgvector:pg17). Marca antes de Maven para exigir reportes frescos.
+      # Las clases FlywayBaseVacia* viven en config/: corren en la tanda «resto», con su gate.
       - name: "Marca de inicio Flyway base vacía"
+        if: matrix.tanda == 'resto'
         run: |
           rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.config.FlywayBaseVacia*PostgresTest.xml
           touch "$RUNNER_TEMP/flyway-base-vacia-inicio"
 
+      - name: "Autotest gate de tandas Java"
+        run: python3 -m unittest scripts/ci/test_java_tandas_surefire.py
+
+      # Dos JVM de prueba en paralelo (clases repartidas; cada JVM aislada, H2 y contextos propios).
+      # Medido local 2026-12-25: 7600 pruebas, 0 fallos, 93 omitidas igual que en serie; 29:14 -> 21:44 min.
+      # Para volver a serie: quitar -DforkCount/-DreuseForks.
       - name: Run tests
-        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml
+        shell: bash   # pipefail: un mvn en rojo no queda tapado por el tee.
+        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}" | tee "$RUNNER_TEMP/mvn-tanda.log"
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
@@ -47,16 +87,22 @@ jobs:
           # corre código no revisado en mvn test: no recibe secretos.
           HOTCLICK_NUMEROS_PROHIBIDOS: ${{ !(github.event_name == 'pull_request' && (startsWith(github.head_ref, 'hotfix/sentry-') || endsWith(github.actor, '[bot]'))) && secrets.HOTCLICK_NUMEROS_PROHIBIDOS || '' }}
 
-      - name: "Autotest gate Flyway base vacía"
+      # Antes del paso de los *IT, para contar solo lo de la suite.
+      - name: "Gate y conteo de la tanda"
+        id: conteo
         if: always()
+        run: python3 scripts/ci/java-tandas-surefire.py ${{ matrix.tanda }} Hot_click_outlet/target/surefire-reports "$RUNNER_TEMP/mvn-tanda.log"
+
+      - name: "Autotest gate Flyway base vacía"
+        if: always() && matrix.tanda == 'resto'
         run: python3 -m unittest scripts/ci/test_flyway_base_vacia_pg_surefire.py
 
       - name: "Gate Flyway base vacía: 3 clases / 7 casos exactos, sin skipped y frescos"
-        if: always()
+        if: always() && matrix.tanda == 'resto'
         run: python3 scripts/ci/flyway-base-vacia-pg-surefire.py Hot_click_outlet/target/surefire-reports "$RUNNER_TEMP/flyway-base-vacia-inicio"
 
       - name: Reporte Surefire Flyway base vacía (sin secretos)
-        if: always()
+        if: always() && matrix.tanda == 'resto'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: flyway-base-vacia-surefire
@@ -65,6 +111,55 @@ jobs:
             Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.config.FlywayBaseVaciaJpaValidatePostgresTest.xml
             Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.config.FlywayBaseVaciaOtpPostgresTest.xml
           if-no-files-found: error
+
+      # Surefire no toma *IT por defecto y no hay Failsafe: sin este paso estas dos clases nunca corren (H2, sin servicios).
+      - name: SkuPorEmpresaIT + MetaCapiApagadaIT
+        if: matrix.tanda == 'resto'
+        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -Dtest=SkuPorEmpresaIT,MetaCapiApagadaIT
+        env:
+          DB_URL: jdbc:h2:mem:testdb
+          DB_USERNAME: sa
+          DB_PASSWORD: ""
+          JWT_SECRET: test-secret-for-ci-only-not-production
+          SENTRY_DSN: ""
+          SENDGRID_API_KEY: placeholder
+          AWS_ACCESS_KEY_ID: placeholder
+          AWS_SECRET_ACCESS_KEY: placeholder
+
+  # Check «Tests Java»: rojo si cualquier tanda falla, se cancela o no publica su conteo.
+  # if: always() porque un check omitido contaría como aprobado.
+  backend:
+    name: Tests Java
+    needs: [backend-tandas]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: "Las dos tandas en verde y total de pruebas"
+        env:
+          RESULTADO: ${{ needs.backend-tandas.result }}
+          P_INT: ${{ needs.backend-tandas.outputs.pruebas_integracion }}
+          O_INT: ${{ needs.backend-tandas.outputs.omitidas_integracion }}
+          C_INT: ${{ needs.backend-tandas.outputs.clases_integracion }}
+          P_RES: ${{ needs.backend-tandas.outputs.pruebas_resto }}
+          O_RES: ${{ needs.backend-tandas.outputs.omitidas_resto }}
+          C_RES: ${{ needs.backend-tandas.outputs.clases_resto }}
+        run: |
+          set -eu
+          if [ "$RESULTADO" != "success" ]; then
+            echo "Alguna tanda no terminó en verde: $RESULTADO" >&2
+            exit 1
+          fi
+          for v in "$P_INT" "$O_INT" "$C_INT" "$P_RES" "$O_RES" "$C_RES"; do
+            [ -n "$v" ] || { echo "Falta el conteo de una tanda" >&2; exit 1; }
+          done
+          {
+            echo "| Tanda | Clases | Pruebas | Omitidas |"
+            echo "|---|---|---|---|"
+            echo "| integracion | $C_INT | $P_INT | $O_INT |"
+            echo "| resto | $C_RES | $P_RES | $O_RES |"
+            echo "| **total** | $((C_INT + C_RES)) | $((P_INT + P_RES)) | $((O_INT + O_RES)) |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   qa-alta-pg:
     name: QA alta Postgres (tx abortada)
@@ -86,10 +181,10 @@ jobs:
           --health-retries 12
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Java 21
-        uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287 # v5.3.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -100,6 +195,16 @@ jobs:
 
       - name: QaAltaPymeTestPostgresTest
         run: mvn -f Hot_click_outlet/pom.xml -Dtest=QaAltaPymeTestPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
+      - name: OcasionesPublicasPostgresTest
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=OcasionesPublicasPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
+      - name: MarketplaceVisibilidadPostgresTest
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=MarketplaceVisibilidadPostgresTest test --no-transfer-progress
         env:
           HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
 
@@ -135,10 +240,10 @@ jobs:
           --health-retries 12
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Java 21
-        uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287 # v5.3.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -251,13 +356,13 @@ jobs:
           rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest.xml
           touch "$RUNNER_TEMP/invitacion-pg-inicio"
 
-      - name: InvitacionEquipoConcurrentePostgresTest (dos aceptaciones simultaneas)
+      - name: InvitacionEquipoConcurrentePostgresTest (aceptar e invitar a la vez)
         if: always()
         run: mvn -f Hot_click_outlet/pom.xml -Dtest=InvitacionEquipoConcurrentePostgresTest test --no-transfer-progress
         env:
           HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
 
-      - name: "Gate invitacion PG: corrio, fresco, 1 caso, 0 skipped/fallos/errores"
+      - name: "Gate invitacion PG: corrio, fresco, 2 casos, 0 skipped/fallos/errores"
         if: always()
         run: python3 scripts/ci/invitacion-concurrente-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest.xml "$RUNNER_TEMP/invitacion-pg-inicio"
 
@@ -330,21 +435,66 @@ jobs:
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.CupoEmprendedorPostgresTest.xml
           if-no-files-found: error
 
+      # S-047 (V277): un payout activo por empresa Y por tipo. Flyway V276 sintetico -> V277 en PostgreSQL real.
+      # Paso APARTE, gate fail-on-skip (XML fresco, 3 casos exactos, 0 skipped/fallos/errores). Schema propio del test.
+      - name: "Marca de inicio payout por tipo PG"
+        if: always()
+        run: |
+          rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.migration.PayoutActivoPorTipoFlywayPostgresTest.xml
+          touch "$RUNNER_TEMP/payout-tipo-pg-inicio"
+
+      - name: PayoutActivoPorTipoFlywayPostgresTest (V277, contra entrega y tarjeta el mismo corte)
+        if: always()
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=PayoutActivoPorTipoFlywayPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
+      - name: "Gate payout por tipo PG: corrio, fresco, 3 casos, 0 skipped/fallos/errores"
+        if: always()
+        run: python3 scripts/ci/payout-tipo-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.migration.PayoutActivoPorTipoFlywayPostgresTest.xml "$RUNNER_TEMP/payout-tipo-pg-inicio"
+
+      # M-QR (V278): cobro por QR de paradas, un QR abierto por pedido. Flyway V277 sintetico -> V278 en PostgreSQL real.
+      - name: CobroQrParadaFlywayPostgresTest (V278, cobro por QR del repartidor)
+        if: always()
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=CobroQrParadaFlywayPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
+      # Ocasiones (deuda B8 del PR #945): concurrencia real (tope de 3, admin vs IA, idempotencia, alta duplicada).
+      # Se activa solo cuando la clase existe en el árbol (rama test/ocasiones-concurrencia); desde entonces es
+      # compuerta fail-on-skip: XML fresco, 8 casos exactos, 0 skipped/fallos/errores. Schema propio del test.
+      - name: "Marca de inicio ocasiones concurrencia PG"
+        if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
+        run: |
+          rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ocasion.OcasionesConcurrenciaPostgresTest.xml
+          touch "$RUNNER_TEMP/ocasiones-pg-inicio"
+
+      - name: OcasionesConcurrenciaPostgresTest (tope de 3 y carreras admin/IA)
+        if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=OcasionesConcurrenciaPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
+      - name: "Gate ocasiones concurrencia PG: corrio, fresco, 8 casos, 0 skipped/fallos/errores"
+        if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
+        run: python3 scripts/ci/ocasiones-concurrencia-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ocasion.OcasionesConcurrenciaPostgresTest.xml "$RUNNER_TEMP/ocasiones-pg-inicio"
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 11.1.2
 
       - name: Setup Node 22
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
           cache: 'pnpm'
@@ -392,13 +542,13 @@ jobs:
 
       - name: Checkout
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Setup Node 22
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
 
@@ -445,22 +595,35 @@ jobs:
   notify-failure:
     name: Notificar fallo en Telegram
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    timeout-minutes: 5
+    needs: [backend, frontend, qa-alta-pg, onvo-alta-pg]
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/master'
 
     steps:
+      # Valores por env (no interpolados en el script): sin inyección por template y el token fuera del texto del paso.
       - name: Enviar alerta a Telegram
+        env:
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RAMA: ${{ github.ref_name }}
+          AUTOR: ${{ github.actor }}
+          COMMIT_SHA: ${{ github.sha }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RESULTADOS: "Java ${{ needs.backend.result }}, React ${{ needs.frontend.result }}, QA alta PG ${{ needs.qa-alta-pg.result }}, ONVO PG ${{ needs.onvo-alta-pg.result }}"
         run: |
-          JOB_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          JOB_URL="https://github.com/${REPO}/actions/runs/${RUN_ID}"
           MESSAGE=$(printf '%s\n' \
             "❌ *FALLO EN CI/CD*" \
             "*Detectado por:* GitHub Actions" \
-            "*Rama:* ${{ github.ref_name }}" \
-            "*Autor del commit:* ${{ github.actor }}" \
-            "*Commit:* \`${{ github.sha }}\`" \
+            "*Rama:* ${RAMA}" \
+            "*Autor del commit:* ${AUTOR}" \
+            "*Commit:* \`${COMMIT_SHA}\`" \
+            "*Resultados:* ${RESULTADOS}" \
             "" \
             "[Ver detalle del fallo]($JOB_URL)")
-          curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
-            -d chat_id="${{ secrets.TELEGRAM_CHAT_ID }}" \
+          # -f: si Telegram rechaza el aviso, el job queda en rojo en vez de perderlo en silencio.
+          curl -fsS -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d chat_id="${TELEGRAM_CHAT_ID}" \
             -d text="$MESSAGE" \
             -d parse_mode="Markdown"

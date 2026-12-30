@@ -2,6 +2,8 @@
 
 Decisión de Andrés (textual): «Área 10 respaldo diario seria mi pc local». El respaldo diario queda **cifrado en tu PC**. No va a la nube, ni a AWS, ni a un servidor nuevo.
 
+> **Nuevo (2026-12-24):** el dueño eligió Google Drive como destino principal fuera del servidor: ver [`respaldo-drive.md`](respaldo-drive.md). Esta vía a la PC queda como copia extra opcional.
+>
 > **Estado:** preparado en código y probado en CI con dobles de prueba. **No está programado ni se corrió contra producción.**
 
 ## Cómo funciona

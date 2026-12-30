@@ -29,7 +29,8 @@ public class WalletLiquidacionService {
 
     private static final Logger log = LoggerFactory.getLogger(WalletLiquidacionService.class);
     private static final List<String> TIPOS = List.of(
-        WalletTransaccion.CREDITO_VENTA, WalletTransaccion.DEVOLUCION, WalletTransaccion.AJUSTE_MANUAL);
+        WalletTransaccion.CREDITO_VENTA, WalletTransaccion.DEVOLUCION, WalletTransaccion.AJUSTE_MANUAL,
+        WalletTransaccion.AJUSTE_ENVIO_PROPIO, WalletTransaccion.REVERSA_ENVIO_PROPIO);
 
     private final WalletTransaccionRepository txRepo;
     private final WalletRepository walletRepo;
@@ -55,6 +56,8 @@ public class WalletLiquidacionService {
             return Optional.empty();
         }
 
+        // Bloquear antes de leer los movimientos: un reembolso simultáneo espera y no queda a medio descontar.
+        walletRepo.bloquearFila(empresaId);
         List<WalletTransaccion> pendientes = txRepo.findSinLiquidar(empresaId, TIPOS, hasta);
         Set<Long> pedidoIds = new HashSet<>();
         for (WalletTransaccion t : pendientes) {

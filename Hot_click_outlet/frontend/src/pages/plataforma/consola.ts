@@ -6,6 +6,7 @@ export const consolaService = {
   crm: () => api.get('/admin/consola/crm'),
   movimiento: (dias = 30) => api.get('/admin/consola/movimiento', { params: { dias } }),
   quincena: (desde?: string, hasta?: string) => api.get('/admin/consola/quincena', { params: { desde, hasta } }),
+  comisionEfectivo: (desde: string, hasta: string) => api.get('/admin/consola/comision-efectivo', { params: { desde, hasta } }),
   ficha: (id: string) => api.get(`/admin/consola/tiendas/${id}`),
   sancionar: (id: string, nivel: string, motivo: string, politica: string) =>
     api.post(`/admin/consola/tiendas/${id}/sanciones`, { nivel, motivo, politica }),
@@ -25,7 +26,7 @@ export const consolaService = {
   completarRapida: (token: string, datos: {
     persona: string; cedula: string; correo: string; telefono: string; acepto: boolean; versionLegal: string
   }) => api.post(`/public/tienda-rapida/${token}`, datos),
-  regenerarRapida: (id: string) => api.post(`/admin/consola/tiendas-rapidas/${id}/regenerar`),
+  regenerarRapida: (id: string, motivo: string) => api.post(`/admin/consola/tiendas-rapidas/${id}/regenerar`, { motivo }),
   revocarRapida: (id: string) => api.post(`/admin/consola/tiendas-rapidas/${id}/revocar`),
   onboardingRapido: () => api.get('/emprendedor/negocio-rapido/onboarding'),
   marcarPasoRapido: (paso: string, accion: 'HECHO' | 'OMITIR') =>

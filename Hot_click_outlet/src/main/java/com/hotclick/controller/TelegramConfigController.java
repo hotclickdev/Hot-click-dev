@@ -62,7 +62,8 @@ public class TelegramConfigController {
     public ResponseEntity<?> equipoVinculado() {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null || !telegramConfigService.puedeGestionarEquipo(
-                companyScope.isAdminIT(), companyScope.getCurrentUserId(), empresaId)) {
+                companyScope.isAdminIT() || companyScope.isImpersonationWriteMode(),
+                companyScope.getCurrentUserId(), empresaId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(telegramConfigService.equipoVinculado(empresaId));
@@ -72,7 +73,8 @@ public class TelegramConfigController {
     public ResponseEntity<?> revocarMiembro(@PathVariable Long usuarioId) {
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null || !telegramConfigService.puedeGestionarEquipo(
-                companyScope.isAdminIT(), companyScope.getCurrentUserId(), empresaId)) {
+                companyScope.isAdminIT() || companyScope.isImpersonationWriteMode(),
+                companyScope.getCurrentUserId(), empresaId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         if (!telegramConfigService.revocarMiembro(usuarioId, empresaId)) {

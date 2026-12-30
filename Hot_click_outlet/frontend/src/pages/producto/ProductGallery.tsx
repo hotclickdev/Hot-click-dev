@@ -37,14 +37,13 @@ export default function ProductGallery({ product, galeria, activeImg, onSelectIm
   const { t } = useTranslation()
   const toast = useToast()
   const toggleWishlist = useWishlistStore((s) => s.toggle)
-  const isLiked = useWishlistStore((s) => s.isLiked)
   const touchStartX = useRef<number | null>(null)
   const [fullscreenOpen, setFullscreenOpen] = useState(false)
 
   const titulo = product.titulo || product.nombre || ''
   const altPrincipal = `${titulo}${product.marcaNombre ? ` — ${product.marcaNombre}` : ''} | Disponible en Costa Rica`
   const precioLabel = product.precio != null ? formatPrice(product.precio) : undefined
-  const guardado = isLiked(product.id as Id)
+  const guardado = useWishlistStore((s) => s.isLiked(product.id as Id))
   const estiloBoton = compacta ? 'estado' : 'principal'
   const tamanoIcono = compacta ? 18 : 19.2
   const iconos = compacta

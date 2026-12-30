@@ -29,6 +29,140 @@ public class WalletCreditService {
     }
 
     /**
+     * S-027: un reembolso confirmado devuelve al comprador lo que se había acreditado al negocio, así que el
+     * crédito de esa venta se revierte con un movimiento DEVOLUCION (negativo, idempotente por pedido).
+     * <ul>
+     *   <li>Venta sin crédito (contra entrega, efectivo, cobro de prueba): no hay nada que revertir.</li>
+     *   <li>Venta con crédito, esté o no liquidada: baja el saldo disponible; si no alcanza (ese dinero ya se
+     *       retiró o se liquidó), el faltante queda como deuda visible en la billetera
+     *       (F3b-001, {@link #descontarOAdeudar}).</li>
+     * </ul>
+     * No se cobra dos veces: la liquidación paga {@code min(neto del ledger, disponible)}, y los dos bajan lo mismo.
+     * Corre en la transacción del reembolso (REQUIRED).
+     *
+     * @return true si registró la devolución en esta llamada.
+     */
+    @Transactional
+    public boolean registrarDevolucion(Long pedidoId) {
+        if (pedidoId == null) return false;
+        // Reembolso: también se revierte el ajuste por envío propio, si lo hubo (el pedido retenido no tiene crédito de venta).
+        boolean reversa = revertirAjusteEnvioPropio(pedidoId);
+        var credito = txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo(
+            WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.CREDITO_VENTA).orElse(null);
+        if (credito == null || credito.getMonto() == null || credito.getMonto() <= 0) return reversa;
+        if (txRepo.existsByReferenciaTipoAndReferenciaIdAndTipo(
+                WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.DEVOLUCION)) return reversa;
+        long monto = credito.getMonto();
+        Long empresaId = credito.getEmpresaId();
+
+        WalletTransaccion tx = new WalletTransaccion();
+        tx.setEmpresaId(empresaId);
+        tx.setTipo(WalletTransaccion.DEVOLUCION);
+        tx.setMonto(-monto);
+        tx.setSaldoTrasMovimiento(0L);
+        tx.setReferenciaTipo(WalletTransaccion.REF_PEDIDO);
+        tx.setReferenciaId(pedidoId);
+        tx.setDescripcion("Devolución al comprador — pedido #" + pedidoId);
+        tx = txRepo.saveAndFlush(tx);
+
+        anotarDeuda(tx, descontarOAdeudar(empresaId, monto, pedidoId));
+        tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
+        txRepo.save(tx);
+        log.info("[wallet] -₡{} devolución empresa={} pedido={}", monto, empresaId, pedidoId);
+        return true;
+    }
+
+    /**
+     * F3b-001 (regla conservadora, fail-closed): la reversa de un crédito siempre baja el saldo disponible. Si no
+     * alcanza (el negocio ya cobró ese dinero, por retiro manual o por liquidación automática), se toma todo el
+     * disponible y el faltante queda como deuda visible
+     * ({@code saldo_adeudado}) que se cobra primero de las próximas ventas. Nunca deja saldo negativo ni pierde
+     * la diferencia. Bloquea la fila de la billetera para no cruzarse con un retiro simultáneo.
+     *
+     * @return lo que quedó como deuda (0 si alcanzó el disponible).
+     */
+    private long descontarOAdeudar(Long empresaId, long monto, Long pedidoId) {
+        walletRepo.crearSiNoExiste(empresaId);
+        walletRepo.bloquearFila(empresaId);
+        if (walletRepo.restarDisponible(empresaId, monto) == 1) return 0L;
+        long disponible = walletRepo.findSaldoDisponible(empresaId).orElse(0L);
+        if (walletRepo.adeudarFaltante(empresaId, monto) != 1) {
+            throw new IllegalStateException("No se pudo registrar la deuda por devolución de la empresa " + empresaId);
+        }
+        long adeudado = monto - Math.max(disponible, 0L);
+        log.warn("[ALERTA-PAGO] [wallet] pedido={} empresa={}: el disponible no alcanza para devolver ₡{}; ₡{} queda como deuda del negocio",
+            pedidoId, empresaId, monto, adeudado);
+        return adeudado;
+    }
+
+    /** Deja la deuda escrita en el movimiento, visible en el historial del negocio. */
+    private static void anotarDeuda(WalletTransaccion tx, long adeudado) {
+        if (adeudado <= 0) return;
+        tx.setDescripcion(tx.getDescripcion() + " (saldo insuficiente: ₡" + String.format("%,d", adeudado)
+            + " queda como deuda y se descuenta de las próximas ventas)");
+    }
+
+    /**
+     * Ajuste por envío: acredita al negocio lo que ONVO le retuvo de comisión sobre el envío, sea cual sea el método (lo asume la
+     * plataforma). Idempotente por pedido (índice único referencia+tipo, V166) y revisado antes de insertar.
+     *
+     * @return true si acreditó en esta llamada.
+     */
+    @Transactional
+    public boolean acreditarAjusteEnvioPropio(Long empresaId, long monto, Long pedidoId) {
+        if (empresaId == null || pedidoId == null || monto <= 0) return false;
+        if (txRepo.existsByReferenciaTipoAndReferenciaIdAndTipo(
+                WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.AJUSTE_ENVIO_PROPIO)) return false;
+        WalletTransaccion tx = new WalletTransaccion();
+        tx.setEmpresaId(empresaId);
+        tx.setTipo(WalletTransaccion.AJUSTE_ENVIO_PROPIO);
+        tx.setMonto(monto);
+        tx.setSaldoTrasMovimiento(0L);
+        tx.setReferenciaTipo(WalletTransaccion.REF_PEDIDO);
+        tx.setReferenciaId(pedidoId);
+        tx.setDescripcion("Ajuste de comisión sobre el envío — pedido #" + pedidoId);
+        tx = txRepo.saveAndFlush(tx);
+        walletRepo.crearSiNoExiste(empresaId);
+        if (walletRepo.sumarAcreditado(empresaId, monto) != 1) {
+            throw new IllegalStateException("No se pudo acreditar el ajuste de envío propio de la empresa " + empresaId);
+        }
+        tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(monto));
+        txRepo.save(tx);
+        log.info("[wallet] +₡{} ajuste envío propio empresa={} pedido={}", monto, empresaId, pedidoId);
+        return true;
+    }
+
+    /**
+     * Reembolso del pedido: revierte el ajuste por envío propio con un movimiento negativo (idempotente). Misma
+     * lógica que {@link #registrarDevolucion}: baja el disponible y lo que falte queda como deuda.
+     */
+    @Transactional
+    public boolean revertirAjusteEnvioPropio(Long pedidoId) {
+        if (pedidoId == null) return false;
+        var ajuste = txRepo.findFirstByReferenciaTipoAndReferenciaIdAndTipo(
+            WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.AJUSTE_ENVIO_PROPIO).orElse(null);
+        if (ajuste == null || ajuste.getMonto() == null || ajuste.getMonto() <= 0) return false;
+        if (txRepo.existsByReferenciaTipoAndReferenciaIdAndTipo(
+                WalletTransaccion.REF_PEDIDO, pedidoId, WalletTransaccion.REVERSA_ENVIO_PROPIO)) return false;
+        long monto = ajuste.getMonto();
+        Long empresaId = ajuste.getEmpresaId();
+        WalletTransaccion tx = new WalletTransaccion();
+        tx.setEmpresaId(empresaId);
+        tx.setTipo(WalletTransaccion.REVERSA_ENVIO_PROPIO);
+        tx.setMonto(-monto);
+        tx.setSaldoTrasMovimiento(0L);
+        tx.setReferenciaTipo(WalletTransaccion.REF_PEDIDO);
+        tx.setReferenciaId(pedidoId);
+        tx.setDescripcion("Reversa del ajuste por envío propio (reembolso) — pedido #" + pedidoId);
+        tx = txRepo.saveAndFlush(tx);
+        anotarDeuda(tx, descontarOAdeudar(empresaId, monto, pedidoId));
+        tx.setSaldoTrasMovimiento(walletRepo.findSaldoDisponible(empresaId).orElse(0L));
+        txRepo.save(tx);
+        log.info("[wallet] -₡{} reversa ajuste envío propio empresa={} pedido={}", monto, empresaId, pedidoId);
+        return true;
+    }
+
+    /**
      * Acredita el monto neto de una venta al wallet del emprendedor.
      *
      * ORDEN CRÍTICO para la consistencia:

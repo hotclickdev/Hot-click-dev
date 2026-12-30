@@ -40,7 +40,7 @@ class WalletUpsertPostgresTest {
         jdbc.getJdbcTemplate().execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
         jdbc.getJdbcTemplate().execute("CREATE SCHEMA " + SCHEMA);
         jdbc.getJdbcTemplate().execute("SET search_path TO " + SCHEMA);
-        // Mismas columnas que V80__wallet_agregador.sql (sin la FK a empresa).
+        // Mismas columnas que V80__wallet_agregador.sql (sin la FK a empresa) más saldo_adeudado (V302).
         jdbc.getJdbcTemplate().execute("""
             CREATE TABLE hot_click_wallet_tb (
                 fk_id_empresa        BIGINT    NOT NULL PRIMARY KEY,
@@ -48,6 +48,7 @@ class WalletUpsertPostgresTest {
                 saldo_retenido       BIGINT    NOT NULL DEFAULT 0,
                 total_acreditado     BIGINT    NOT NULL DEFAULT 0,
                 total_retirado       BIGINT    NOT NULL DEFAULT 0,
+                saldo_adeudado       BIGINT    NOT NULL DEFAULT 0,
                 ultima_actualizacion TIMESTAMP NOT NULL DEFAULT NOW())
             """);
     }

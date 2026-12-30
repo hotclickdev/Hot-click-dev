@@ -7,16 +7,19 @@ import com.hotclick.repository.PagoRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.AuditoriaAdminRegistroService;
+import com.hotclick.service.OnvoService;
 import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -43,6 +46,8 @@ public class SobreventaResolucionService {
     static final String MENSAJE_ACCION_INVALIDA = "Acción no válida: use CANCELAR o REEMBOLSO_PROCESADO.";
     static final String MENSAJE_MOTIVO = "El motivo es obligatorio (máximo 500 caracteres).";
     static final String MENSAJE_PAGO_NO_PENDIENTE = "El pago no tiene un reembolso pendiente.";
+    static final String MENSAJE_ONVO_SIN_DEVOLUCION = "ONVO todavía muestra el cobro completo: haga primero el reembolso por ONVO desde el pedido; no se marca como procesado.";
+    static final String MENSAJE_ONVO_NO_VERIFICABLE = "No se pudo comprobar el pago en ONVO; intente de nuevo en un momento.";
     private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}");
 
     @Autowired private PedidoRepository pedidoRepository;
@@ -50,6 +55,7 @@ public class SobreventaResolucionService {
     @Autowired private PedidoGrupoService pedidoGrupoService;
     @Autowired private AuditoriaAdminRegistroService auditoria;
     @Autowired private CompanyScope companyScope;
+    @Autowired(required = false) private OnvoService onvoService;
 
     @Transactional
     public Pedido resolver(Long pedidoId, String accionCruda, String motivoCrudo) {
@@ -82,6 +88,7 @@ public class SobreventaResolucionService {
             Pago pago = pagoOpt.filter(p -> Constants.PAGO_REEMBOLSO_PENDIENTE.equals(p.getEstadoPago())
                     || esReembolsoParcial(p))
                 .orElseThrow(() -> new IllegalArgumentException(MENSAJE_PAGO_NO_PENDIENTE));
+            if (!esReembolsoParcial(pago)) exigirDevolucionEnOnvo(pago);
             if (esReembolsoParcial(pago)) {
                 int previo = pago.getMontoReembolsado() == null ? 0 : pago.getMontoReembolsado();
                 pago.setMontoReembolsado(previo + pago.getMontoReembolsoPendiente());
@@ -109,6 +116,35 @@ public class SobreventaResolucionService {
             String.format("Pedidos %s: %s → %s · pago %s · motivo: %s", numeros,
                 Constants.PEDIDO_REVISION_SOBREVENTA, Constants.PEDIDO_CANCELADO, estadoPago, motivo));
         return pedido;
+    }
+
+    /**
+     * S-042: para un pago ONVO, REEMBOLSO_PROCESADO solo se acepta si ONVO ya muestra la plata devuelta
+     * (estado refunded o parcial, o menos monto recibido que el cobrado). Si no, el comprador se quedaría sin
+     * su dinero y la app ya no dejaría devolverlo. Pagos sin intent ONVO (otros medios) no se verifican.
+     */
+    private void exigirDevolucionEnOnvo(Pago pago) {
+        String intentId = pago.getOnvoPaymentIntentId();
+        if (onvoService == null || intentId == null || intentId.isBlank()) return;
+        Map<?, ?> intent;
+        try {
+            intent = onvoService.obtenerPaymentIntent(intentId);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(MENSAJE_ONVO_NO_VERIFICABLE);
+        }
+        if (intent == null || intent.isEmpty()) throw new IllegalArgumentException(MENSAJE_ONVO_NO_VERIFICABLE);
+        String estado = String.valueOf(intent.get("status")).toLowerCase(Locale.ROOT).trim();
+        if ("refunded".equals(estado) || "partially_refunded".equals(estado)) return;
+        Object recibido = intent.get("receivedAmount");
+        if (recibido != null && pago.getMonto() != null) {
+            try {
+                BigDecimal centimos = new BigDecimal(String.valueOf(recibido));
+                if (centimos.compareTo(BigDecimal.valueOf(pago.getMonto()).multiply(BigDecimal.valueOf(100))) < 0) return;
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException(MENSAJE_ONVO_NO_VERIFICABLE);
+            }
+        }
+        throw new IllegalArgumentException(MENSAJE_ONVO_SIN_DEVOLUCION);
     }
 
     /** Pago compartido que sigue CAPTURADO con una parte (paquete cancelado) pendiente de devolver. */
