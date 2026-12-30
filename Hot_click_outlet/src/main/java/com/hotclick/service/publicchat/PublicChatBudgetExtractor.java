@@ -18,15 +18,15 @@ final class PublicChatBudgetExtractor {
     private static final long MILLON = 1_000_000L;
 
     private static final Pattern P_FRASE = Pattern.compile(
-        "(?:menos de|hasta|máximo|maximo|presupuesto de|no más de|no mas de|no pase de|bajo de)\\s*([₡$])?\\s*([\\d][\\d.,]*)\\s*(millones|millon|mil|k)?\\b",
+        "(?:menos de|hasta|máximo|maximo|presupuesto de|no más de|no mas de|no pase de|bajo de)\\s*(₡)?\\s*([\\d][\\d.,]*)\\s*(millones|mill[oó]n|mil|k)?\\b",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
     private static final Pattern P_COLONES = Pattern.compile(
-        "([₡$])?\\s*([\\d][\\d.,]*)\\s*(mil)?\\b\\s*colones?\\b",
+        "(₡)?\\s*([\\d][\\d.,]*)\\s*(mil)?\\b\\s*colones?\\b",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
     private static final Pattern P_SUFAJO = Pattern.compile(
-        "([₡$])?\\s*([\\d][\\d.,]*)\\s*(millones|millon|mil|k)\\b",
+        "(₡)?\\s*([\\d][\\d.,]*)\\s*(millones|mill[oó]n|mil|k)\\b",
         Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
     private static final Pattern P_DOLARES = Pattern.compile(
@@ -39,6 +39,7 @@ final class PublicChatBudgetExtractor {
     private static final Pattern P_SEPARADOR = Pattern.compile("[.,]");
 
     static Long extractMaxBudget(String msg) {
+        if (msg == null || msg.isBlank()) return null;
         String lower = msg.toLowerCase(Locale.ROOT);
         if (P_DOLARES.matcher(lower).find()) return null;
         Matcher m = P_FRASE.matcher(lower);
@@ -56,13 +57,13 @@ final class PublicChatBudgetExtractor {
         if (m2.find()) {
             Long v = calcular(m2.group(2), m2.group(3));
             if (v == null) return null;
-            if (v > LIMITE_INFERIOR_SIN_DIVISA && v < 5_000_000L) return v;
+            if (v > LIMITE_INFERIOR_SIN_DIVISA && v <= 5_000_000L) return v;
         }
         Matcher m3 = P_SUFAJO.matcher(lower);
         if (m3.find()) {
             Long v = calcular(m3.group(2), m3.group(3));
             if (v == null) return null;
-            if (v > LIMITE_INFERIOR_SIN_DIVISA && v < 5_000_000L) return v;
+            if (v > LIMITE_INFERIOR_SIN_DIVISA && v <= 5_000_000L) return v;
         }
         return null;
     }

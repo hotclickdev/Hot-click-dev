@@ -45,4 +45,29 @@ class PublicChatBudgetExtractorTest {
     void numeroGiganteDevuelveNull() {
         assertThat(PublicChatBudgetExtractor.extractMaxBudget("menos de 123456789012345678901234567890")).isNull();
     }
+
+    @Test
+    void millonConTilde() {
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("1 millón")).isEqualTo(1_000_000L);
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("menos de 1 millón de colones")).isEqualTo(1_000_000L);
+    }
+
+    @Test
+    void limiteSuperiorInclusivo() {
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("5 millones")).isEqualTo(5_000_000L);
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("menos de 5 millones")).isEqualTo(5_000_000L);
+    }
+
+    @Test
+    void mensajeNuloOVacioDevuelveNull() {
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget(null)).isNull();
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("   ")).isNull();
+    }
+
+    @Test
+    void mensajesConDolaresSeRechazan() {
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("hasta 50000 dólares")).isNull();
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("presupuesto de $50000")).isNull();
+        assertThat(PublicChatBudgetExtractor.extractMaxBudget("hasta 50000 usd")).isNull();
+    }
 }
