@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Cyctr3cd.js";function t(){return e()}export{t};

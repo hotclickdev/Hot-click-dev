@@ -1,1 +1,0 @@
-import{yt as e}from"./arranque-9FDfA-v9.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};
