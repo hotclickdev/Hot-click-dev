@@ -674,4 +674,24 @@ public class Empresa {
     public void setDestacadoOrden(Integer destacadoOrden) { this.destacadoOrden = destacadoOrden; }
     public java.time.LocalDateTime getDestacadoDesde() { return destacadoDesde; }
     public void setDestacadoDesde(java.time.LocalDateTime destacadoDesde) { this.destacadoDesde = destacadoDesde; }
+
+    // Qué ve el equipo (no el dueño) de inventario; solo aplica en PyME y Negocio Plus.
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_bodega", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeBodega = true;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_existencias", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeExistencias = true;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "empleado_ve_costos", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean empleadoVeCostos = true;
+
+    public boolean isEmpleadoVeBodega() { return empleadoVeBodega; }
+    public void setEmpleadoVeBodega(boolean v) { this.empleadoVeBodega = v; }
+    public boolean isEmpleadoVeExistencias() { return empleadoVeExistencias; }
+    public void setEmpleadoVeExistencias(boolean v) { this.empleadoVeExistencias = v; }
+    public boolean isEmpleadoVeCostos() { return empleadoVeCostos; }
+    public void setEmpleadoVeCostos(boolean v) { this.empleadoVeCostos = v; }
 }

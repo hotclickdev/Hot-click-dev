@@ -47,14 +47,18 @@ public class TelegramInventarioScheduler {
     private final TelegramClienteBotService     bot;
     private final JdbcTemplate                  jdbc;
 
+    private final TelegramFlujoSupport          flujoSupport;
+
     public TelegramInventarioScheduler(TelegramVinculacionRepository vinculacionRepository,
                                        MiembroEmpresaRepository miembroEmpresaRepository,
                                        TelegramClienteBotService bot,
-                                       JdbcTemplate jdbc) {
-        this.vinculacionRepository   = vinculacionRepository;
+                                       JdbcTemplate jdbc,
+                                       TelegramFlujoSupport flujoSupport) {
+        this.vinculacionRepository    = vinculacionRepository;
         this.miembroEmpresaRepository = miembroEmpresaRepository;
-        this.bot                     = bot;
-        this.jdbc                    = jdbc;
+        this.bot                      = bot;
+        this.jdbc                     = jdbc;
+        this.flujoSupport             = flujoSupport;
     }
 
     @Scheduled(cron = "0 0 9 * * MON", zone = "America/Costa_Rica")
@@ -101,6 +105,8 @@ public class TelegramInventarioScheduler {
         Optional<MiembroEmpresa> miembro = miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(v.getUsuario().getId(), v.getEmpresaActivaId(), 1);
         if (miembro.isEmpty()) return false;
+        if (flujoSupport.oculta(v.getUsuario(), v.getEmpresaActivaId(),
+                com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) return false;
         String rol = miembro.get().getRolEnEmpresa();
         boolean puedeAjustar = "PROPIETARIO".equals(rol) || "ADMIN".equals(rol);
 

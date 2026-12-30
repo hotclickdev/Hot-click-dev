@@ -22,6 +22,10 @@ class AiCopilotReporteQueries {
     @Autowired private AiCopilotStockQueries stockQueries;
 
     String getReporteNegocio(Long empresaId, JsonNode args) {
+        return getReporteNegocio(empresaId, args, true);
+    }
+
+    String getReporteNegocio(Long empresaId, JsonNode args, boolean conExistencias) {
         String periodo = args != null && args.hasNonNull("periodo") ? args.get("periodo").asText() : "30d";
         LocalDate hoy = LocalDate.now(Constants.ZONA_CR);
         LocalDateTime desde = switch (periodo) {
@@ -39,8 +43,10 @@ class AiCopilotReporteQueries {
         sb.append("Reporte ").append(periodo).append('\n');
         sb.append(String.format("Pedidos: %s / ingresos ₡%s%n", kpis.get("pedidos"), fmt.format(kpis.get("ingresos"))));
         sb.append(topVentas(empresaId, fmt));
-        sb.append(stockQueries.getInventarioData(empresaId));
-        sb.append(stockQueries.getProductosSinVentaData(empresaId));
+        if (conExistencias) {
+            sb.append(stockQueries.getInventarioData(empresaId));
+            sb.append(stockQueries.getProductosSinVentaData(empresaId));
+        }
         return sb.toString();
     }
 

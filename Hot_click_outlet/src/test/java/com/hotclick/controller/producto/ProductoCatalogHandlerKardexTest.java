@@ -26,7 +26,25 @@ class ProductoCatalogHandlerKardexTest {
         ProductoCatalogHandler h = new ProductoCatalogHandler();
         ReflectionTestUtils.setField(h, "productoAccessGuard", guard);
         ReflectionTestUtils.setField(h, "stockService", stock);
+        // Sin ajustes de visibilidad: el mock responde «no oculta».
+        ReflectionTestUtils.setField(h, "productoRepository",
+            mock(com.hotclick.repository.ProductoRepository.class));
+        ReflectionTestUtils.setField(h, "visibilidadEmpleado",
+            mock(com.hotclick.security.VisibilidadEmpleado.class));
         return h;
+    }
+
+    @Test
+    @DisplayName("Existencias ocultas al equipo: 403 sin consultar movimientos")
+    void existenciasOcultas403() {
+        StockService stock = mock(StockService.class);
+        ProductoCatalogHandler h = handler(mock(ProductoAccessGuard.class), stock);
+        var visibilidad = mock(com.hotclick.security.VisibilidadEmpleado.class);
+        when(visibilidad.oculta((Long) null, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS))
+            .thenReturn(true);
+        ReflectionTestUtils.setField(h, "visibilidadEmpleado", visibilidad);
+        assertThat(h.kardex(5L, 0, 50).getStatusCode().value()).isEqualTo(403);
+        verifyNoInteractions(stock);
     }
 
     @Test

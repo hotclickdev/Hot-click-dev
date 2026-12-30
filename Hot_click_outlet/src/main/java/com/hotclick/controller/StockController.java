@@ -41,6 +41,8 @@ public class StockController {
     private final StockService stockService;
     private final ProductoRepository productoRepository;
     private final CompanyScope companyScope;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
 
     public StockController(StockService stockService,
                            ProductoRepository productoRepository,
@@ -58,6 +60,11 @@ public class StockController {
             @RequestParam(defaultValue = "50") int size) {
         ResponseEntity<ResponseDTO> denegado = verificarProducto(productoId);
         if (denegado != null) return denegado;
+        // Null solo en las pruebas unitarias que arman el controller a mano; en la app Spring siempre lo inyecta.
+        if (visibilidadEmpleado != null && visibilidadEmpleado.oculta(productoRepository.findEmpresaIdByProductoId(productoId).orElse(null),
+                com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResponseDTO.error("No tenés acceso a este recurso."));
+        }
         Page<MovimientoStock> pagina = stockService.historialPorProducto(productoId, page, size);
         List<Map<String, Object>> resultado = pagina.getContent()
             .stream()

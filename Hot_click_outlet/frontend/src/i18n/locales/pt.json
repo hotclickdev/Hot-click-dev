@@ -6190,6 +6190,15 @@
     }
   },
   "equipoPanel": {
+    "inventario": {
+      "titulo": "O que sua equipe vê do estoque",
+      "ayuda": "O que você desmarcar não é enviado a quem não for o dono. Na loja pública, o depósito de envio e o estoque continuam visíveis para todos.",
+      "bodega": "O depósito de cada produto",
+      "existencias": "As quantidades em estoque",
+      "costos": "Os custos",
+      "guardado": "Salvo.",
+      "error": "Não foi possível salvar."
+    },
     "soporteInvitar": "Convidar membro (suporte)",
     "soporteTitulo": "Convidar membro como suporte",
     "soporteAviso": "A pessoa entra como Funcionário somente leitura. O dono do negócio é avisado por e-mail e tudo fica registrado em seu nome. Ela recebe um link por e-mail e cria a própria senha.",

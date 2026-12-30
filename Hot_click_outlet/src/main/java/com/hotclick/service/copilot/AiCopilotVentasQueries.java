@@ -28,6 +28,10 @@ class AiCopilotVentasQueries {
     @Autowired private AiCopilotClientesQueries clientesQueries;
 
     String getVentasData(Long empresaId) {
+        return getVentasData(empresaId, true);
+    }
+
+    String getVentasData(Long empresaId, boolean conExistencias) {
         LocalDateTime inicioDia = LocalDate.now(Constants.ZONA_CR).atStartOfDay();
         LocalDateTime hace30d = LocalDate.now(Constants.ZONA_CR).minusDays(30).atStartOfDay();
         String sqlHoy = """
@@ -65,7 +69,7 @@ class AiCopilotVentasQueries {
             top.forEach(p -> sb.append(String.format("  - %s: %s ventas / ₡%s%n",
                 p.get("nombre_producto"), p.get("veces"), fmt.format(p.get("total")))));
         }
-        sb.append(stockQueries.getProductosSinVentaData(empresaId));
+        if (conExistencias) sb.append(stockQueries.getProductosSinVentaData(empresaId));
         sb.append(clientesQueries.getClientesPorProductoData(empresaId));
         return sb.toString();
     }
