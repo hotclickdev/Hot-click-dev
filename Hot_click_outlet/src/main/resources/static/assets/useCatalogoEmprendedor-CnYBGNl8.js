@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-DIuA2Kim.js";function t(){return e()}export{t};
