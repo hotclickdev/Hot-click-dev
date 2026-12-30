@@ -10,6 +10,13 @@ import { etiquetarSelectorPais } from './etiquetaSelectorPais'
 /** Tamaño del número por variable de la librería (no en línea) para que la regla móvil de 16 px de `index.css` lo alcance. */
 const ESTILO_CONTENEDOR = { display: 'flex', width: '100%', alignItems: 'stretch', '--react-international-phone-font-size': '14px' } as CSSProperties
 
+function dejarPrefijoAfuera(campo: HTMLInputElement) {
+  const inicioNumero = campo.value.indexOf(' ') + 1
+  const { selectionStart, selectionEnd } = campo
+  if (selectionStart === null || selectionEnd === null) return
+  if (selectionStart < inicioNumero && selectionEnd > inicioNumero) campo.setSelectionRange(inicioNumero, selectionEnd)
+}
+
 export type PhoneFieldProps = {
   /** id del campo del número, para enlazarlo con una etiqueta externa (`htmlFor`). */
   id?: string
@@ -84,6 +91,8 @@ export default function PhoneField({
           autoComplete,
           'aria-required': required || undefined,
           'aria-invalid': error ? true : undefined,
+          // Con el prefijo fijo, «seleccionar todo» y escribir perdía el primer dígito: la selección deja el prefijo afuera.
+          onSelect: forceDialCode ? (ev) => dejarPrefijoAfuera(ev.currentTarget) : undefined,
           // Pyme: pegar «+506 0000-0001» borraba el número; se normaliza a +506 + 8 dígitos.
           onPaste: (ev) => {
             const normal = pegadoTelefonoCR(ev.clipboardData.getData('text'))
