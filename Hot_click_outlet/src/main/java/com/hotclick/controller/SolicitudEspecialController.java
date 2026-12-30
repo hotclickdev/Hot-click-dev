@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.util.HtmlUtils;
 
 import java.util.Map;
@@ -50,7 +49,6 @@ public class SolicitudEspecialController {
             @RequestParam String whatsapp,
             @RequestParam(required = false) String correo,
             @RequestParam(required = false) String descripcion,
-            @RequestParam(required = false) MultipartFile imagen,
             @RequestParam(required = false) String empresaSlug,
             @RequestParam(required = false) String turnstileToken,
             HttpServletRequest httpRequest) {
