@@ -36,21 +36,19 @@ export default function EnvioPropioBodegaLista({ bodegaId, envioPropio = false, 
     }
   }
 
+  if (!puedeEditar) return null
+
   return (
     <div>
-      {puedeEditar ? (
-        <>
-          <EnvioPropioCampos valor={valor} onChange={(v) => { setValor(v); setMensaje(null) }} />
-          {cambio ? (
-            <div className="mt-2">
-              <Boton onClick={() => void guardar()} disabled={guardando || error !== null}>
-                {t('admin.vendedor.ubicacion.envioPropioGuardar')}
-              </Boton>
-            </div>
-          ) : null}
-          {mensaje ? <p className="mt-2 text-xs text-hc-muted" role="status">{mensaje}</p> : null}
-        </>
+      <EnvioPropioCampos valor={valor} onChange={(v) => { setValor(v); setMensaje(null) }} />
+      {cambio ? (
+        <div className="mt-2">
+          <Boton onClick={() => void guardar()} disabled={guardando || error !== null}>
+            {t('admin.vendedor.ubicacion.envioPropioGuardar')}
+          </Boton>
+        </div>
       ) : null}
+      {mensaje ? <p className="mt-2 text-xs text-hc-muted" role="status">{mensaje}</p> : null}
     </div>
   )
 }

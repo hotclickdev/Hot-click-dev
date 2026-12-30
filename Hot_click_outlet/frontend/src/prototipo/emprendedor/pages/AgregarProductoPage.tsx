@@ -42,8 +42,6 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
   const [resultado, setResultado] = useState<ResultadoPublicacion | null>(null)
   const puedeEditar = usePuede('editar')
 
-  if (!puedeEditar) return <Navigate to={`${RUTA_EMPRENDEDOR}/productos`} replace />
-
   function irAProductos() {
     navegarConTransicion(() => navigate(volver ?? `${RUTA_EMPRENDEDOR}/productos`))
   }
@@ -53,6 +51,8 @@ export default function AgregarProductoPage({ personalizado = false }: Props) {
     const t = window.setTimeout(irAProductos, AUTO_CIERRE_EXITO_MS)
     return () => window.clearTimeout(t)
   }, [exito])
+
+  if (!puedeEditar) return <Navigate to={`${RUTA_EMPRENDEDOR}/productos`} replace />
 
   async function publicar() {
     form.setGuardando(true)

@@ -77,4 +77,12 @@ describe('Acciones de edición según capacidades del equipo', () => {
     expect(pintarBodegas(true)).not.toContain('Cta alternativa')
     expect(pintarEnvioPropio()).not.toContain('role="switch"')
   })
+
+  it('el pin de la bodega solo se puede marcar con permiso de editar', () => {
+    auth.capacidades = EDITOR
+    expect(pintarBodegas()).toContain('Marcar en el mapa')
+
+    auth.capacidades = LECTURA
+    expect(pintarBodegas()).not.toContain('Marcar en el mapa')
+  })
 })
