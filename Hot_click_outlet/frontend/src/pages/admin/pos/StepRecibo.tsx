@@ -40,10 +40,10 @@ export default function StepRecibo({ venta, userName, onNueva }: {
 
           <div className="text-center mb-5">
             <div className="w-16 h-16 rounded-2xl mx-auto mb-3 flex items-center justify-center"
-              style={{ backgroundColor: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.3)', color: '#34d399' }}>
+              style={{ backgroundColor: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.3)', color: 'var(--hc-success-text)' }}>
               <CheckIcon />
             </div>
-            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#34d399' }}>{t('pos.recibo.ventaRegistrada')}</p>
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--hc-success-text)' }}>{t('pos.recibo.ventaRegistrada')}</p>
             <p className="text-3xl font-black mt-1 tabular-nums" style={{ color: 'var(--hc-text)', letterSpacing: '-1px' }}>
               ₡{formatMontoPos(venta?.totalPedido)}
             </p>
@@ -71,8 +71,8 @@ export default function StepRecibo({ venta, userName, onNueva }: {
             <div className="border-t pt-3 mb-3 space-y-1 text-xs" style={{ borderColor: 'var(--hc-border)' }}>
               {resumen.descuento > 0 && (
                 <div className="flex justify-between">
-                  <span style={{ color: '#f87171' }}>{t('pos.recibo.descuento')}</span>
-                  <span className="font-semibold tabular-nums" style={{ color: '#f87171' }}>-₡{formatMontoPos(resumen.descuento)}</span>
+                  <span style={{ color: 'var(--hc-primary-text)' }}>{t('pos.recibo.descuento')}</span>
+                  <span className="font-semibold tabular-nums" style={{ color: 'var(--hc-primary-text)' }}>-₡{formatMontoPos(resumen.descuento)}</span>
                 </div>
               )}
               {resumen.iva > 0 && (
@@ -113,7 +113,7 @@ export default function StepRecibo({ venta, userName, onNueva }: {
           </button>
           <button type="button" onClick={whatsapp}
             className="py-3 rounded-2xl text-xs font-semibold transition-all hover:brightness-125 flex items-center justify-center gap-1.5"
-            style={{ backgroundColor: 'rgba(37,211,102,0.12)', color: '#25d366' }}>
+            style={{ backgroundColor: 'rgba(37,211,102,0.12)', color: 'var(--hc-success-text)' }}>
             <WhatsAppIcon /> {t('pos.recibo.whatsapp')}
           </button>
           <button type="button" onClick={onNueva}

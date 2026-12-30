@@ -21,6 +21,11 @@ function aSeller(p: ProductoEmprendedor): ProductoMock {
     precioPersonalizadoMin: p.precioPersonalizadoMin,
     precioPersonalizadoMax: p.precioPersonalizadoMax,
     instruccionesPersonalizacion: p.instruccionesPersonalizacion,
+    bodegaId: p.bodegaId,
+    bodegaNombre: p.bodegaNombre,
+    ocultaCostos: p.ocultaCostos,
+    ocultaExistencias: p.ocultaExistencias,
+    ocultaBodega: p.ocultaBodega,
   }
 }
 

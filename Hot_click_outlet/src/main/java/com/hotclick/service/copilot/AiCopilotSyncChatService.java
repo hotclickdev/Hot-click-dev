@@ -4,6 +4,7 @@ import com.hotclick.model.Empresa;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.service.AiQuotaService;
 import com.hotclick.service.ReservaConsultaIa;
+import com.hotclick.service.TextModerationService;
 import com.hotclick.service.ai.FiltroSalidaIa;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,7 @@ public class AiCopilotSyncChatService {
     @Autowired private AiCopilotClaudeClient    claudeClient;
     @Autowired private AiCopilotMessageStore    messageStore;
     @Autowired private FiltroSalidaIa           filtroSalida;
+    @Autowired private TextModerationService    textModerationService;
 
     private boolean isClaudeEnabled() {
         return claudeApiKey != null && !claudeApiKey.isBlank();
@@ -93,6 +95,12 @@ public class AiCopilotSyncChatService {
     private ChatConAccionesResultado chatSyncInterno(Long empresaId, String userMessage,
                                                        String nombreUsuario, boolean puedeGestionar, boolean esDueno,
                                                        Long usuarioId) {
+        // Mismo filtro de contenido que el panel web: antes de reservar cuota y de guardar el mensaje.
+        // No se loguea el texto rechazado. Sin acción propuesta; null solo significa «IA caída».
+        if (!textModerationService.moderar(userMessage).safe()) {
+            return new ChatConAccionesResultado("Mensaje rechazado: contenido no permitido en la plataforma", null);
+        }
+
         AiQuotaService.ResultadoReserva reserva = aiQuotaService.reservar(empresaId);
         if (reserva != AiQuotaService.ResultadoReserva.OK) {
             return new ChatConAccionesResultado(

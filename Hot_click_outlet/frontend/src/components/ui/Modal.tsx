@@ -5,6 +5,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap'
 import HojaInferior from '@/components/comprador/HojaInferior'
 import { TITULO_HOJA } from '@/components/ui/sistema/estilosHoja'
 import { useVariantePieza, type VariantePieza } from '@/components/ui/varianteVisitante'
+import { abrirModal, bloquearBody, cerrarModal, liberarBody, modalArriba } from '@/components/ui/modalApilado'
 
 const SIZES = {
   sm: 'max-w-sm',
@@ -25,6 +26,9 @@ export type ModalProps = {
 }
 
 const sinAccion = () => undefined
+
+/** Ventanas clásicas abiertas, en orden de apertura: Escape cierra solo la de arriba. */
+let pilaModales: readonly string[] = []
 
 export default function Modal({ variante, ...props }: ModalProps) {
   return useVariantePieza(variante) === 'figma' ? <ModalFigma {...props} /> : <ModalClasico {...props} />
@@ -60,22 +64,34 @@ function ModalFigma({ open, onClose, title, children }: Omit<ModalProps, 'varian
 
 function ModalClasico({ open, onClose, title, children, size = 'md' }: Omit<ModalProps, 'variante'>) {
   const titleId = useId()
+  const idVentana = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   useFocusTrap(dialogRef, open)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose }, [onClose])
 
+  // Bloquea el desplazamiento al abrirse y lo libera al cerrarse; el body queda pegado hasta la última ventana o hoja.
   useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden'
-    else document.body.style.overflow = ''
-    return () => { document.body.style.overflow = '' }
-  }, [open])
+    if (!open) return
+    pilaModales = abrirModal(pilaModales, idVentana)
+    bloquearBody()
+    return () => {
+      pilaModales = cerrarModal(pilaModales, idVentana)
+      liberarBody()
+    }
+  }, [open, idVentana])
 
+  // Solo la ventana de arriba responde a Escape (si el evento ya fue atendido, no cierra).
   useEffect(() => {
+    if (!open) return
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') onClose?.()
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (modalArriba(pilaModales) !== idVentana) return
+      onCloseRef.current?.()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [open, idVentana])
 
   return (
     <AnimatePresence>

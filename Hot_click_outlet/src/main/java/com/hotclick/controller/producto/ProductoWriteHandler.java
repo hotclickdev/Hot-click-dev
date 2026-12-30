@@ -52,8 +52,9 @@ public class ProductoWriteHandler {
             companyScope.assertCanAccessNullable(existente.getEmpresaId());
             var producto = productoService.toggleCarrusel(id, valor, orden);
             return ResponseEntity.ok(ResponseDTO.success("Carrusel actualizado", producto));
-        } catch (com.hotclick.exception.TenantAccessDeniedException e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+        } catch (com.hotclick.exception.TenantAccessDeniedException | com.hotclick.exception.RecursoNoEncontradoException e) {
+            // BAJO área 2: producto de otra empresa = mismo 404 que inexistente (no confirma que el id existe).
+            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
@@ -90,8 +91,9 @@ public class ProductoWriteHandler {
             auditoriaAdminRegistroService.registrarSiAdmin("PRODUCTO_VISIBILIDAD", "PRODUCTO",
                 id, existente.getEmpresaId(), valor ? "Producto publicado" : "Producto pausado");
             return ResponseEntity.ok(ResponseDTO.success(msg, producto));
-        } catch (com.hotclick.exception.TenantAccessDeniedException e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+        } catch (com.hotclick.exception.TenantAccessDeniedException | com.hotclick.exception.RecursoNoEncontradoException e) {
+            // BAJO área 2: producto de otra empresa = mismo 404 que inexistente (no confirma que el id existe).
+            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
@@ -106,7 +108,14 @@ public class ProductoWriteHandler {
         return updateHandler.actualizarProducto(id, dto);
     }
 
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
+
     public ResponseEntity<ResponseDTO> archivarSinStock() {
+        // Quien no ve las existencias no archiva según ellas. Null solo en pruebas que arman el handler a mano.
+        if (visibilidadEmpleado != null && visibilidadEmpleado.oculta(companyScope.getCurrentEmpresaIdOrOwn(),
+                com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+            return ResponseEntity.status(403).body(ResponseDTO.error("No tenés acceso a este recurso."));
+        }
         try {
             int archivados = productoBulkOperationsService.archivarSinStock();
             return ResponseEntity.ok(ResponseDTO.success(archivados + " productos desactivados", null));
@@ -172,6 +181,9 @@ public class ProductoWriteHandler {
 
             Producto actualizado = productoService.aplicarOferta(id, enOferta, pct, precio);
             return ResponseEntity.ok(ResponseDTO.success("Oferta actualizada", actualizado));
+        } catch (com.hotclick.exception.TenantAccessDeniedException | com.hotclick.exception.RecursoNoEncontradoException e) {
+            // BAJO área 2: producto de otra empresa = mismo 404 que inexistente (no confirma que el id existe).
+            return ResponseEntity.status(404).body(ResponseDTO.error("Producto no encontrado"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }

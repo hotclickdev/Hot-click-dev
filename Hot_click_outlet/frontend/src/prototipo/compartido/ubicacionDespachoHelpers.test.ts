@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MAX_DIRECCION_EXACTA,
   UBICACION_INICIAL,
+  conCanton,
   conProvincia,
   erroresUbicacion,
   payloadUbicacion,
@@ -41,12 +42,37 @@ describe('erroresUbicacion', () => {
 })
 
 describe('conProvincia', () => {
-  it('limpia el cantón si no pertenece a la nueva provincia', () => {
-    expect(conProvincia(COMPLETA, 'Limón')).toMatchObject({ provincia: 'Limón', canton: '' })
+  const CON_DISTRITO: UbicacionDespacho = { ...COMPLETA, distrito: 'San Antonio' }
+
+  it('limpia el cantón si no pertenece a la nueva provincia y también el distrito', () => {
+    expect(conProvincia(CON_DISTRITO, 'Limón')).toMatchObject({ provincia: 'Limón', canton: '', distrito: '' })
+  })
+
+  it('al cambiar de provincia siempre limpia el distrito, aunque el cantón siga siendo válido', () => {
+    const sinCanton: UbicacionDespacho = { ...CON_DISTRITO, canton: '' }
+    expect(conProvincia(sinCanton, 'Limón')).toMatchObject({ provincia: 'Limón', canton: '', distrito: '' })
+    expect(conProvincia(CON_DISTRITO, 'Limón').distrito).toBe('')
   })
 
   it('conserva el cantón si sigue siendo válido', () => {
     expect(conProvincia(COMPLETA, 'Heredia').canton).toBe('Belén')
+  })
+})
+
+describe('conCanton', () => {
+  it('limpia el distrito al cambiar de cantón', () => {
+    const conDistrito = { ...COMPLETA, distrito: 'San Antonio' }
+    expect(conCanton(conDistrito, 'Barva')).toMatchObject({ provincia: 'Heredia', canton: 'Barva', distrito: '' })
+    expect(conCanton(conDistrito, '')).toMatchObject({ canton: '', distrito: '' })
+  })
+})
+
+describe('erroresUbicacion — distrito opcional', () => {
+  it('no bloquea ni marca error de distrito aunque el IGN no haya cargado', () => {
+    const errores = erroresUbicacion({ ...COMPLETA, distrito: '' })
+    expect(errores).toEqual({})
+    expect('distrito' in errores).toBe(false)
+    expect(erroresUbicacion({ ...COMPLETA, distrito: undefined })).toEqual({})
   })
 })
 
