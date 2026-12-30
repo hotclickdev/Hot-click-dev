@@ -4,20 +4,18 @@ import { reglasRuntimeCaching } from '../../vite.config'
 type Regla = {
   urlPattern: (options: { url: URL }) => boolean
   handler: string
+  method?: string
   options?: { cacheName?: string }
 }
 
 const reglas = reglasRuntimeCaching as Regla[]
 
 /** Simula el orden del SW: gana la primera regla que matchea. Devuelve los caches en los que la ruta podría quedar. */
-const enCache = (ruta: string): string[] => {
+const enCache = (ruta: string, method = 'GET'): string[] => {
   const url = new URL(`https://hotclick.lat${ruta}`)
-  const regla = reglas.find((r) => r.urlPattern({ url }))
+  const regla = reglas.find((r) => (r.method ?? 'GET') === method && r.urlPattern({ url }))
   if (!regla || regla.handler === 'NetworkOnly') return []
-  if (regla.handler === 'NetworkFirst' || regla.handler === 'StaleWhileRevalidate') {
-    return [regla.options?.cacheName ?? regla.handler]
-  }
-  return []
+  return [regla.options?.cacheName ?? regla.handler]
 }
 
 describe('runtimeCaching del service worker', () => {
@@ -25,6 +23,8 @@ describe('runtimeCaching del service worker', () => {
     for (const ruta of [
       '/api/productos/admin/listado',
       '/api/productos/pos/stock',
+      '/api/productos/buscar',
+      '/api/productos/en-oferta',
       '/api/productos/fondo-blanco',
       '/api/productos/42/kardex',
       '/api/productos/7/kardex',
@@ -34,9 +34,11 @@ describe('runtimeCaching del service worker', () => {
   })
 
   it('marcas y categorias autenticadas no entran al cache', () => {
-    for (const ruta of ['/api/marcas', '/api/marcas/mias', '/api/categorias', '/api/categorias/nueva']) {
+    for (const ruta of ['/api/marcas', '/api/categorias']) {
       expect(enCache(ruta), ruta).toEqual([])
     }
+    expect(enCache('/api/marcas/bulk', 'POST')).toEqual([])
+    expect(enCache('/api/categorias/bulk', 'POST')).toEqual([])
   })
 
   it('catálogo público sigue cacheado', () => {

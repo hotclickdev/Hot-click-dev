@@ -149,6 +149,8 @@ export const reglasRuntimeCaching: ReglaCache[] = [
     urlPattern: ({ url }) =>
       url.pathname.startsWith('/api/productos/admin') ||
       url.pathname.startsWith('/api/productos/pos') ||
+      url.pathname.startsWith('/api/productos/buscar') ||
+      url.pathname.startsWith('/api/productos/en-oferta') ||
       url.pathname.startsWith('/api/productos/fondo-blanco') ||
       /^\/api\/productos\/\d+\/kardex/.test(url.pathname),
     handler: 'NetworkOnly',
