@@ -10,6 +10,7 @@ import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteAp
 import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeMarcarEntregado } from './estadoPedidoVendedor'
 import MarcarEntregadoNegocio from './MarcarEntregadoNegocio'
 import ConfirmarAccionPedido from './ConfirmarAccionPedido'
+import ConfirmarCancelarPedido from './ConfirmarCancelarPedido'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
 import { fechaHoraPedido } from './fechaPedidoVendedor'
 import CampoGuiaCorreos from './CampoGuiaCorreos'
@@ -215,7 +216,7 @@ export function DetallePedidoContenido({
   const { t } = useTranslation()
   const entregar = entregaEnTienda(pedido.estado, pedido)
   const pasos = entregasPasosActivo()
-  const [porConfirmar, setPorConfirmar] = useState<'pago' | 'cancelar' | 'entrega' | null>(null)
+  const [porConfirmar, setPorConfirmar] = useState<'pago' | 'entrega' | null>(null)
   const volver = () => setPorConfirmar(null)
   const confirmar = (accion: () => void) => { setPorConfirmar(null); accion() }
   return (
@@ -257,12 +258,12 @@ export function DetallePedidoContenido({
         {puedeCancelar(pedido.estado) ? (
           <div className="mt-6 flex flex-col gap-2">
             {errorMarca ? <p role="alert" className="text-sm text-hc-danger">{errorMarca}</p> : null}
-            {porConfirmar === 'pago' || porConfirmar === 'cancelar' ? (
+            {porConfirmar === 'pago' ? (
               <ConfirmarAccionPedido
-                accion={porConfirmar}
+                accion="pago"
                 monto={pedido.total}
                 ocupado={marcando}
-                onConfirmar={() => confirmar(porConfirmar === 'pago' ? onConfirmarPago : onCancelar)}
+                onConfirmar={() => confirmar(onConfirmarPago)}
                 onVolver={volver}
               />
             ) : (
@@ -272,11 +273,7 @@ export function DetallePedidoContenido({
                     {t('despacho.confirmarPago')}
                   </CtaEnvio>
                 ) : null}
-                <div className="mt-3 border-t border-hc-border pt-3">
-                  <CtaEnvio variante="texto" disabled={marcando} onClick={() => setPorConfirmar('cancelar')}>
-                    {t('despacho.cancelarPedido')}
-                  </CtaEnvio>
-                </div>
+                <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
               </>
             )}
           </div>
@@ -328,7 +325,7 @@ export function DetallePedidoContenido({
 
 type CtaEnvioProps = Readonly<{
   children: ReactNode
-  variante: 'primario' | 'contorno' | 'texto'
+  variante: 'primario' | 'contorno'
   disabled?: boolean
   onClick: () => void
 }>
@@ -338,9 +335,7 @@ function CtaEnvio({ children, variante, disabled = false, onClick }: CtaEnvioPro
   const estilos =
     variante === 'primario'
       ? 'bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press text-white disabled:bg-hc-primary-boton-inactivo'
-      : variante === 'texto'
-        ? 'text-hc-muted underline disabled:opacity-40'
-        : 'border border-hc-border bg-hc-surface text-hc-text disabled:opacity-40'
+      : 'border border-hc-border bg-hc-surface text-hc-text disabled:opacity-40'
   return (
     <motion.button
       type="button"

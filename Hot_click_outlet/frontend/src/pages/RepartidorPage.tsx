@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import QrPagina from '@/features/qr-negocio/QrPagina'
 import { formatPrice } from '@/utils/format'
 import CobroQrParada from '@/features/repartidor/CobroQrParada'
 import {
-  MOTIVO_MAX, estadoCobroQr, estadoHttp, fechaRuta, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
-  type Parada, type ResultadoParada, type RutaPublica,
+  MOTIVO_MAX, estadoCobroQr, fechaRuta, leerColones, ordenarParadas, repartidorService, urlMapaDireccion, urlWhatsapp,
+  type Parada, type RutaPublica,
 } from '@/features/repartidor/rutasReparto'
+import { decidirCarga, paradasHechas } from './repartidorCarga'
 
 const BOTON = 'inline-flex min-h-11 flex-1 items-center justify-center rounded-[12px] px-3 text-sm font-semibold'
 const BOTON_PRIMARIO = `${BOTON} bg-hc-primary-boton text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:bg-hc-primary-boton-inactivo`
@@ -22,62 +23,42 @@ export default function RepartidorPage() {
   const { token = '' } = useParams()
   const { t, i18n } = useTranslation()
   const [ruta, setRuta] = useState<RutaPublica | null>(null)
-  const [invalido, setInvalido] = useState(false)
-  const [sinSenal, setSinSenal] = useState(false)
-  const [reintentando, setReintentando] = useState(false)
-  const ultimaPeticion = useRef(0)
+  const [estado, setEstado] = useState<'carga' | 'listo' | 'invalido' | 'sinSenal' | 'fallo'>('carga')
 
-  // US-05: solo el 404 del servidor dice que el enlace no sirve. Con mala señal la ruta se queda en pantalla.
-  // Las lecturas viejas que llegan tarde se ignoran para no pisar lo recién guardado.
-  const cargar = useCallback((silencioso = false) => {
-    const peticion = ++ultimaPeticion.current
-    return repartidorService.ver(token)
-      .then((r) => {
-        if (peticion !== ultimaPeticion.current) return
-        setRuta(r); setInvalido(false); setSinSenal(false)
-      })
-      .catch((e: unknown) => {
-        if (peticion !== ultimaPeticion.current) return
-        if (estadoHttp(e) === 404) setInvalido(true)
-        else if (!silencioso) setSinSenal(true)
-      })
+  const cargar = useCallback(() => {
+    repartidorService.ver(token)
+      .then((r) => { setRuta(r); setEstado('listo') })
+      .catch((e) => setEstado((prev) => decidirCarga(e, prev === 'listo' || prev === 'sinSenal')))
   }, [token])
 
-  useEffect(() => { void cargar() }, [cargar])
-
-  function reintentar() {
-    setReintentando(true)
-    void cargar().finally(() => setReintentando(false))
-  }
-
-  // Lo que el servidor ya guardó se ve de una vez, aunque después no haya señal para releer la ruta.
-  function guardada(pedidoId: number, resultado: ResultadoParada) {
-    setRuta((r) => r && { ...r, paradas: r.paradas.map((p) => (p.pedidoId === pedidoId ? { ...p, resultado } : p)) })
-    setSinSenal(false)
-    void cargar(true)
-  }
+  useEffect(() => { cargar() }, [cargar])
 
   return (
     <QrPagina>
       <div className="flex flex-col gap-3 p-4">
         <h1 className="font-display text-[20px] font-bold text-hc-n-900">{t('repartidorRuta.titulo')}</h1>
-        {!ruta && !invalido && !sinSenal && <p className="text-sm text-hc-n-600">{t('repartidorRuta.cargando')}</p>}
-        {invalido && <p className="rounded-[14px] bg-hc-n-0 p-4 text-sm text-hc-n-900">{t('repartidorRuta.invalido')}</p>}
-        {sinSenal && !invalido && (
-          <div role="status" className="flex flex-col gap-2 rounded-[14px] bg-hc-warning-bg p-4 text-sm text-hc-n-900">
-            <p className="font-semibold">{t(ruta ? 'repartidorRuta.sinSenal' : 'repartidorRuta.sinSenalSinRuta')}</p>
-            <button type="button" className={BOTON_SECUNDARIO} disabled={reintentando} onClick={reintentar}>
-              {reintentando ? t('repartidorRuta.cargando') : t('repartidorRuta.reintentar')}
-            </button>
+        {estado === 'carga' && <p className="text-sm text-hc-n-600">{t('repartidorRuta.cargando')}</p>}
+        {estado === 'invalido' && <p className="rounded-[14px] bg-hc-n-0 p-4 text-sm text-hc-n-900">{t('repartidorRuta.invalido')}</p>}
+        {estado === 'fallo' && (
+          <div className="flex flex-col gap-2">
+            <p className="rounded-[14px] bg-hc-n-0 p-4 text-sm text-hc-n-900">{t('repartidorRuta.falloCarga')}</p>
+            <button type="button" className={BOTON_SECUNDARIO} onClick={cargar}>{t('repartidorRuta.reintentar')}</button>
           </div>
         )}
-        {ruta && !invalido && (
+        {(estado === 'listo' || estado === 'sinSenal') && ruta && (
           <>
+            {estado === 'sinSenal' && (
+              <div className="flex flex-col gap-2 rounded-[14px] bg-hc-warning-bg p-4">
+                <p role="status" className="text-sm text-hc-n-900">{t('repartidorRuta.sinSenal')}</p>
+                <button type="button" className={BOTON_SECUNDARIO} onClick={cargar}>{t('repartidorRuta.reintentar')}</button>
+              </div>
+            )}
             <p className="text-sm text-hc-n-600">{t('repartidorRuta.resumen', { nombre: ruta.repartidor, fecha: fechaRuta(ruta.fecha, i18n.language), count: ruta.paradas.length })}</p>
+            <p className="text-sm font-semibold text-hc-n-900">{t('repartidorRuta.avance', { hechas: paradasHechas(ruta.paradas), total: ruta.paradas.length })}</p>
             {ruta.paradas.length === 0 && <p className="text-sm">{t('repartidorRuta.sinParadas')}</p>}
             <ol className="flex flex-col gap-3">
               {ordenarParadas(ruta.paradas).map((p) => (
-                <ParadaTarjeta key={p.pedidoId} token={token} parada={p} alCambiar={() => { void cargar() }} alGuardar={(r) => guardada(p.pedidoId, r)} />
+                <ParadaTarjeta key={p.pedidoId} token={token} parada={p} alCambiar={cargar} />
               ))}
             </ol>
           </>
@@ -87,12 +68,7 @@ export default function RepartidorPage() {
   )
 }
 
-function ParadaTarjeta({ token, parada, alCambiar, alGuardar }: Readonly<{
-  token: string
-  parada: Parada
-  alCambiar: () => void
-  alGuardar: (resultado: ResultadoParada) => void
-}>) {
+function ParadaTarjeta({ token, parada, alCambiar }: Readonly<{ token: string; parada: Parada; alCambiar: () => void }>) {
   const { t } = useTranslation()
   const [modo, setModo] = useState<'nada' | 'entregar' | 'fallo'>('nada')
   const [valor, setValor] = useState('')
@@ -127,7 +103,7 @@ function ParadaTarjeta({ token, parada, alCambiar, alGuardar }: Readonly<{
       await peticion
       setModo('nada')
       setValor('')
-      alGuardar(modo === 'entregar' ? 'ENTREGADO' : 'NO_ENTREGADO')
+      alCambiar()
     } catch {
       setError(t('repartidorRuta.errorGuardar'))
     } finally {
@@ -172,7 +148,7 @@ function ParadaTarjeta({ token, parada, alCambiar, alGuardar }: Readonly<{
         <h2 className="text-xs font-semibold text-hc-n-600">{t('repartidorRuta.negocio')}</h2>
         <p className="font-semibold">{parada.negocio.nombre}</p>
         {parada.negocio.direccionRecogida && <p>{t('repartidorRuta.recoger', { direccion: parada.negocio.direccionRecogida })}</p>}
-        {telNegocio && <a className="mt-1 inline-block font-semibold text-hc-blue-600" href={`tel:${telNegocio}`}>{t('repartidorRuta.llamarNegocio')}</a>}
+        {telNegocio && <a className="mt-1 inline-flex min-h-11 items-center font-semibold text-hc-blue-600" href={`tel:${telNegocio}`}>{t('repartidorRuta.llamarNegocio')}</a>}
       </section>
 
       {pendiente && modo === 'nada' && (

@@ -8,6 +8,7 @@ import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.repository.TelegramVinculacionRepository;
 import com.hotclick.repository.UsuarioRepository;
+import com.hotclick.security.VisibilidadEmpleado;
 import com.hotclick.service.TelegramClienteBotService;
 import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +39,15 @@ public class TelegramFlujoSupport {
     @Autowired private PedidoRepository              pedidoRepository;
     @Autowired private UsuarioRepository             usuarioRepository;
     @Autowired private ObjectMapper                  objectMapper;
+    @Autowired private VisibilidadEmpleado           visibilidadEmpleado;
+
+    public static final String SIN_PERMISO_EXISTENCIAS =
+        "El dueño del negocio no permite que el equipo vea las existencias.";
+
+    /** Lo que el dueño ocultó a su equipo vale también en el bot. El dueño ve todo. */
+    public boolean oculta(Usuario usuario, Long empresaId, VisibilidadEmpleado.Dato dato) {
+        return visibilidadEmpleado.ocultosPara(empresaId, esDueno(usuario, empresaId)).contains(dato);
+    }
 
     /**
      * PROPIETARIO o ADMIN de la empresa. Incluye al dueño directo (usuario.empresaId)

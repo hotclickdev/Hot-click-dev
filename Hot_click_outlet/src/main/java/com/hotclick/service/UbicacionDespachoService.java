@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Ubicación de despacho (provincia, cantón y dirección) de un negocio: sin
@@ -79,8 +80,22 @@ public class UbicacionDespachoService {
     /** Negocios activos sin ubicación de despacho, para el panel de admin. */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> activosSinUbicacion() {
-        return empresaRepository.findByEstadoEmpresaOrderByFechaRegistroAsc("ACTIVO").stream()
-            .filter(e -> !empresaTieneUbicacion(e.getId()))
+        List<Empresa> activos = empresaRepository.findByEstadoEmpresaOrderByFechaRegistroAsc("ACTIVO");
+        List<Long> sinUbicacionEnVentaOnline = activos.stream()
+            .filter(e -> !tieneUbicacion(e.getBodegaVentaOnline()))
+            .map(Empresa::getId)
+            .toList();
+        if (sinUbicacionEnVentaOnline.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<Bodega>> bodegasPorEmpresa = bodegaRepository
+            .findByEmpresaIdInAndEstado(sinUbicacionEnVentaOnline, Constants.ESTADO_ACTIVO)
+            .stream()
+            .collect(Collectors.groupingBy(b -> b.getEmpresa().getId()));
+        return activos.stream()
+            .filter(e -> sinUbicacionEnVentaOnline.contains(e.getId()))
+            .filter(e -> bodegasPorEmpresa.getOrDefault(e.getId(), List.of()).stream()
+                .noneMatch(UbicacionDespachoService::tieneUbicacion))
             .map(UbicacionDespachoService::resumen)
             .toList();
     }

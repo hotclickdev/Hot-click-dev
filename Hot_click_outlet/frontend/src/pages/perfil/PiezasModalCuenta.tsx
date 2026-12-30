@@ -43,7 +43,7 @@ export function ErrorModalCuenta({ figma, texto }: { figma: boolean; texto: stri
     return <p role="alert" className="rounded-[12px] bg-hc-danger-bg px-[14px] py-[10px] text-[13px] leading-[18px] text-hc-danger">{texto}</p>
   }
   return (
-    <p className="text-sm rounded-lg px-3 py-2"
+    <p role="alert" className="text-sm rounded-lg px-3 py-2"
       style={{ color: 'var(--hc-danger)', backgroundColor: 'color-mix(in srgb, var(--hc-danger) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--hc-danger) 22%, transparent)' }}>
       {texto}
     </p>

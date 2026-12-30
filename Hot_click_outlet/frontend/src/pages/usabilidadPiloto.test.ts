@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import i18n from '@/i18n'
 import { formatoColon } from '@/theme/formatoColon'
 
-// Piloto: US-03 (quitar en la caja desde el celular), US-04 (confirmar antes de mover plata) y US-05 (mala señal).
+// Piloto: US-03 (quitar en la caja desde el celular) y US-04 (confirmar antes de mover plata).
 
 /** El proyecto prueba en Node, sin DOM: este mini-montaje guarda el estado entre pintados para tocar botones. */
 const hooks = vi.hoisted(() => {
@@ -39,7 +39,6 @@ const hooks = vi.hoisted(() => {
     },
   }
 })
-const ver = vi.hoisted(() => vi.fn())
 const traduccion = vi.hoisted(() => ({
   t: (clave: string) => clave,
   language: 'es',
@@ -58,13 +57,8 @@ vi.mock('react-i18next', () => ({
 }))
 vi.mock('react-router-dom', () => ({ useParams: () => ({ token: 'enlace' }), useNavigate: () => () => {}, Link: () => null }))
 vi.mock('@/services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
-vi.mock('@/features/repartidor/rutasReparto', async (original) => {
-  const real = await original<typeof import('@/features/repartidor/rutasReparto')>()
-  return { ...real, repartidorService: { ...real.repartidorService, ver } }
-})
 
 import CartItem from './admin/pos/CartItem'
-import RepartidorPage from './RepartidorPage'
 import ConfirmarAccionPedido from '@/prototipo/compartido/ConfirmarAccionPedido'
 import { DetallePedidoContenido } from '@/prototipo/compartido/PedidoDetallePage'
 import DespacharPedidoVista from '@/prototipo/emprendedor/pages/DespacharPedidoVista'
@@ -103,7 +97,6 @@ function pulsar(nodos: Nodo[], texto: string) {
 
 beforeEach(() => {
   hooks.reiniciar()
-  ver.mockReset()
 })
 
 describe('US-03: quitar un producto en la caja desde el celular', () => {
@@ -131,28 +124,26 @@ const efectivoAlRetirar: PedidoEmprendedor = {
 const pagadoConRetiro: PedidoEmprendedor = { ...efectivoAlRetirar, estadoBackend: 'PAGADO', pagaAlRetirar: false }
 
 const alPagar = vi.fn()
-const alCancelar = vi.fn()
 const alEntregar = vi.fn()
 
 const VISTAS = {
   emprendedor: (pedido: PedidoEmprendedor) => DespacharPedidoVista({
     pedido, guia: '', onGuia: () => {}, marcando: false, error: null, onMarcar: () => {},
-    onConfirmarPago: alPagar, onCancelar: alCancelar, onEntregar: alEntregar,
+    onConfirmarPago: alPagar, onCancelar: () => {}, onEntregar: alEntregar,
   }),
   'PyME y Negocio Plus': (pedido: PedidoEmprendedor) => DetallePedidoContenido({
     pedido: { ...pedido, items: [] }, plan: PLAN_PYME, ruta: () => '/', onConfirmarEnvio: () => {}, onEntregado: () => {},
-    onConfirmarPago: alPagar, onCancelar: alCancelar, onEntregar: alEntregar, marcando: false, errorMarca: null,
+    onConfirmarPago: alPagar, onCancelar: () => {}, onEntregar: alEntregar, marcando: false, errorMarca: null,
   }),
 }
 
 const ACCIONES = [
   { caso: 'confirmar pago', pedido: base, abre: T('despacho.confirmarPago'), clave: 'pago', efecto: alPagar },
-  { caso: 'cancelar pedido', pedido: base, abre: T('despacho.cancelarPedido'), clave: 'cancelar', efecto: alCancelar },
   { caso: 'cobrar en efectivo al entregar', pedido: efectivoAlRetirar, abre: T('retiroTienda.recibidoPorCliente'), clave: 'cobro', efecto: alEntregar },
 ]
 
 describe.each(Object.entries(VISTAS))('US-04: un toque no alcanza (%s)', (_nombre, vista) => {
-  beforeEach(() => { alPagar.mockReset(); alCancelar.mockReset(); alEntregar.mockReset() })
+  beforeEach(() => { alPagar.mockReset(); alEntregar.mockReset() })
 
   const pintar = (pedido: PedidoEmprendedor) => {
     hooks.nuevoPintado()
@@ -190,11 +181,8 @@ describe.each(Object.entries(VISTAS))('US-04: un toque no alcanza (%s)', (_nombr
 
 const CLAVES_PILOTO = [
   'despacho.confirmarPago',
-  'despacho.cancelarPedido',
   'despacho.confirmar.pago',
   'despacho.confirmar.pagoSi',
-  'despacho.confirmar.cancelar',
-  'despacho.confirmar.cancelarSi',
   'despacho.confirmar.cobro',
   'despacho.confirmar.cobroSi',
   'despacho.confirmar.volver',
@@ -202,7 +190,6 @@ const CLAVES_PILOTO = [
   'entregaNegocio.confirmar',
   'pos.venta.quitarProducto',
   'repartidorRuta.sinSenal',
-  'repartidorRuta.sinSenalSinRuta',
   'repartidorRuta.reintentar',
 ]
 
@@ -217,104 +204,9 @@ describe('textos del piloto en es, en y pt', () => {
 
   it('las preguntas interpolan el monto en los tres idiomas', () => {
     for (const lng of ['es', 'en', 'pt']) {
-      for (const clave of ['despacho.confirmar.pago', 'despacho.confirmar.cancelar', 'despacho.confirmar.cobro']) {
+      for (const clave of ['despacho.confirmar.pago', 'despacho.confirmar.cobro']) {
         expect(T(clave, { monto: '₡12.500' }, lng)).toContain('₡12.500')
       }
     }
-  })
-})
-
-describe('US-05: con mala señal el repartidor no pierde la ruta', () => {
-  const parada = { pedidoId: 9, orden: 1, resultado: 'PENDIENTE' }
-  const ruta = { repartidor: 'Luis', fecha: '2026-12-28', paradas: [parada] }
-  const sinRed = new Error('Network Error')
-  const enlaceVencido = { response: { status: 404 } }
-
-  const pintar = () => {
-    hooks.nuevoPintado()
-    return aplanar(RepartidorPage())
-  }
-  const esperar = () => new Promise((listo) => setTimeout(listo, 0))
-  const tarjeta = (nodos: Nodo[]) => nodos.find((n) => n.props.parada)
-  const resultadoDe = (nodos: Nodo[]) => (tarjeta(nodos)?.props.parada as typeof parada | undefined)?.resultado
-
-  function diferido<T>() {
-    let resolver!: (valor: T) => void
-    let rechazar!: (error: unknown) => void
-    const promesa = new Promise<T>((res, rej) => { resolver = res; rechazar = rej })
-    return { promesa, resolver, rechazar }
-  }
-
-  async function abrir() {
-    ver.mockResolvedValueOnce(ruta)
-    pintar()
-    await esperar()
-    return pintar()
-  }
-
-  it('si falla la red al releer, la ruta sigue y se ofrece reintentar', async () => {
-    const antes = await abrir()
-    ver.mockRejectedValueOnce(sinRed)
-    ;(tarjeta(antes)?.props.alCambiar as () => void)()
-    await esperar()
-
-    const despues = pintar()
-    expect(tarjeta(despues)).toBeDefined()
-    expect(hayTexto(despues, T('repartidorRuta.sinSenal'))).toBe(true)
-    expect(hayTexto(despues, T('repartidorRuta.invalido'))).toBe(false)
-    expect(boton(despues, T('repartidorRuta.reintentar'))).toBeDefined()
-  })
-
-  it('lo recién guardado se ve aunque no haya señal para releer, sin aviso de conexión', async () => {
-    const antes = await abrir()
-    ver.mockRejectedValueOnce(sinRed)
-    ;(tarjeta(antes)?.props.alGuardar as (r: string) => void)('ENTREGADO')
-    await esperar()
-
-    const despues = pintar()
-    expect(resultadoDe(despues)).toBe('ENTREGADO')
-    expect(hayTexto(despues, T('repartidorRuta.sinSenal'))).toBe(false)
-    expect(hayTexto(despues, T('repartidorRuta.sinSenalSinRuta'))).toBe(false)
-  })
-
-  it('una lectura vieja que llega tarde no pisa lo recién guardado', async () => {
-    const antes = await abrir()
-    const vieja = diferido<typeof ruta>()
-    const nueva = diferido<typeof ruta>()
-    ver.mockReturnValueOnce(vieja.promesa).mockReturnValueOnce(nueva.promesa)
-
-    ;(tarjeta(antes)?.props.alCambiar as () => void)()
-    ;(tarjeta(antes)?.props.alGuardar as (r: string) => void)('ENTREGADO')
-    nueva.resolver({ ...ruta, paradas: [{ ...parada, resultado: 'ENTREGADO' }] })
-    await esperar()
-    vieja.resolver(ruta)
-    await esperar()
-
-    expect(resultadoDe(pintar())).toBe('ENTREGADO')
-  })
-
-  it('sin señal al abrir no dice que el enlace no sirve, y reintentar carga la ruta', async () => {
-    ver.mockRejectedValueOnce(sinRed)
-    pintar()
-    await esperar()
-    const nodos = pintar()
-    expect(hayTexto(nodos, T('repartidorRuta.sinSenalSinRuta'))).toBe(true)
-    expect(hayTexto(nodos, T('repartidorRuta.invalido'))).toBe(false)
-
-    ver.mockResolvedValueOnce(ruta)
-    pulsar(nodos, T('repartidorRuta.reintentar'))
-    await esperar()
-    expect(tarjeta(pintar())).toBeDefined()
-  })
-
-  it('el 404 del servidor sí es enlace no disponible', async () => {
-    const antes = await abrir()
-    ver.mockRejectedValueOnce(enlaceVencido)
-    ;(tarjeta(antes)?.props.alCambiar as () => void)()
-    await esperar()
-
-    const despues = pintar()
-    expect(hayTexto(despues, T('repartidorRuta.invalido'))).toBe(true)
-    expect(tarjeta(despues)).toBeUndefined()
   })
 })

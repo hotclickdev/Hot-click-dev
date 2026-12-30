@@ -8,6 +8,7 @@ import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
 import { entregaEnTienda, puedeDespachar, puedeMarcarEntregado } from '@/prototipo/compartido/estadoPedidoVendedor'
 import MarcarEntregadoNegocio from '@/prototipo/compartido/MarcarEntregadoNegocio'
 import ConfirmarAccionPedido from '@/prototipo/compartido/ConfirmarAccionPedido'
+import ConfirmarCancelarPedido from '@/prototipo/compartido/ConfirmarCancelarPedido'
 import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
 import PasoSiguientePedido from '@/prototipo/compartido/PasoSiguientePedido'
 import { etapaEntrega, modoEntrega, puedePedirHotclick } from '@/prototipo/compartido/entregasPasos'
@@ -46,7 +47,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
   const pendiente = puedeDespachar(pedido.estado) && !entregar
   const esperandoPago = pedido.estado === 'Esperando pago'
   const pasos = entregasPasosActivo()
-  const [porConfirmar, setPorConfirmar] = useState<'pago' | 'cancelar' | 'entrega' | null>(null)
+  const [porConfirmar, setPorConfirmar] = useState<'pago' | 'entrega' | null>(null)
   const volver = () => setPorConfirmar(null)
   const confirmar = (accion?: () => void) => { setPorConfirmar(null); accion?.() }
   const textoEstado = pasos && !esperandoPago && pedido.estado !== 'Cancelado'
@@ -98,12 +99,12 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
       {esperandoPago && (onCancelar || onConfirmarPago) && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
-          {porConfirmar === 'pago' || porConfirmar === 'cancelar' ? (
+          {porConfirmar === 'pago' ? (
             <ConfirmarAccionPedido
-              accion={porConfirmar}
+              accion="pago"
               monto={pedido.total}
               ocupado={marcando}
-              onConfirmar={() => confirmar(porConfirmar === 'pago' ? onConfirmarPago : onCancelar)}
+              onConfirmar={() => confirmar(onConfirmarPago)}
               onVolver={volver}
             />
           ) : (
@@ -114,9 +115,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
                 </button>
               )}
               {onCancelar && (
-                <button type="button" disabled={marcando} onClick={() => setPorConfirmar('cancelar')} className="mt-3 flex min-h-11 items-center justify-center border-t border-hc-n-200 px-4 pt-3 text-[13px] font-medium text-hc-n-600 underline disabled:opacity-40">
-                  {t('despacho.cancelarPedido')}
-                </button>
+                <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
               )}
             </>
           )}

@@ -1,7 +1,9 @@
 import type { ChangeEvent } from 'react'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
+import { ANCHOS_PROXY } from '@/utils/imageUtils'
 import { useVitrinaEditable, type Vitrina } from './useVitrinaEditable'
 
-const CLASE_CAMPO = 'w-full rounded-xl border border-hc-border bg-hc-surface px-3.5 py-3 text-sm text-hc-text outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-primary'
+const CLASE_CAMPO = 'w-full rounded-xl border border-hc-border bg-hc-surface px-3.5 py-3 text-base lg:text-sm text-hc-text outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-primary'
 const CLASE_BOTON = 'inline-flex min-h-11 items-center rounded-full bg-white/90 px-4 text-xs font-semibold text-hc-n-900'
 
 /**
@@ -9,7 +11,18 @@ const CLASE_BOTON = 'inline-flex min-h-11 items-center rounded-full bg-white/90 
  */
 export default function VitrinaEditable() {
   const vitrina = useVitrinaEditable()
-  if (vitrina.errorCarga) return <p className="px-5 py-4 text-sm text-hc-danger" role="alert">{vitrina.errorCarga}</p>
+  if (vitrina.errorCarga) {
+    return (
+      <div className="flex flex-col items-start gap-3 px-5 py-4">
+        <p className="text-sm text-hc-danger" role="alert">{vitrina.errorCarga}</p>
+        {!vitrina.sinNegocio ? (
+          <button type="button" onClick={vitrina.recargar} className="inline-flex min-h-11 items-center rounded-full border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text">
+            Reintentar
+          </button>
+        ) : null}
+      </div>
+    )
+  }
   if (!vitrina.vitrina) return <p className="px-5 py-4 text-sm text-hc-muted">Cargando tu tienda…</p>
   return (
     <Editor
@@ -37,7 +50,7 @@ type EditorProps = {
 function Editor({ datos, subiendo, guardando, onCambiar, onGuardar, onSubir, onQuitarPortada }: EditorProps) {
   return (
     <div>
-      <Portada datos={datos} subiendo={subiendo === 'portada'} onSubir={(file) => onSubir('portada', file)} onQuitar={onQuitarPortada} />
+      <Portada datos={datos} subiendo={subiendo === 'portada'} ocupada={subiendo === 'portada' || guardando} onSubir={(file) => onSubir('portada', file)} onQuitar={onQuitarPortada} />
       <div className="flex flex-col gap-3 px-5 pt-2">
         <Logo datos={datos} subiendo={subiendo === 'logo'} onSubir={(file) => onSubir('logo', file)} />
         <CampoTexto id="vitrina-nombre" etiqueta="Nombre de la tienda" value={datos.nombre} onChange={(valor) => onCambiar('nombre', valor)} />
@@ -54,14 +67,14 @@ function Editor({ datos, subiendo, guardando, onCambiar, onGuardar, onSubir, onQ
   )
 }
 
-function Portada({ datos, subiendo, onSubir, onQuitar }: { datos: Vitrina; subiendo: boolean; onSubir: (file?: File) => void; onQuitar: () => void }) {
+function Portada({ datos, subiendo, ocupada, onSubir, onQuitar }: { datos: Vitrina; subiendo: boolean; ocupada: boolean; onSubir: (file?: File) => void; onQuitar: () => void }) {
   return (
     <div className="relative h-36 overflow-hidden bg-hc-primary">
-      {datos.portadaUrl ? <img src={datos.portadaUrl} alt="" className="size-full object-cover" /> : null}
+      {datos.portadaUrl ? <ImagenLiviana src={datos.portadaUrl} anchos={ANCHOS_PROXY} sizes="100vw" alt="" className="size-full object-cover" /> : null}
       <div className="absolute inset-x-3 bottom-3 flex gap-2">
-        <BotonArchivo etiqueta={subiendo ? 'Subiendo…' : 'Cambiar portada'} disabled={subiendo} onArchivo={onSubir} />
+        <BotonArchivo etiqueta={subiendo ? 'Subiendo…' : 'Cambiar portada'} disabled={ocupada} onArchivo={onSubir} />
         {datos.portadaUrl ? (
-          <button type="button" onClick={onQuitar} className={CLASE_BOTON}>Quitar portada</button>
+          <button type="button" onClick={onQuitar} disabled={ocupada} className={`${CLASE_BOTON} ${ocupada ? 'pointer-events-none opacity-40' : ''}`}>Quitar portada</button>
         ) : null}
       </div>
     </div>
@@ -72,7 +85,7 @@ function Logo({ datos, subiendo, onSubir }: { datos: Vitrina; subiendo: boolean;
   return (
     <div className="-mt-10 flex items-end gap-3">
       <div className="flex size-16 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-hc-surface text-2xl font-bold text-hc-primary">
-        {datos.logoUrl ? <img src={datos.logoUrl} alt="" className="size-full object-cover" /> : datos.inicial}
+        {datos.logoUrl ? <ImagenLiviana src={datos.logoUrl} anchos={ANCHOS_PROXY} sizes="64px" alt="" className="size-full object-cover" /> : datos.inicial}
       </div>
       <BotonArchivo etiqueta={subiendo ? 'Subiendo…' : 'Cambiar logo'} disabled={subiendo} onArchivo={onSubir} oscuro />
     </div>
@@ -85,7 +98,7 @@ function BotonArchivo({ etiqueta, disabled, onArchivo, oscuro = false }: { etiqu
     e.target.value = ''
   }
   return (
-    <label className={`${oscuro ? 'inline-flex min-h-11 items-center rounded-full border border-hc-border bg-hc-surface px-4 text-xs font-semibold text-hc-text' : CLASE_BOTON} ${disabled ? 'pointer-events-none opacity-40' : 'cursor-pointer'}`}>
+    <label className={`${oscuro ? 'inline-flex min-h-11 items-center rounded-full border border-hc-border bg-hc-surface px-4 text-xs font-semibold text-hc-text' : CLASE_BOTON} ${disabled ? 'pointer-events-none opacity-40' : 'cursor-pointer'} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-hc-focus-ring`}>
       {etiqueta}
       <input type="file" accept="image/*" className="sr-only" disabled={disabled} onChange={elegir} />
     </label>
