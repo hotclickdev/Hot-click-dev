@@ -80,11 +80,11 @@ public class ClerkSyncController {
                 Optional.ofNullable(body.get("fotoUrl")).orElse(""),
                 MayoriaEdad.desdeTexto(body.get("declaraMayoriaEdad")))));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (ClerkSyncService.ClerkVinculoConflictoException e) {
-            return ResponseEntity.status(409).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+            return ResponseEntity.status(409).body(ResponseDTO.error(e.getMessage()));
         } catch (SecurityException e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
+            return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         }
     }
 

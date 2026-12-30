@@ -57,7 +57,7 @@ export function scanScaleDiff(diffFiles) {
     for (const hunk of file.hunks) {
       const hunkText = collectHunkText(hunk);
       const hasLimit = LIST_LIMIT.test(hunkText) || PAGEABLE_PARAM.test(hunkText);
-      const hasLoop = hunk.lines.some((line) => line.type === 'add' && LOOP.test(line.text));
+      const hasLoop = LOOP.test(hunkText);
       const addedDb = hunk.lines.some((line) => line.type === 'add' && DB_CALL.test(line.text));
 
       for (const line of hunk.lines) {
