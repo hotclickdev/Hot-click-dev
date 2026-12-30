@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-BLL5Wcgd.js";var t=e;export{t};

@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/cifrasSinDato-Cc8uFJvH.js
-import{Sr as e}from"./arranque-DYBTg3E0.js";import{t}from"./textos-YLWq8TKq.js";function n(e,n){return n?`—`:typeof e==`number`&&Number.isFinite(e)?t(e):`—`}function r(e,t){return t?{estado:`carga`,serie:[]}:e.some(e=>e.valor==null)?{estado:`sinDato`,serie:[]}:{estado:`conDato`,serie:e.map(({etiqueta:e,valor:t,tono:n})=>n?{etiqueta:e,valor:t,tono:n}:{etiqueta:e,valor:t})}}function i(t){return typeof t==`number`&&Number.isFinite(t)?e(t):`—`}export{i as n,r,n as t};
-========
-import{Sr as e}from"./arranque-DYWQgymb.js";import{t}from"./textos-_c7iTmot.js";function n(e,n){return n?`—`:typeof e==`number`&&Number.isFinite(e)?t(e):`—`}function r(e,t){return t?{estado:`carga`,serie:[]}:e.some(e=>e.valor==null)?{estado:`sinDato`,serie:[]}:{estado:`conDato`,serie:e.map(({etiqueta:e,valor:t,tono:n})=>n?{etiqueta:e,valor:t,tono:n}:{etiqueta:e,valor:t})}}function i(t){return typeof t==`number`&&Number.isFinite(t)?e(t):`—`}export{i as n,r,n as t};
->>>>>>>> origin/master:Hot_click_outlet/src/main/resources/static/assets/cifrasSinDato-B86BdDYa.js
