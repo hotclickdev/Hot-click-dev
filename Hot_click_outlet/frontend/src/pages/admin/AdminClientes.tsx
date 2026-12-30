@@ -155,16 +155,6 @@ export default function AdminClientes() {
                 const seg = SEG_META[c.segmento ?? ''] ?? SEG_META.NUEVO
                 return (
                   <tr key={c.id} onClick={() => setSelectedId(c.id)}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`${c.nombre} ${c.apellidoPaterno} ${c.telefono ?? ''}`.trim()}
-                    onKeyDown={(e) => {
-                      if (e.repeat) return
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        setSelectedId(c.id)
-                      }
-                    }}
                     className="cursor-pointer hover:brightness-110 transition-all"
                     style={{ backgroundColor: 'var(--hc-surface)', borderTop: '1px solid var(--hc-border)' }}>
                     <td className="px-4 py-3 font-medium" style={{ color: 'var(--hc-text)' }}>
