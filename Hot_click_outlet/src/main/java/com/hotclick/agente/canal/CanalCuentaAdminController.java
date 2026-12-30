@@ -2,6 +2,7 @@ package com.hotclick.agente.canal;
 
 import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.PropietarioGuard;
 import com.hotclick.service.TenantService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,8 +25,11 @@ public class CanalCuentaAdminController {
     private final CompanyScope companyScope;
     private final TenantService tenantService;
 
+    private final PropietarioGuard propietarioGuard;
+
     public CanalCuentaAdminController(CanalCuentaService service, CompanyScope companyScope,
-                                      TenantService tenantService) {
+                                      TenantService tenantService, PropietarioGuard propietarioGuard) {
+        this.propietarioGuard = propietarioGuard;
         this.service = service;
         this.companyScope = companyScope;
         this.tenantService = tenantService;
@@ -39,17 +43,24 @@ public class CanalCuentaAdminController {
 
     @PostMapping("/{id}/pausar")
     public ResponseEntity<CanalCuentaDto> pausar(@PathVariable Long id) {
-        return ResponseEntity.ok(CanalCuentaDto.de(service.pausar(id, alcance())));
+        return ResponseEntity.ok(CanalCuentaDto.de(service.pausar(id, alcanceDeGestion())));
     }
 
     @PostMapping("/{id}/reanudar")
     public ResponseEntity<CanalCuentaDto> reanudar(@PathVariable Long id) {
-        return ResponseEntity.ok(CanalCuentaDto.de(service.reanudar(id, alcance())));
+        return ResponseEntity.ok(CanalCuentaDto.de(service.reanudar(id, alcanceDeGestion())));
     }
 
     @PostMapping("/{id}/desconectar")
     public ResponseEntity<CanalCuentaDto> desconectar(@PathVariable Long id) {
-        return ResponseEntity.ok(CanalCuentaDto.de(service.desconectar(id, alcance())));
+        return ResponseEntity.ok(CanalCuentaDto.de(service.desconectar(id, alcanceDeGestion())));
+    }
+
+    /** Pausar, reanudar y desconectar (borra el token): solo el dueño del negocio o el ADMIN de plataforma. */
+    private Long alcanceDeGestion() {
+        Long scope = alcance();
+        if (scope != null) propietarioGuard.exigirGestionEmpresa(scope);
+        return scope;
     }
 
     /** null = ADMIN global; si no, la empresa del tenant, y su plan debe incluir la feature. */
