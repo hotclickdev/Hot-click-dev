@@ -204,6 +204,15 @@
     "venderHint": "Publicar seu negócio",
     "emprenderHint": "Crescer com HotClick"
   },
+  "fijos": {
+    "sso": {
+      "verificando": "Verificando identidade…",
+      "conectando": "Conectando sua conta…"
+    },
+    "registro": {
+      "titulo": "CADASTRE SEU NEGÓCIO"
+    }
+  },
   "emprende": {
     "planesTitle": "Três planos, um único cadastro",
     "planesSub": "Você começa no Emprendedor. PYME e Negocio Plus se escolhem depois no Sistema.",
@@ -1238,7 +1247,16 @@
       "activarPlanTitulo": "Ative seu plano {{plan}}",
       "confirmarPago": "Confirme o pagamento para ativar sua assinatura.",
       "inscritoHacienda": "Você está inscrito na Hacienda? *",
-      "consentSufijoPlazo": "A HotClick resolverá minha solicitação em no máximo cinco (5) dias úteis."
+      "consentSufijoPlazo": "A HotClick resolverá minha solicitação em no máximo cinco (5) dias úteis.",
+      "mostrarContrasena": "Mostrar senha",
+      "ocultarContrasena": "Ocultar senha",
+      "reintentar": "Tentar novamente",
+      "turnstileFallo": "Não conseguimos confirmar que você é uma pessoa",
+      "errTerminosYMayoriaEdad": "Você precisa aceitar os termos e declarar que tem 18 anos ou mais",
+      "errTerminos": "Você precisa aceitar os termos e condições",
+      "errMayoriaEdad": "Você precisa declarar que tem 18 anos ou mais",
+      "errNombreRequerido": "Seu nome é obrigatório",
+      "errCorreoRequerido": "O e-mail é obrigatório"
     },
     "invitacion": {
       "titulo": "Convite para a equipe",
@@ -2136,7 +2154,11 @@
       "queHacer": "O que você quer fazer?",
       "cotizarAprobar": "Cotar e aprovar",
       "rechazarEncargo": "Recusar encomenda",
-      "rechazoAviso": "O cliente será avisado da recusa com o motivo informado."
+      "rechazoAviso": "O cliente será avisado da recusa com o motivo informado.",
+      "motivoRechazoLabel": "Motivo da recusa",
+      "motivoRequerido": "Indique o motivo da recusa.",
+      "precioInvalido": "Indique um preço válido.",
+      "linkPagoCorreo": "Ao aprovar, o cliente recebe o link de pagamento por e-mail."
     },
     "recoleccion": {
       "direccionPlaceholder": "Província, cantão, pontos de referência",
@@ -2198,7 +2220,17 @@
         "envioPropioTarifaAyuda": "Deixe 0 para entrega grátis. O cliente vê a tarifa antes de pagar.",
         "envioPropioGuardado": "Pronto, salvamos a entrega própria deste depósito.",
         "envioPropioError": "Não foi possível salvar. Confira a tarifa e tente de novo.",
-        "envioPropioGuardar": "Salvar entrega própria"
+        "envioPropioGuardar": "Salvar entrega própria",
+        "provincia": "Província",
+        "canton": "Cantão",
+        "distrito": "Distrito",
+        "direccionExacta": "Endereço exato",
+        "direccionPlaceholder": "Ex.: 200 m ao norte da igreja, casa de esquina",
+        "elegirOpcion": "Escolha uma opção",
+        "primeroProvincia": "Escolha primeiro a província",
+        "primeroCanton": "Escolha primeiro o cantão",
+        "divisionNoDisponible": "Não foi possível carregar a lista oficial de distritos. Os distritos não estão disponíveis.",
+        "envioPropioTarifaInvalida": "A tarifa deve ser um valor inteiro em colones, sem decimais, entre ₡0 e ₡100.000. Exemplo: 3500 ou 3.500."
       },
       "bodega": {
         "mapaTitulo": "Localização do depósito no mapa",
@@ -2211,8 +2243,8 @@
         "geoBuscando": "Buscando sua localização…",
         "geoNoSoportado": "Este navegador não pode compartilhar a localização. Toque no mapa para marcar o ponto.",
         "geoInseguro": "A localização só funciona em uma conexão segura (https). Toque no mapa para marcar o ponto.",
-        "geoDenegado": "Você não permitiu o uso da localização. Toque no cadeado ao lado do endereço do site, permita “Localização” e tente de novo; ou toque no mapa.",
-        "geoNoDisponible": "Não foi possível determinar sua localização. Verifique se o GPS está ligado ou toque no mapa.",
+        "geoDenegado": "A localização está desligada ou bloqueada para este site. Toque no cadeado ao lado do endereço do site, permita “Localização” e tente de novo. No celular, confira também se a localização está ligada nos ajustes. Ou toque no mapa para marcar o ponto.",
+        "geoNoDisponible": "Não foi possível determinar sua localização. Ligue a localização (GPS) nos ajustes do aparelho e tente de novo, ou toque no mapa.",
         "geoTiempo": "Demorou demais para encontrar sua localização. Tente de novo ou toque no mapa.",
         "geoDesconocido": "Não foi obtida uma localização válida na Costa Rica. Toque no mapa para marcar o ponto.",
         "geoFueraCR": "Sua localização parece estar fora da Costa Rica. Toque no mapa para marcar o ponto do depósito.",
@@ -2238,7 +2270,37 @@
         "entradaVacia": "Cole um link do Google Maps ou as coordenadas, por exemplo 9.9281, -84.0907.",
         "entradaEnlaceCorto": "Esse link curto não traz o ponto. Abra-o no navegador, toque em Compartilhar e copie o link longo, ou copie as coordenadas.",
         "entradaNoReconocida": "Não encontramos um ponto nesse texto. Cole o link longo do Google Maps ou as coordenadas, por exemplo 9.9281, -84.0907.",
-        "encargadoPlaceholder": "Ex.: Sofía Vargas"
+        "encargadoPlaceholder": "Ex.: Sofía Vargas",
+        "nuevaTitulo": "Novo depósito",
+        "nombre": "Nome do depósito",
+        "nombrePlaceholder": "Ex.: Depósito Central",
+        "nombreSugerido": "Depósito principal",
+        "nombreRepetido": "Você já tem um depósito com este nome. Pode salvar mesmo assim, mas será difícil diferenciá-los.",
+        "telefono": "Telefone do depósito",
+        "ubicacionTitulo": "Local de envio",
+        "encargado": "Responsável (opcional)",
+        "masOpciones": "Mais opções",
+        "masOpcionesAyuda": "Retirada no depósito, entrega própria e responsável",
+        "guardar": "Salvar depósito",
+        "guardando": "Salvando…",
+        "nombreObligatorio": "O nome é obrigatório.",
+        "telefonoObligatorio": "O telefone é obrigatório.",
+        "telefonoInvalido": "Digite um número válido (8 dígitos)",
+        "provinciaObligatoria": "Escolha a província.",
+        "cantonObligatorio": "Escolha o cantão.",
+        "direccionObligatoria": "Digite o endereço exato.",
+        "direccionLarga": "O endereço não pode ter mais de 255 caracteres.",
+        "errorGuardar": "Não foi possível salvar o depósito.",
+        "errorLimite": "Você chegou ao limite de depósitos do seu plano.",
+        "errorDatos": "Confira os dados do depósito e tente de novo.",
+        "direccionBuscando": "Buscando província, cantão e distrito…",
+        "direccionLista": "Preenchemos província, cantão e distrito conforme o ponto. Confira se estão certos.",
+        "direccionParcial": "Preenchemos o que encontramos conforme o ponto. Escolha o que falta.",
+        "direccionError": "O ponto ficou marcado, mas não conseguimos descobrir o endereço. Escolha província, cantão e distrito.",
+        "direccionLimite": "O ponto ficou marcado, mas houve muitas consultas seguidas. Escolha província, cantão e distrito.",
+        "direccionSinResultados": "O ponto ficou marcado, mas não encontramos o endereço. Escolha província, cantão e distrito.",
+        "pinDivisionAviso": "Confira se o pino e a província, cantão e distrito são da mesma região.",
+        "faltanCampos": "Falta preencher: {{campos}}."
       },
       "planes": {
         "titulo": "Seu Plano",
@@ -2408,6 +2470,7 @@
           "recoleccion": "A HotClick leva",
           "negocio": "Dados do seu negócio",
           "plan": "Seu plano",
+          "dinero-y-plan": "Meu dinheiro e plano",
           "equipo": "Minha equipe",
           "sucursales": "Minhas filiais",
           "cerrarSesion": "Sair da conta",
@@ -4062,6 +4125,7 @@
       "generandoQr": "Gerando QR…",
       "qrTarjetaCliente": "QR pagamento com cartão (cliente)",
       "carritoVacioAviso": "Adicione pelo menos um produto para cobrar",
+      "primerProducto": "Adicionar meu primeiro produto",
       "buscarPlaceholder": "Buscar produto ou escanear código",
       "sinProductosCategoria": "Nenhum produto nesta categoria",
       "lectura": {
@@ -4156,7 +4220,7 @@
       "sinpeInstruccion": "Envie o valor exato para o número exibido. O pagamento se confirma sozinho quando a ONVO o recebe.",
       "sinpeAvisoCajero": "Não precisa avisar o caixa: o pagamento confirma sozinho.",
       "sinpeNombre": "Nome completo",
-      "sinpeCedula": "Documento (com hífens)",
+      "sinpeCedula": "Identificação",
       "sinpeTelefono": "Seu número SINPE Móvil",
       "sinpeRegistrar": "Ver dados do SINPE",
       "sinpeEsperando": "Aguardando a ONVO receber o SINPE…",
@@ -4217,7 +4281,9 @@
       "sinpeTipoDiplomatico": "Diplomata",
       "sinpeTipoExtranjero": "Estrangeiro",
       "sinpeDatosInvalidos": "Verifique o documento (formato do tipo) e seu número SINPE Móvil de 8 dígitos.",
-      "sinpeCedulaAyuda": "Física: 0#-####-####. Jurídica: 3-###-######. Residente, diplomata ou estrangeiro: 12 dígitos sem hífens.",
+      "sinpeCedulaAyuda": "Física: 1-0111-0111 (com ou sem hífens). Jurídica: 3-###-######. Residente, diplomata ou estrangeiro: 12 dígitos sem hífens.",
+      "sinpeCedulaFisicaInvalida": "Confira a identificação: são 9 dígitos, por exemplo 1-0111-0111.",
+      "sinpeCedulaInvalida": "A identificação não corresponde ao formato do tipo escolhido.",
       "sinpeNoDisponible": "O SINPE Móvil não está disponível agora. Peça ao caixa outro meio de pagamento."
     },
     "recibo": {
@@ -4251,6 +4317,7 @@
       "POS_MONTO_RECIBIDO_INVALIDO": "O valor recebido não é válido. Confira o que o cliente entregou.",
       "POS_MONTO_RECIBIDO_INSUFICIENTE": "O valor recebido (₡{{recibido}}) não cobre o total (₡{{total}}).",
       "POS_DESCUENTO_INVALIDO": "O desconto não é válido: deve estar entre ₡0 e o total da venda.",
+      "POS_QR_CON_DESCUENTO": "Com desconto, cobre em dinheiro.",
       "POS_NOTAS_INVALIDAS": "As notas não são válidas: somente texto, até 500 caracteres.",
       "POS_CLIENTE_INVALIDO": "O nome do cliente não é válido: até 100 caracteres e sem símbolos especiais.",
       "POS_CLIENTE_TELEFONO_INVALIDO": "O telefone não é válido: use somente números, de 7 a 20 caracteres.",
@@ -4439,6 +4506,13 @@
       "pagoTitulo": "Como você paga?",
       "pagoDesc": "Quando terminar, peça a conta: você paga no caixa com SINPE Móvil, cartão ou dinheiro onde o negócio aceitar.",
       "agregarMas": "Adicionar algo mais"
+    },
+    "avisoSinConexion": "Sem internet. Não cobre até a conexão voltar",
+    "kardex": {
+      "cargando": "Carregando…",
+      "errorCargar": "Não foi possível carregar o histórico",
+      "reintentar": "Tentar de novo",
+      "verMas": "Ver mais"
     }
   },
   "hero": {
@@ -5212,6 +5286,9 @@
     "estado": {
       "deshacer": "Desfazer",
       "porGuardar": "Salvando em alguns segundos…",
+      "confirmarCobro": "Você confirma que já recebeu o pagamento e que o cliente retirou?",
+      "confirmarCobroSi": "Sim, já recebi",
+      "confirmarCobroNo": "Ainda não",
       "guardando": "Salvando…",
       "error": "Não foi salvo. Tente de novo.",
       "reintentar": "Tentar de novo",
@@ -5617,8 +5694,12 @@
     "enResultados": "Negócios que correspondem"
   },
   "impersonacion": {
-    "soloLectura": "Somente leitura: as alterações não são salvas.",
+    "soloLectura": "Somente leitura: não é possível salvar alterações.",
     "habilitarEscritura": "Habilitar alterações",
+    "eresAdmin": "Você é o administrador, não o usuário. Você está em",
+    "avisoSoloLecturaAyuda": "Para habilitar a escrita, use o botão «{{boton}}» acima.",
+    "volviendo": "Voltando…",
+    "salirConsola": "Sair para o console",
     "modoEscritura": "Modo de edição ativo.",
     "escrituraAuditada": "Cada alteração em {{negocio}} fica na auditoria com seu usuário.",
     "estaTienda": "esta loja",
@@ -5934,6 +6015,18 @@
     "redesTienda": "Vídeo da loja",
     "redesArchivo": "Vídeo: {{titulo}}"
   },
+  "cuentaPlan": {
+    "titulo": "Meu dinheiro e plano",
+    "subtitulo": "Onde seu dinheiro chega, as faturas e seu plano, em um só lugar",
+    "volver": "Voltar",
+    "pestanas": {
+      "etiqueta": "Seções de Meu dinheiro e plano",
+      "cobro": "Métodos de recebimento",
+      "factura": "Fatura para a HotClick",
+      "pedidos": "Faturas de pedidos",
+      "plan": "Plano"
+    }
+  },
   "aparienciaTienda": {
     "panel": {
       "titulo": "Loja",
@@ -5958,6 +6051,7 @@
     "guardando": "Salvando…",
     "guardado": "Aparência salva",
     "errorGuardar": "Não foi possível salvar a aparência",
+    "soloPropietario": "Apenas o proprietário pode salvar a aparência da loja.",
     "productoEjemplo": "Produto de exemplo {{numero}}",
     "negocioEjemplo": "Seu negócio",
     "fondo": {
@@ -6163,6 +6257,29 @@
     }
   },
   "equipoPanel": {
+    "inventario": {
+      "titulo": "O que sua equipe vê do estoque",
+      "ayuda": "O que você desmarcar não é enviado a quem não for o dono. Na loja pública, o depósito de envio e o estoque continuam visíveis para todos.",
+      "bodega": "O depósito de cada produto",
+      "existencias": "As quantidades em estoque",
+      "costos": "Os custos",
+      "guardado": "Salvo.",
+      "error": "Não foi possível salvar."
+    },
+    "soporteInvitar": "Convidar membro (suporte)",
+    "soporteTitulo": "Convidar membro como suporte",
+    "soporteAviso": "A pessoa entra como Funcionário somente leitura. O dono do negócio é avisado por e-mail e tudo fica registrado em seu nome. Ela recebe um link por e-mail e cria a própria senha.",
+    "soporteLectura": "Você está no modo somente leitura. Para convidar alguém para a equipe, habilite o modo escrita com um motivo na barra acima.",
+    "soporteCodigo": "Código do seu app de autenticação",
+    "soporteCodigoAyuda": "Código de 6 dígitos do seu app. É preciso um novo a cada vez.",
+    "soporteEnviar": "Enviar convite",
+    "soporteEnviando": "Enviando…",
+    "soporteEnviadaTitulo": "Convite enviado",
+    "soporteEnviadaMensaje": "{{nombre}} recebe um e-mail para aceitar. O dono do negócio foi avisado e ficou registrado.",
+    "soporteError": "Não foi possível enviar o convite. Tente de novo.",
+    "soporteErrorNombre": "Digite o nome da pessoa.",
+    "soporteErrorCorreo": "Digite um e-mail válido.",
+    "soporteErrorCodigo": "Digite o código de 6 dígitos do seu app.",
     "pendientesTitulo": "Convites pendentes",
     "pendientesAyuda": "Ainda não aceitaram. Aparecem na equipe quando aceitarem.",
     "vence": "Vence em {{fecha}}",
@@ -6369,12 +6486,19 @@
     "error": "Não foi possível marcar o pedido como entregue."
   },
   "retiroTienda": {
+    "titulo": "Retirada na loja",
+    "clienteRetira": "O cliente retira na sua loja.",
+    "entrega": "Entrega",
     "recibidoPorCliente": "Pedido retirado pelo cliente"
   },
   "repartidorRuta": {
     "titulo": "Sua rota de entregas",
     "cargando": "Carregando a rota…",
     "invalido": "Este link não está disponível. Peça um novo à HotClick.",
+    "sinSenal": "Sem sinal. Mostramos o último que você carregou.",
+    "reintentar": "Tentar de novo",
+    "falloCarga": "Não foi possível carregar a rota. Verifique a conexão.",
+    "avance": "Você concluiu {{hechas}} de {{total}}",
     "resumen_one": "{{nombre}} · {{fecha}} · {{count}} parada",
     "resumen_other": "{{nombre}} · {{fecha}} · {{count}} paradas",
     "sinParadas": "Esta rota não tem paradas.",
@@ -6986,5 +7110,36 @@
     "guardado": "Ocasiões salvas.",
     "rechazado": "O servidor rejeitou a lista (máximo 3, só ocasiões que existem).",
     "errorGuardar": "Não foi possível salvar. Tente de novo."
+  },
+  "fijos": {
+    "sso": {
+      "verificando": "Verificando sua identidade…",
+      "conectando": "Conectando sua conta…"
+    },
+    "registro": {
+      "titulo": "CADASTRE SEU NEGÓCIO",
+      "nombreCompleto": "Seu nome completo",
+      "nombreCompletoReq": "Seu nome completo *",
+      "contrasenaReq": "Senha *",
+      "telefonoPersonal": "Telefone pessoal",
+      "telefonoPersonalOpcional": "Telefone pessoal (opcional)",
+      "telefonoNegocio": "Telefone do negócio",
+      "telefonoNegocioOpcional": "Telefone do negócio (opcional)"
+    },
+    "admin": {
+      "buscarGlobal": "Buscar produtos, pedidos, clientes…",
+      "observacionesEquipo": "Observações para a equipe…",
+      "buscarSistemaProductos": "Busque por nome ou código…",
+      "clienteId": "Cliente, ID…",
+      "ventasPeriodo": "Vendas no período",
+      "productosUnicos": "Produtos únicos"
+    },
+    "confirm": {
+      "eliminarEntrada": "Excluir esta entrada?",
+      "apagarChat": "Desativar o chat público deste negócio?"
+    },
+    "alert": {
+      "descuentoFallido": "Não foi possível aplicar o desconto. Tente novamente em Ofertas."
+    }
   }
 }

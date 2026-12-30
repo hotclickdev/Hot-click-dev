@@ -25,6 +25,7 @@ public record OrdenCompraRespuestaDTO(
     String estado,
     LocalDateTime fechaOrden,
     LocalDateTime fechaRecepcion,
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     Integer total,
     String notas,
     ProveedorRef proveedor,
@@ -51,12 +52,21 @@ public record OrdenCompraRespuestaDTO(
         }
     }
 
-    public record Item(Long id, Integer cantidad, Integer cantidadRecibida, Integer precioUnitario,
+    public record Item(Long id, Integer cantidad, Integer cantidadRecibida,
+                       @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                       Integer precioUnitario,
                        ProductoRef producto) {
         static Item from(OrdenCompraItem i) {
             return new Item(i.getId(), i.getCantidad(), i.getCantidadRecibida(), i.getPrecioUnitario(),
                 ProductoRef.from(i.getProducto()));
         }
+    }
+
+    /** Para el empleado al que el dueño no le muestra costos. */
+    public OrdenCompraRespuestaDTO sinCostos() {
+        return new OrdenCompraRespuestaDTO(id, numeroOrden, estado, fechaOrden, fechaRecepcion, null, notas,
+            proveedor, usuario,
+            items.stream().map(i -> new Item(i.id(), i.cantidad(), i.cantidadRecibida(), null, i.producto())).toList());
     }
 
     public static OrdenCompraRespuestaDTO from(OrdenCompra o) {

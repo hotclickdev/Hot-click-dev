@@ -108,6 +108,22 @@ public class NegocioEmailBuilder {
             + layout.footer("¿Tenés alguna pregunta?");
     }
 
+    /** Aviso al dueño: soporte de HotClick invitó a alguien al equipo. Sin enlaces, tokens ni datos del soporte. */
+    public String buildAvisoSoporteInvitoMiembro(String nombreDueno, String nombreEmpresa,
+                                                 String nombreInvitado, String correoEnmascarado) {
+        return layout.abrirHtml()
+            + layout.header("Soporte invitó a alguien a tu equipo", "Queda registrado en tu negocio")
+            + layout.abrirCuerpo()
+            + "<p style='margin:0 0 6px;color:#14171C;font-size:16px'>Hola, <strong>" + layout.esc(nombreDueno) + "</strong>.</p>"
+            + "<p style='margin:0 0 20px;color:#4D5560;font-size:14px;line-height:1.6'>El equipo de soporte de HotClick invitó a <strong style='color:#14171C'>"
+            + layout.esc(nombreInvitado) + "</strong> (" + layout.esc(correoEnmascarado) + ") a sumarse a tu negocio <strong style='color:#14171C'>"
+            + layout.esc(nombreEmpresa) + "</strong> como Empleado de solo lectura.</p>"
+            + "<p style='color:#4D5560;background:#F8F9FB;border:1px solid #E4E7EC;border-radius:10px;padding:14px;margin:16px 0;font-size:14px;line-height:1.6'>"
+            + "La persona recibe un correo con un enlace para crear su propia contraseña. Hasta que acepte, no entra a tu negocio. "
+            + "Si no esperabas esto, podés cancelar la invitación en la sección Equipo de tu panel o escribirnos.</p>"
+            + layout.footer("¿Tenés alguna pregunta?");
+    }
+
     public String buildAltaEmprendedorAdmin(String nombreEmpresa, String correo,
                                            boolean cupoGratis, CupoEmprendedorEstado estado) {
         String estadoCupo = cupoGratis

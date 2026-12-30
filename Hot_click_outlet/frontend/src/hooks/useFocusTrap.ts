@@ -38,6 +38,10 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       const lista = focoables(actual)
       const activo = document.activeElement
       if (soloDentro && !actual.contains(activo)) return
+      // Si el foco está dentro de otro diálogo (una capa encima, p. ej. la cámara sobre un modal), esa capa
+      // maneja el Tab: esta trampa no lo mueve ni lo devuelve.
+      const dialogoDelFoco = activo instanceof HTMLElement ? activo.closest<HTMLElement>('[role="dialog"]') : null
+      if (dialogoDelFoco && dialogoDelFoco !== actual) return
       let indice = -1
       if (activo instanceof HTMLElement && activo !== actual && actual.contains(activo)) {
         indice = lista.indexOf(activo)

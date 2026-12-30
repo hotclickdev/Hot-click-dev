@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import './formularioMotion.css'
 
@@ -18,6 +18,8 @@ type Props = Readonly<{
   clearable?: boolean
   loading?: boolean
   help?: ReactNode
+  autoComplete?: string
+  inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'decimal' | 'search' | 'url' | 'none'
 }>
 
 /**
@@ -37,10 +39,15 @@ export default function CampoAnimado({
   clearable = false,
   loading = false,
   help,
+  autoComplete,
+  inputMode,
 }: Props) {
   const controlado = Boolean(onChange) || readOnly
   const texto = controlado ? (value ?? '') : undefined
   const reduced = useReducedMotion() ?? false
+  const idError = useId()
+  const idAyuda = useId()
+  const descritoPor = errorMensaje ? idError : help ? idAyuda : undefined
   const len = (controlado ? value : undefined)?.length ?? 0
   const contadorTone =
     maxLength == null
@@ -54,11 +61,11 @@ export default function CampoAnimado({
   return (
     <div className="mb-4">
       <label
-        className={`hc-wizard-campo group relative block rounded-xl border border-transparent bg-hc-surface-2 px-3.5 pt-5 pb-2 transition-[box-shadow] duration-200 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--hc-primary)_20%,transparent)] ${
+        className={`hc-wizard-campo group relative block rounded-xl border border-transparent bg-hc-surface-2 px-3.5 pt-6 pb-2 transition-[box-shadow] duration-200 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--hc-primary)_20%,transparent)] ${
           estado === 'ok' ? 'hc-wizard-campo--ok' : ''
         } ${estado === 'error' ? 'hc-wizard-campo--error' : ''}`}
       >
-        <span className="hc-wizard-campo-label pointer-events-none absolute left-3.5 top-2 text-[10px] font-medium text-hc-muted transition-colors duration-200 group-focus-within:text-hc-primary">
+        <span className="hc-wizard-campo-label pointer-events-none absolute left-3.5 top-2 text-[12px] font-medium text-hc-muted transition-colors duration-200 group-focus-within:text-hc-primary">
           {etiqueta}
         </span>
         <div className="relative flex items-center gap-2">
@@ -69,8 +76,12 @@ export default function CampoAnimado({
             onChange={onChange && !readOnly ? (e) => onChange(e.target.value) : undefined}
             placeholder={placeholder}
             readOnly={readOnly}
+            aria-invalid={errorMensaje ? true : undefined}
             maxLength={maxLength}
-            className="peer min-h-9 w-full bg-transparent text-sm text-hc-text outline-none placeholder:text-hc-muted read-only:opacity-80"
+            autoComplete={autoComplete}
+            inputMode={inputMode}
+            aria-describedby={descritoPor}
+            className="peer min-h-11 w-full bg-transparent text-base text-hc-text outline-none md:text-sm placeholder:text-hc-muted read-only:opacity-80"
           />
           {loading ? (
             <span
@@ -81,7 +92,7 @@ export default function CampoAnimado({
           {clearable && controlado && (value?.length ?? 0) > 0 && !readOnly && onChange ? (
             <button
               type="button"
-              className="text-xs font-bold text-hc-muted transition-opacity hover:text-hc-text"
+              className="-m-2 flex size-11 shrink-0 items-center justify-center text-xs font-bold text-hc-muted transition-opacity hover:text-hc-text"
               aria-label="Limpiar"
               onClick={() => onChange('')}
             >
@@ -95,6 +106,7 @@ export default function CampoAnimado({
           {errorMensaje ? (
             <motion.p
               key={errorMensaje}
+              id={idError}
               initial={reduced ? false : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -104,13 +116,13 @@ export default function CampoAnimado({
               {errorMensaje}
             </motion.p>
           ) : help ? (
-            <p className="text-xs text-hc-muted">{help}</p>
+            <p id={idAyuda} className="text-xs text-hc-muted">{help}</p>
           ) : (
             <span />
           )}
         </AnimatePresence>
         {maxLength != null ? (
-          <span className={`text-[10px] tabular-nums ${contadorTone}`}>
+          <span className={`text-[12px] tabular-nums ${contadorTone}`}>
             {len}/{maxLength}
           </span>
         ) : null}

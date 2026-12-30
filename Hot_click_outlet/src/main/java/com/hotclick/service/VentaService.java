@@ -12,6 +12,8 @@ import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,6 +81,9 @@ public class VentaService {
         List<PedidoItem> items = new ArrayList<>();
         int subtotal = 0;
         int costo    = 0;
+
+        com.hotclick.service.pos.PosProductoDeEmpresa.bloquearEnOrdenDeId(productoRepository,
+            dto.getItems().stream().map(VentaRequestDTO.ItemVentaDTO::getProductoId).toList(), empresaId);
 
         for (VentaRequestDTO.ItemVentaDTO itemDto : dto.getItems()) {
             // SELECT FOR UPDATE: bloquea la fila en PostgreSQL hasta el COMMIT.
@@ -219,10 +224,10 @@ public class VentaService {
 
     private void actualizarReferenciaMovimientos(List<PedidoItem> items, String numeroPedido) {
         items.forEach(item -> {
-            List<MovimientoStock> movs = movimientoStockRepository
-                .findByProductoIdOrderByFechaMovimientoDesc(item.getProducto().getId());
-            if (!movs.isEmpty()) {
-                MovimientoStock ultimo = movs.get(0);
+            Page<MovimientoStock> pagina = movimientoStockRepository
+                .findByProductoIdOrderByFechaMovimientoDesc(item.getProducto().getId(), PageRequest.of(0, 1));
+            if (pagina.hasContent()) {
+                MovimientoStock ultimo = pagina.getContent().get(0);
                 ultimo.setReferencia(numeroPedido);
                 movimientoStockRepository.save(ultimo);
             }

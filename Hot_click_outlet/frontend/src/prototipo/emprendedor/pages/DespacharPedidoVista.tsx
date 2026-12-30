@@ -6,9 +6,10 @@ import despachoCheck from '@/assets/figma/pago/despacho-check.svg'
 import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
 import { entregaEnTienda, puedeDespachar, puedeMarcarEntregado } from '@/prototipo/compartido/estadoPedidoVendedor'
 import MarcarEntregadoNegocio from '@/prototipo/compartido/MarcarEntregadoNegocio'
+import ConfirmarCancelarPedido from '@/prototipo/compartido/ConfirmarCancelarPedido'
 import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
 import PasoSiguientePedido from '@/prototipo/compartido/PasoSiguientePedido'
-import { etapaEntrega, puedePedirHotclick } from '@/prototipo/compartido/entregasPasos'
+import { etapaEntrega, modoEntrega, puedePedirHotclick } from '@/prototipo/compartido/entregasPasos'
 import { entregasPasosActivo } from '@/config/featureFlags'
 import { RUTA_EMPRENDEDOR } from '../constants'
 import type { PedidoEmprendedor } from '../types'
@@ -40,6 +41,7 @@ type DespacharPedidoVistaProps = {
 export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, error, onMarcar, onEntregar, onCancelar, onConfirmarPago, onEntregado }: DespacharPedidoVistaProps) {
   const { t } = useTranslation()
   const entregar = entregaEnTienda(pedido.estado, pedido)
+  const retiro = modoEntrega(pedido) === 'retiro'
   const pendiente = puedeDespachar(pedido.estado) && !entregar
   const esperandoPago = pedido.estado === 'Esperando pago'
   const pasos = entregasPasosActivo()
@@ -70,12 +72,12 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
       </section>
 
       <section className="flex flex-col gap-2 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
-        <h2 className="font-sans text-[14px] font-semibold tracking-normal text-hc-n-900">{t('despacho.enviarA')}</h2>
+        <h2 className="font-sans text-[14px] font-semibold tracking-normal text-hc-n-900">{t(retiro ? 'retiroTienda.titulo' : 'despacho.enviarA')}</h2>
         <div className="flex items-start gap-2">
           <IconoFigma src={despachoUbicacion} size={16} className="text-hc-n-600" />
           <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
             <p className="text-[13px] font-medium text-hc-n-900">{pedido.cliente}</p>
-            <p className="text-[12px] leading-4 text-hc-n-600">{pedido.direccion || '—'}</p>
+            <p className="text-[12px] leading-4 text-hc-n-600">{retiro ? t('retiroTienda.clienteRetira') : pedido.direccion || '—'}</p>
             {pedido.telefono || pedido.correo ? (
               <p className="text-[12px] leading-4 text-hc-n-600">{[pedido.telefono, pedido.correo].filter(Boolean).join(' · ')}</p>
             ) : null}
@@ -98,9 +100,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
             </button>
           )}
           {onCancelar && (
-            <button type="button" disabled={marcando} onClick={onCancelar} className="flex min-h-11 items-center justify-center px-4 text-[13px] font-medium text-hc-n-600 underline disabled:opacity-40">
-              Cancelar pedido
-            </button>
+            <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
           )}
         </section>
       )}
@@ -108,6 +108,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
       {pasos && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           <PasoSiguientePedido
+            key={pedido.id}
             pedido={pedido}
             onHecho={() => onEntregado?.()}
             hrefHotclick={puedePedirHotclick(pedido) ? `${RUTA_EMPRENDEDOR}/recoleccion?pedido=${encodeURIComponent(pedido.id)}` : undefined}

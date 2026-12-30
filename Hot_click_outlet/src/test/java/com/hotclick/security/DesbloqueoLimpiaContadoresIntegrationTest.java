@@ -113,7 +113,7 @@ class DesbloqueoLimpiaContadoresIntegrationTest extends BaseIntegrationTest {
     @Test
     @DisplayName("L1 WebAuthn: un login/finish exitoso borra los tropiezos de esa IP y los globales, como un login completo")
     void webauthnExitosoLimpiaContadores() throws Exception {
-        when(webAuthnService.finishAuthentication(eq(testUser.getCorreo()), anyString())).thenReturn(true);
+        when(webAuthnService.finishAuthentication(eq(testUser.getCorreo()), anyString())).thenReturn(java.util.Optional.of(testUser.getCorreo()));
         for (int i = 0; i < 3; i++) login(IP_A, "mala");
         assertThat(contadoresDelUsuario()).as("precondición: global + IP").isEqualTo(2);
 

@@ -3,10 +3,9 @@ import { PHONE_FIELD_COUNTRIES } from '@/components/ui/phoneFieldCountries'
 import { mapearErrorBackend } from '@/services/errorMapper'
 import { PREFIJO_CR } from '@/utils/telefono'
 import {
-  MENSAJE_UBICACION_INCOMPLETA,
   UBICACION_INICIAL,
+  erroresUbicacion,
   payloadUbicacion,
-  ubicacionCompleta,
   type UbicacionDespacho,
 } from './ubicacionDespachoHelpers'
 import { ENVIO_PROPIO_INICIAL, errorTarifaEnvioPropio, payloadEnvioPropio, type EnvioPropioForm } from './envioPropioHelpers'
@@ -18,7 +17,6 @@ export const ERROR_DATOS_BODEGA = 'Revisá los datos de la bodega e intentá de 
 export const TELEFONO_OBLIGATORIO = 'El teléfono es obligatorio.'
 /** Mismo texto que `checkout.phoneInvalid` (es.json). */
 export const TELEFONO_INVALIDO = 'Ingresá un número válido (8 dígitos)'
-export const MENSAJE_NOMBRE_OBLIGATORIO = 'El nombre es obligatorio.'
 
 const CODIGO_CR = PREFIJO_CR.slice(1)
 const DIGITOS_CR = 8
@@ -67,6 +65,13 @@ export function validarTelefonoBodega(valor: string | null | undefined): string 
   return null
 }
 
+/** Teléfono del perfil del negocio → valor de PhoneField; vacío si no es un número válido. */
+export function telefonoSugeridoBodega(valor: string | null | undefined): string {
+  const digitos = (valor ?? '').replace(/\D/g, '')
+  const candidato = digitos.length === DIGITOS_CR ? `${PREFIJO_CR}${digitos}` : `+${digitos}`
+  return validarTelefonoBodega(candidato) === null ? candidato : ''
+}
+
 function respuesta(err: unknown): { status?: number; data?: { error?: unknown } } | undefined {
   if (!err || typeof err !== 'object') return undefined
   return (err as { response?: { status?: number; data?: { error?: unknown } } }).response
@@ -91,6 +96,17 @@ export function mensajeErrorGuardarBodega(err: unknown): string {
   return ERROR_GUARDAR_BODEGA
 }
 
+/** Textos propios de `mensajeErrorGuardarBodega` → clave i18n; los del servidor se muestran tal cual. */
+const CLAVES_ERROR_GUARDAR: Record<string, string> = {
+  [ERROR_GUARDAR_BODEGA]: 'errorGuardar',
+  [ERROR_LIMITE_BODEGAS]: 'errorLimite',
+  [ERROR_DATOS_BODEGA]: 'errorDatos',
+}
+
+export function claveErrorGuardarBodega(mensaje: string): string | undefined {
+  return CLAVES_ERROR_GUARDAR[mensaje]
+}
+
 export type FormBodega = {
   nombre: string
   telefono: string
@@ -100,8 +116,6 @@ export type FormBodega = {
   envioPropio?: EnvioPropioForm
 }
 
-export type PasoBodega = 'nombre' | 'ubicacion' | 'telefono' | 'encargado'
-
 export const FORM_BODEGA_INICIAL: FormBodega = {
   nombre: '',
   telefono: '',
@@ -110,13 +124,101 @@ export const FORM_BODEGA_INICIAL: FormBodega = {
   envioPropio: ENVIO_PROPIO_INICIAL,
 }
 
-/** Primer error que bloquea el paso; null si se puede avanzar. */
-export function validarPasoBodega(paso: PasoBodega | undefined, form: FormBodega): string | null {
-  if (paso === 'nombre' && !form.nombre.trim()) return MENSAJE_NOMBRE_OBLIGATORIO
-  if (paso === 'ubicacion' && !ubicacionCompleta(form.ubicacion)) return MENSAJE_UBICACION_INCOMPLETA
-  if (paso === 'ubicacion') return errorTarifaEnvioPropio(form.envioPropio)
-  if (paso === 'telefono') return validarTelefonoBodega(form.telefono)
-  return null
+export type SugerenciasBodega = {
+  /** Teléfono del negocio ya normalizado, o vacío. */
+  telefono: string
+  /** El negocio todavía no tiene bodegas. */
+  esPrimera: boolean
+  /** Nombres de las bodegas que ya existen, para avisar si se repite. */
+  nombres?: string[]
+}
+
+function nombreComparable(nombre: string): string {
+  return nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+/** Otra bodega ya usa este nombre, sin distinguir mayúsculas, tildes ni espacios de más. Solo se avisa. */
+export function nombreBodegaRepetido(nombre: string, existentes: readonly string[]): boolean {
+  const buscado = nombreComparable(nombre)
+  return buscado !== '' && existentes.some((otro) => nombreComparable(otro) === buscado)
+}
+
+type PlanBodegas = Readonly<{ loaded: boolean; loadError: boolean; planNombre: string; maxBodegas: number }>
+
+/**
+ * Texto del aviso cuando el plan ya no admite otra bodega; `null` si se puede crear.
+ * Sin dato seguro del plan (cargando, error o negocio sin plan) no bloquea: el servidor decide.
+ */
+export function avisoTopeBodegas(plan: PlanBodegas, cantidad: number): string | null {
+  const { loaded, loadError, planNombre, maxBodegas } = plan
+  if (!loaded || loadError || planNombre === 'Sin plan' || maxBodegas < 0 || cantidad < maxBodegas) return null
+  const tope = maxBodegas === 1 ? '1 bodega' : `${maxBodegas} bodegas`
+  return `Llegaste al tope de tu plan: ${tope}. Para agregar otra, cambiá de plan.`
+}
+
+/** Completa solo lo que el usuario todavía no escribió. El nombre se sugiere en la primera bodega, para no repetirlo. */
+export function conSugerencias(form: FormBodega, sugerencias: SugerenciasBodega, nombreSugerido: string): FormBodega {
+  // PhoneField pone el prefijo del país al montarse: eso todavía cuenta como vacío.
+  const sinTelefono = validarTelefonoBodega(form.telefono) === TELEFONO_OBLIGATORIO
+  return {
+    ...form,
+    nombre: form.nombre || (sugerencias.esPrimera ? nombreSugerido : ''),
+    telefono: sinTelefono && sugerencias.telefono ? sugerencias.telefono : form.telefono,
+  }
+}
+
+/** Error de cada campo del alta como clave i18n (admin.vendedor.bodega.*). Vacío = se puede guardar. */
+export type ErroresAltaBodega = Partial<
+  Record<'nombre' | 'telefono' | 'provincia' | 'canton' | 'direccionExacta' | 'envioPropio', string>
+>
+
+function claveErrorTelefono(telefono: string): string | undefined {
+  const error = validarTelefonoBodega(telefono)
+  if (!error) return undefined
+  return error === TELEFONO_OBLIGATORIO ? 'telefonoObligatorio' : 'telefonoInvalido'
+}
+
+export function erroresAltaBodega(form: FormBodega): ErroresAltaBodega {
+  const errores: ErroresAltaBodega = {}
+  const ubicacion = erroresUbicacion(form.ubicacion)
+  const telefono = claveErrorTelefono(form.telefono)
+  if (!form.nombre.trim()) errores.nombre = 'nombreObligatorio'
+  if (telefono) errores.telefono = telefono
+  if (ubicacion.provincia) errores.provincia = 'provinciaObligatoria'
+  if (ubicacion.canton) errores.canton = 'cantonObligatorio'
+  if (ubicacion.direccionExacta) {
+    errores.direccionExacta = form.ubicacion.direccionExacta.trim() ? 'direccionLarga' : 'direccionObligatoria'
+  }
+  if (errorTarifaEnvioPropio(form.envioPropio)) errores.envioPropio = 'tarifaInvalida'
+  return errores
+}
+
+/** `true` si el cambio solo llena niveles vacíos: completa lo que faltaba, no reemplaza la zona del pin. */
+export function soloCompletaDivision(
+  anterior: { provincia: string; canton: string; distrito?: string },
+  nueva: { provincia: string; canton: string; distrito?: string },
+): boolean {
+  return (['provincia', 'canton', 'distrito'] as const).every((nivel) => {
+    const antes = anterior[nivel] ?? ''
+    return antes === '' || antes === (nueva[nivel] ?? '')
+  })
+}
+
+export type CampoFaltanteAltaBodega =
+  | 'nombre'
+  | 'telefono'
+  | 'provincia'
+  | 'canton'
+  | 'direccionExacta'
+  | 'envioPropio'
+
+/** Campos que faltan para guardar, en el mismo orden en que aparecen en pantalla. */
+export function camposFaltantesAltaBodega(form: FormBodega): CampoFaltanteAltaBodega[] {
+  const errores = erroresAltaBodega(form)
+  const orden: readonly CampoFaltanteAltaBodega[] = [
+    'nombre', 'telefono', 'provincia', 'canton', 'direccionExacta', 'envioPropio',
+  ]
+  return orden.filter((campo) => Boolean(errores[campo]))
 }
 
 /** Cuerpo de `POST /api/bodegas`: nombre, ubicación de despacho y teléfono normalizado. */

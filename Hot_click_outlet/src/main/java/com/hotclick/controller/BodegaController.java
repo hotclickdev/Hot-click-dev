@@ -1,5 +1,6 @@
 package com.hotclick.controller;
 
+import com.hotclick.exception.PlanLimitException;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.model.Bodega;
@@ -25,6 +26,7 @@ import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 
@@ -136,7 +138,9 @@ public class BodegaController {
                 usuarioRepository.findByCorreo(ud.getUsername())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Admin no encontrado"))
             );
-            return ResponseEntity.ok(ResponseDTO.success("Bodega creada", bodegaRepository.save(b)));
+            return ResponseEntity.ok(ResponseDTO.success("Bodega creada", tenantService.guardarBodegaDentroDelTope(eid, b)));
+        } catch (PlanLimitException e) {
+            throw e; // mismo 403 que la verificación de arriba
         } catch (IllegalArgumentException | RecursoNoEncontradoException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (Exception e) {
@@ -157,7 +161,8 @@ public class BodegaController {
         // Verifica que el lote completo quepa dentro del plan antes de procesar (HTTP 403 si no)
         tenantService.verificarLimiteBodegasBulk(eid2, items.size());
         var empresa = empresaRepository.findById(eid2).orElse(null);
-        int ok = 0; int errors = 0;
+        var nuevas = new ArrayDeque<Bodega>(); // acotada por el tope del plan, que se verifica arriba
+        int errors = 0;
         for (Map<String, String> item : items) {
             String nombre = item.get("nombreBodega");
             String dir    = item.get("direccionExacta");
@@ -184,9 +189,10 @@ public class BodegaController {
             b.setEstado(Constants.ESTADO_ACTIVO);
             b.setEmpresa(empresa);
             b.setAdminCliente(admin);
-            bodegaRepository.save(b);
-            ok++;
+            nuevas.add(b);
         }
+        tenantService.guardarBodegasDentroDelTope(eid2, nuevas, items.size());
+        int ok = nuevas.size();
         String msg = "Importadas: " + ok + " bodegas" + (errors > 0 ? ", omitidas por datos incompletos: " + errors : "");
         return ResponseEntity.ok(ResponseDTO.success(msg, Map.of("ok", ok, "errors", errors)));
     }

@@ -1,0 +1,1 @@
+import{bi as e}from"./arranque-Dh2Xfl6D.js";function t(e){let t=e.indexOf(`/contenido`);return t>=0?e.slice(0,t):``}function n(){return t(e().pathname)}export{n as t};

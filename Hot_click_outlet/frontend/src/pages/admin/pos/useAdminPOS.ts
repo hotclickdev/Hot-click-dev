@@ -89,6 +89,9 @@ export function useAdminPOS() {
   const rutaTuPlan = rutaTuPlanPos(useRutaPanel())
   const userName = useAuthStore(s => s.userName)
   const userRole = useAuthStore(s => s.userRole)
+  const impersonando = useAuthStore(s => s.impersonando)
+  const impersonacionModo = useAuthStore(s => s.impersonacionModo)
+  const soloLecturaSoporte = impersonando && impersonacionModo !== 'ESCRITURA'
   const { bodegaId } = usePosStore()
 
   const [step, setStep]   = useState<PosStep>('loading')
@@ -136,11 +139,6 @@ export function useAdminPOS() {
     setCartItems(prev => prev.map(i => i.id === id ? { ...i, cantidad: n } : i))
   }
 
-  const setPrecio = (id: Id | undefined, val: string) => {
-    const n = Number.parseInt(String(val).replace(/\D/g, ''))
-    if (!Number.isNaN(n)) setCartItems(prev => prev.map(i => i.id === id ? { ...i, precio: n } : i))
-  }
-
   const quitarItem = (id: Id | undefined) => setCartItems(prev => prev.filter(i => i.id !== id))
 
   const nuevaVenta = () => {
@@ -183,6 +181,10 @@ export function useAdminPOS() {
 
   /** Abre el turno sin diálogo (monto 0). Devuelve true si quedó abierto. */
   const handleAbrir = async (): Promise<boolean> => {
+    if (soloLecturaSoporte) {
+      showToast('Modo solo lectura: habilitá el modo escritura para abrir la caja.', 'info')
+      return false
+    }
     setSaving(true)
     try {
       const turnoData = await abrirTurnoAutomaticoPos(posService)
@@ -227,6 +229,7 @@ export function useAdminPOS() {
         setStep('apertura')
         return
       }
+      if (soloLecturaSoporte) { setStep('apertura'); return }
       const abierto = await handleAbrir()
       if (vivo && !abierto) setStep('apertura')
     }
@@ -307,11 +310,14 @@ export function useAdminPOS() {
   }
 
   const crearSesionQr = async (metodoPago: string, metodosPago: string[] = [metodoPago]) => {
+    // US-02: el cobro por QR no aplica el descuento (se le cobraría completo al cliente): ni se pide.
+    if (descuento > 0) { showToast(t('pos.validacion.POS_QR_CON_DESCUENTO'), 'warning'); return }
     setLoadingVenta(true)
     try {
       const data = await posService.crearQrSesion({
         metodoPago,
         metodosPago,
+        descuentoGlobal: descuento, // siempre 0 acá; el servidor responde 409 si llegara otra cosa
         ...campoFactura(facturaElectronica),
         ...campoReceptor(),
         bodegaId,
@@ -404,7 +410,6 @@ export function useAdminPOS() {
     cotizacionPendiente: cobro.pendiente,
     agregarProducto,
     setCantidad,
-    setPrecio,
     quitarItem,
     nuevaVenta,
     handleAbrir,

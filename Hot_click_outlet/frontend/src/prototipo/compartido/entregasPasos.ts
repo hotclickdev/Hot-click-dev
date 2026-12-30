@@ -97,6 +97,11 @@ export function pasoSaltar(pedido: PedidoParaPasos): Paso | null {
   return PASO.correos
 }
 
+/** Cerrar un retiro en efectivo también registra el cobro en el backend: ese paso se confirma antes de guardarlo. */
+export function registraCobro(pedido: PedidoParaPasos, paso: Paso): boolean {
+  return pedido.pagaAlRetirar === true && paso.accion === 'retirado'
+}
+
 /** El pedido va por Correos y ya salió: avanza solo con el rastreo, el negocio no hace nada. */
 export function avanzaSolo(pedido: PedidoParaPasos): boolean {
   return modoEntrega(pedido) === 'correos' && etapaEntrega(pedido) === 'enCamino'

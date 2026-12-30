@@ -1,4 +1,5 @@
 import {
+  BanknotesIcon,
   BuildingOffice2Icon,
   BuildingStorefrontIcon,
   ChartBarIcon,
@@ -59,6 +60,7 @@ export function gruposSeller(
       titulo: 'Negocio',
       items: [
         { seg: 'reportes', etiqueta: 'Reportes', Icono: ChartBarIcon },
+        { seg: 'dinero-y-plan', etiqueta: 'Mi dinero y plan', Icono: BanknotesIcon },
         { seg: 'opciones', etiqueta: 'Opciones', Icono: Cog6ToothIcon },
       ],
     },

@@ -1,7 +1,7 @@
 # HOTCLICK — Security Architecture Overview
 
-> **Última actualización:** Mayo 2026  
-> **Stack:** Spring Boot 3.4.4 · Java 24 · PostgreSQL (Supabase) · React  
+> **Última actualización:** Mayo 2026; versiones e infraestructura revisadas en diciembre de 2026  
+> **Stack:** Spring Boot 3.5.16 · Java 21 · PostgreSQL 18 (Docker) · React 19  
 > **Clasificación:** Interno — Conocimiento institucional de seguridad
 
 ---
@@ -86,7 +86,7 @@ Internet público
 
 ### Amenazas fuera de scope
 
-- Ataques a infraestructura Supabase/Render (responsabilidad del proveedor)
+- Ataques a la infraestructura física del proveedor del servidor (responsabilidad del proveedor)
 - DDoS a nivel de red (requiere CDN/WAF externo)
 - Compromiso físico de servidores
 
@@ -144,7 +144,7 @@ Internet público
 | A03 | Injection | @Valid + JPA parameterized queries | ✅ Cubierto |
 | A04 | Insecure Design | TempToken flow, single-purpose tokens | ✅ Cubierto |
 | A05 | Security Misconfiguration | ProductionConfigValidator + security headers | ✅ Cubierto |
-| A06 | Vulnerable Components | pom.xml Spring Boot 3.4.4 (recent) | ⚠️ Sin automatizar |
+| A06 | Vulnerable Components | Spring Boot 3.5.16 + osv-scanner en CI ([dependency-scanning.md](./dependency-scanning.md)) | ✅ Automatizado |
 | A07 | Auth & Session Failures | JWT + 2FA + brute force + rate limit | ✅ Cubierto |
 | A08 | Software/Data Integrity | Flyway migrations + webhook signature | ⚠️ Parcial |
 | A09 | Logging & Monitoring | SecurityAuditService + SecurityCenter | ✅ Cubierto |
@@ -177,8 +177,7 @@ Internet público
 | Sin alertas por email/Slack | MEDIUM | Alertas visibles en Security Center | Ver roadmap |
 | JWT HS256 (simétrico) | LOW | Secreto en env var, rotación posible | Considerar RS256 |
 | Sin session inventory / logout-all | LOW | Refresh token revocable individualmente | Backlog |
-| Swagger accesible en producción | MEDIUM | Proteger o deshabilitar | Verificar en Render |
-| Dependencias sin audit automatizado | MEDIUM | Sin CI/CD check | Implementar con GitHub Actions |
+| Swagger accesible en producción | MEDIUM | Apagado en los perfiles `prod` y `production` | Verificar en el servidor |
 
 ---
 

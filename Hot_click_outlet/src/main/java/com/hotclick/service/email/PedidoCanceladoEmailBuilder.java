@@ -21,8 +21,9 @@ class PedidoCanceladoEmailBuilder {
 
     String buildCanceladoPorComprador(Pedido pedido, Usuario cliente) {
         String numero = layout.esc(pedido.getNumeroPedido());
-        String nombre = cliente == null || cliente.getNombre() == null || cliente.getNombre().isBlank()
-            ? "" : layout.esc(cliente.getNombre().trim().split("\\s+")[0]);
+        String escrito = pedido.getClienteNombre(); // invitado: lo que escribió, no «Invitado» de la cuenta
+        String completo = escrito != null && !escrito.isBlank() ? escrito : cliente == null ? null : cliente.getNombre();
+        String nombre = layout.esc(EntregaCorreoDatos.primerNombre(completo));
         String saludo = nombre.isEmpty() ? "Hola. " : "Hola, " + nombre + ". ";
         return layout.abrirHtml()
             + layout.headerConIcono(EmailLayoutHelper.FONDO_INFO, "caja", "Cancelaste tu pedido",

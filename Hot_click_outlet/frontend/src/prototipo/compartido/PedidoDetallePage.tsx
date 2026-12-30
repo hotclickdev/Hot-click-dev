@@ -9,11 +9,12 @@ import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosE
 import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
 import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeMarcarEntregado } from './estadoPedidoVendedor'
 import MarcarEntregadoNegocio from './MarcarEntregadoNegocio'
+import ConfirmarCancelarPedido from './ConfirmarCancelarPedido'
 import { estiloEstadoPedido } from './pedidosListaHelpers'
 import { fechaHoraPedido } from './fechaPedidoVendedor'
 import CampoGuiaCorreos from './CampoGuiaCorreos'
 import PasoSiguientePedido from './PasoSiguientePedido'
-import { etapaEntrega, puedePedirHotclick } from './entregasPasos'
+import { etapaEntrega, modoEntrega, puedePedirHotclick } from './entregasPasos'
 import { entregasPasosActivo } from '@/config/featureFlags'
 import type { PlanConfig } from './plan'
 import type { PedidoMock } from './mock'
@@ -187,7 +188,7 @@ export function ConfirmacionEnvio({ pedido, guia, onGuia, errorMarca, marcando, 
   )
 }
 
-function DetallePedidoContenido({
+export function DetallePedidoContenido({
   pedido,
   plan,
   ruta,
@@ -234,7 +235,9 @@ function DetallePedidoContenido({
           <FilaDato label="Sucursal" valor={pedido.sucursal ?? '—'} />
         ) : null}
         <FilaDato label="Fecha" valor={fechaHoraPedido(pedido.fecha)} />
-        <FilaDato label="Dirección" valor={pedido.direccion || '—'} />
+        {modoEntrega(pedido) === 'retiro'
+          ? <FilaDato label={t('retiroTienda.entrega')} valor={t('retiroTienda.titulo')} />
+          : <FilaDato label="Dirección" valor={pedido.direccion || '—'} />}
       </dl>
       <hr className="my-4 border-hc-border md:max-w-[760px]" />
       <h2 className="mb-3 font-semibold">Productos</h2>
@@ -255,14 +258,13 @@ function DetallePedidoContenido({
                 {marcando ? 'Guardando…' : 'Confirmar pago recibido'}
               </CtaEnvio>
             ) : null}
-            <CtaEnvio variante="texto" disabled={marcando} onClick={onCancelar}>
-              Cancelar pedido
-            </CtaEnvio>
+            <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
           </div>
         ) : null}
         {pasos ? (
           <div className="mt-6">
             <PasoSiguientePedido
+              key={pedido.id}
               pedido={pedido}
               onHecho={onEntregado}
               hrefHotclick={puedePedirHotclick(pedido) ? ruta(`recoleccion?pedido=${encodeURIComponent(pedido.id)}`) : undefined}

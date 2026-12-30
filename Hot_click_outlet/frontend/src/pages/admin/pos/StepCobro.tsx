@@ -27,7 +27,10 @@ export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = f
   loading: boolean
 }) {
   const { t } = useTranslation()
-  const [metodo, setMetodo] = useState('EFECTIVO')
+  const [metodoElegido, setMetodo] = useState('EFECTIVO')
+  // US-02: con descuento no hay cobro por QR (SINPE ni tarjeta).
+  const sinQr = descuento > 0
+  const metodo = sinQr ? 'EFECTIVO' : metodoElegido
   const [recibido, setRecibido] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -50,7 +53,8 @@ export default function StepCobro({ total, impuesto = 0, cotizacionPendiente = f
         {cotizacionPendiente && <p role="status" className="text-xs text-hc-muted">{t('pos.cobro.calculandoIva')}</p>}
         {comprobante && onComprobante && <ComprobantePos valor={comprobante} onChange={onComprobante} />}
         <p className="text-xs font-medium text-hc-muted">{t('pos.cobro.metodoPago')}</p>
-        <ChipsMetodo metodo={metodo} onChange={setMetodo} />
+        <ChipsMetodo metodo={metodo} onChange={setMetodo} sinQr={sinQr} />
+        {sinQr && <p id="pos-qr-descuento" role="status" className="text-xs text-hc-muted">{t('pos.validacion.POS_QR_CON_DESCUENTO')}</p>}
         {metodo === 'EFECTIVO' && (
           <CalculadoraEfectivo
             total={total}
@@ -130,7 +134,7 @@ export function LineasTicket({ items, descuento, impuesto = 0, total }: { items:
   )
 }
 
-function ChipsMetodo({ metodo, onChange }: { metodo: string; onChange: (id: string) => void }) {
+function ChipsMetodo({ metodo, onChange, sinQr }: { metodo: string; onChange: (id: string) => void; sinQr: boolean }) {
   const { t } = useTranslation()
   const chipLabel: Record<string, string> = {
     EFECTIVO: t('pos.cobro.efectivo'),
@@ -141,12 +145,15 @@ function ChipsMetodo({ metodo, onChange }: { metodo: string; onChange: (id: stri
     <div className="flex flex-wrap gap-2">
       {METODOS.map((opcion) => {
         const activo = metodo === opcion.id
+        const apagado = sinQr && opcion.id !== 'EFECTIVO'
         return (
           <button
             type="button"
             key={opcion.id}
             onClick={() => onChange(opcion.id)}
-            className={`rounded-xl px-4 py-2.5 text-xs ${
+            disabled={apagado}
+            aria-describedby={apagado ? 'pos-qr-descuento' : undefined}
+            className={`rounded-xl px-4 py-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-40 ${
               activo ? 'bg-hc-primary-boton font-bold text-white' : 'border border-hc-border font-medium text-hc-text'
             }`}
           >

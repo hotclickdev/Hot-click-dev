@@ -20,7 +20,7 @@ import ContenidoSeo from '@/pages/contenido/ContenidoSeo'
 import { compartirEnlace, guardados, productoMinimo, seguidas, urlMedioSegura } from '@/pages/contenido/contenidoHelpers'
 
 const VIGENCIA_MS = 5 * 60_000
-const BOTON_SECUNDARIO = 'flex items-center justify-center rounded-full border border-hc-n-200 bg-hc-n-0 px-4 py-2 text-[13px] font-semibold leading-[normal] text-hc-n-900'
+const BOTON_SECUNDARIO = 'flex min-h-[44px] items-center justify-center rounded-full border border-hc-n-200 bg-hc-n-0 px-4 py-2 text-[13px] font-semibold leading-[normal] text-hc-n-900'
 
 function EncabezadoTienda({ c }: { c: ContenidoPublico }) {
   const { t } = useTranslation()
@@ -38,7 +38,7 @@ function EncabezadoTienda({ c }: { c: ContenidoPublico }) {
         aria-pressed={sigue}
         aria-label={t(sigue ? 'navegacionV2.contenido.dejarDeSeguirAria' : 'navegacionV2.contenido.seguirAria', { tienda: c.tienda.nombre })}
         onClick={() => setSigue(seguidas.alternar(c.tienda.slug))}
-        className={sigue ? BOTON_SECUNDARIO : 'rounded-full bg-hc-primary-boton px-4 py-2 text-[13px] font-semibold leading-[normal] text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press'}
+        className={sigue ? BOTON_SECUNDARIO : 'min-h-[44px] rounded-full bg-hc-primary-boton px-4 py-2 text-[13px] font-semibold leading-[normal] text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press'}
       >
         {t(sigue ? 'navegacionV2.contenido.siguiendo' : 'navegacionV2.contenido.seguir')}
       </button>
@@ -81,7 +81,7 @@ function ProductosDelContenido({ c }: { c: ContenidoPublico }) {
                 <Link to={`/productos/${p.id}`} className="truncate text-[14px] font-medium leading-[normal] text-hc-n-900">{p.nombre}</Link>
                 <span className="truncate text-[12px] leading-[normal] text-hc-n-600">{c.tienda.nombre}</span>
                 <span className="font-display text-[15px] font-bold leading-[normal] text-hc-n-900">
-                  {formatPrice(p.precio)}<span className="pl-1 font-sans text-[11px] font-normal text-hc-n-600">{t('navegacionV2.contenido.ivaIncluido')}</span>
+                  {formatPrice(p.precio)}<span className="pl-1 font-sans text-[12px] font-normal text-hc-n-600">{t('navegacionV2.contenido.ivaIncluido')}</span>
                 </span>
               </div>
               <button
@@ -89,7 +89,7 @@ function ProductosDelContenido({ c }: { c: ContenidoPublico }) {
                 disabled={agregando === p.id}
                 onClick={() => { void agregar(p).then(() => toast({ message: t('navegacionV2.contenido.agregado', { producto: p.nombre, interpolation: { escapeValue: false } }), type: 'success', seCierraSolo: true })) }}
                 aria-label={t('navegacionV2.contenido.agregarAria', { producto: p.nombre, interpolation: { escapeValue: false } })}
-                className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-hc-primary-boton text-[20px] font-semibold leading-none text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:bg-hc-primary-boton-inactivo"
+                className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-hc-primary-boton text-[20px] font-semibold leading-none text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:bg-hc-primary-boton-inactivo"
               >
                 <span aria-hidden="true">+</span>
               </button>
@@ -181,6 +181,7 @@ export default function ContenidoPage() {
     staleTime: VIGENCIA_MS,
     refetchOnWindowFocus: false,
     retry: false,
+    retryOnMount: false,
   })
   const atras = '/?vista=explorar'
   const titulo = t('navegacionV2.contenido.titulo')
@@ -193,6 +194,23 @@ export default function ContenidoPage() {
     )
   }
   if (!q.data) {
+    if (q.isError) {
+      return (
+        <MainLayout variante="interna" titulo={titulo} atras={atras}>
+          <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
+          <div className="bg-hc-n-0 max-lg:min-h-[calc(100dvh-123px)]">
+            <EstadoVacio
+              nivel="h1"
+              tono="azul"
+              espaciado="cuenta"
+              icono={<IcoBandeja size={28} />}
+              titulo={t('common.error')}
+              accion={{ texto: t('common.retry'), onClick: () => { if (!q.isFetching) void q.refetch() } }}
+            />
+          </div>
+        </MainLayout>
+      )
+    }
     return (
       <MainLayout variante="interna" titulo={titulo} atras={atras}>
         <Helmet><meta name="robots" content="noindex, follow" /></Helmet>

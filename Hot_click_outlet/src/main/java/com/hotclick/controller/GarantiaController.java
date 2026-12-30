@@ -100,7 +100,7 @@ public class GarantiaController {
                 entry.put("numeroPedido", pedido.getNumeroPedido());
                 entry.put("pedidoId", pedido.getId());
                 if (conCliente) {
-                    entry.put("clienteNombre", pedido.getUsuarioFinal() != null ? pedido.getUsuarioFinal().getNombre() : "—");
+                    entry.put("clienteNombre", java.util.Objects.requireNonNullElse(pedido.nombreComprador(), "—"));
                 }
                 resultado.add(entry);
             }
