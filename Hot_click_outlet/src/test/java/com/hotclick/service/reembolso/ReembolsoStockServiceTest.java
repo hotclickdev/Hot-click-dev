@@ -9,6 +9,7 @@ import com.hotclick.repository.MovimientoStockRepository;
 import com.hotclick.repository.MovimientoStockRepository.CantidadPorProducto;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.service.stock.StockMovimientoSupport;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,11 +26,13 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
 
 @DisplayName("Reposición de stock: devuelve lo que la venta descontó, una vez y solo en la empresa del pedido")
 class ReembolsoStockServiceTest {
@@ -152,5 +155,37 @@ class ReembolsoStockServiceTest {
         Empresa e = new Empresa();
         e.setId(id);
         return e;
+    }
+
+    @Test
+    @DisplayName("Producto ya cargado en L1 con @Version vieja: se suelta la copia antes del FOR UPDATE")
+    void copiaObsoletaSeSueltaAntesDelForUpdate() {
+        EntityManager em = mock(EntityManager.class);
+        setField(servicio, "entityManager", em);
+        Producto copiaVieja = producto(5L, EMPRESA, 0);
+        Producto fresco = producto(5L, EMPRESA, 0);
+        when(em.contains(copiaVieja)).thenReturn(true);
+        when(productos.findAllByIdsAndEmpresaForUpdate(List.of(5L), EMPRESA)).thenReturn(List.of(fresco));
+        ventas(venta(5L, 2));
+        try {
+            assertThat(servicio.reponerPorCancelacion(this, pedido(item(copiaVieja, 2)), "op")).isTrue();
+
+            inOrder(em, productos).verify(em).detach(copiaVieja);
+            inOrder(em, productos).verify(productos).findAllByIdsAndEmpresaForUpdate(List.of(5L), EMPRESA);
+            verify(em, never()).refresh(any());
+            assertThat(fresco.getStockActual()).isEqualTo(2);
+            assertThat(copiaVieja.getStockActual()).isZero();
+        } finally {
+            setField(servicio, "entityManager", null);
+        }
+    }
+
+    @Test
+    @DisplayName("Sin EntityManager (tests viejos): no suelta copias, y sigue reponiendo")
+    void sinEntityManagerSigueReponiendo() {
+        ventas(venta(5L, 1));
+
+        assertThat(servicio.reponerPorCancelacion(this, pedido(item(normal, 1)), "op")).isTrue();
+        assertThat(normal.getStockActual()).isEqualTo(1);
     }
 }
