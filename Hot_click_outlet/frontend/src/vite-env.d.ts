@@ -33,6 +33,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_IMPORTAR_PRODUCTOS?: string
   /** Temas de la tienda pública y pantalla «Apariencia de tu tienda»: solo el valor exacto 'true' los enciende. */
   readonly VITE_FF_TEMAS_TIENDA?: string
+  /** «Entregas» del negocio por etapas: solo el valor exacto 'true' las enciende. */
+  readonly VITE_FF_ENTREGAS_PASOS?: string
   /** Solo en desarrollo: apariencia guardada en este navegador, sin backend. */
   readonly VITE_APARIENCIA_SIMULADA?: string
 }
