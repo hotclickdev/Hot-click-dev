@@ -34,7 +34,7 @@ export default function ContenidoRevisionAdmin() {
     setFocoPendiente(undefined)
   }, [focoPendiente])
 
-  if (isLoading) return <output className="text-sm text-hc-muted">{t('contenido.cargando')}</output>
+  if (isLoading) return <output className="text-sm text-hc-muted">{t('contenido.admin.cargando')}</output>
 
   const reintento = (
     <button type="button" className={BTN_CONTORNO} onClick={() => void (isFetchNextPageError ? fetchNextPage() : refetch())}>
@@ -80,7 +80,7 @@ export default function ContenidoRevisionAdmin() {
           </ul>
           {hasNextPage && (
             <button type="button" className={BTN_CONTORNO} disabled={isFetching} onClick={() => void fetchNextPage()}>
-              {t('products.verMas')}
+              {t('contenido.admin.verMas')}
             </button>
           )}
         </>

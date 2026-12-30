@@ -3116,6 +3116,8 @@
       "pestanaFotos": "Photos",
       "pestana": "Content in review",
       "pestanas": "Moderation view",
+      "cargando": "Loading content in review…",
+      "verMas": "See more",
       "vacio": "There is no content in review.",
       "errorCarga": "Could not load the content in review.",
       "negocio": "Business {{id}}",
