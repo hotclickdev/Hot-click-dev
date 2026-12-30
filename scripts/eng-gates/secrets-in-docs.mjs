@@ -27,7 +27,9 @@ export function isDocNarrative(relPath) {
   if (SKIP_DIR.test(rel)) return false;
   if (rel.startsWith('docs/') && /\.(md|txt|html)$/i.test(rel)) return true;
   if (rel.startsWith('txt/')) return true;
-  if (/\.(md|html)$/i.test(rel) && !rel.includes('/frontend/node_modules/')) return true;
+  if (/\.md$/i.test(rel) && !rel.includes('/frontend/node_modules/')) return true;
+  // HTML solo como documentación: en docs/ (arriba) o suelto en la raíz; las plantillas de la app no cuentan.
+  if (!rel.includes('/') && /\.html$/i.test(rel)) return true;
   if (NARRATIVE_NAMES.test(basename(rel))) return true;
   return false;
 }

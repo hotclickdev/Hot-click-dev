@@ -199,7 +199,10 @@ describe('D8 secrets-in-docs', () => {
   it('manual.html: hallazgo detectado y el marcador reemplazar no genera hallazgo', () => {
     assert.equal(isDoc('docs/manual.html'), true);
     assert.equal(isDoc('manual.html'), true);
-    const marcador = ['PAYPAL_CLIENT_SECRET', 'REEMPLAZA_CON_TU_CLIENT_SECRET_SANDBOX'].join(' = ');
+    const marcador = ['secret_key', 'REEMPLAZA_CON_TU_CLIENT_SECRET_SANDBOX'].join(' = ');
+    const soloMarcador = runSecretsDocs({ files: ['manual.html'], readFile: () => marcador });
+    assert.equal(soloMarcador.findings.length, 0);
+    assert.equal(isDoc('Hot_click_outlet/frontend/index.html'), false);
     const result = runSecretsDocs({
       files: ['manual.html'],
       readFile: () => `aws key ${['AKIA', 'IOSFODNN7EXAMPLE'].join('')} y ${marcador} en el manual`,
