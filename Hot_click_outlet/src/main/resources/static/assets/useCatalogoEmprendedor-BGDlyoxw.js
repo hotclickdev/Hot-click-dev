@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-bBiTKK20.js";function t(){return e()}export{t};

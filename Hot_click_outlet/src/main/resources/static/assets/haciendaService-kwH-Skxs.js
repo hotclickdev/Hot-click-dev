@@ -1,0 +1,1 @@
+import{yt as e}from"./arranque-zgkr-lr7.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};
