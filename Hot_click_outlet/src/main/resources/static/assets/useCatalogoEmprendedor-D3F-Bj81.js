@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-tex4o709.js";function t(){return e()}export{t};
