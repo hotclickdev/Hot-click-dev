@@ -4,6 +4,7 @@ Lista que el merge exige actualizar si cambia login, roles, tenant, Stripe o el 
 
 | id | superficie | abuso | control | prueba | estado |
 | --- | --- | --- | --- | --- | --- |
+| equipo-visibilidad-inventario | tenant | Un miembro del equipo lee bodega, existencias o costos que el dueño le ocultó, los pisa al editar un producto, o cambia él mismo el ajuste; otro negocio cambia el ajuste ajeno | `VisibilidadEmpleado` decide en el servidor y el dato no sale en la respuesta (PyME y Negocio Plus; en el catálogo público la bodega y el stock ya son visibles); la edición conserva lo oculto; el ajuste solo lo cambia `PropietarioGuard.puedeEditarNegocio` sobre la empresa de la sesión | `InventarioVisibilidadEmpleadoTest`, `ProductoCamposInternosTest` | cubierto |
 | auth-rol | login | Un vendedor llama un endpoint de admin | `@PreAuthorize` y `SecurityConfig` | `gate-authz` | cubierto |
 | tenant-pedido | tenant | El negocio A lee un pedido del B | alcance por empresa | `EmprendedorPedidoTest` | cubierto |
 | tenant-producto | tenant | El negocio A cambia un producto del B | alcance por empresa | `EmprendedorProductoTest` | cubierto |

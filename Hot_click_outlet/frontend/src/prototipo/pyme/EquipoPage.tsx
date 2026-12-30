@@ -20,6 +20,7 @@ import {
 import ConfirmacionEquipo from './ConfirmacionEquipo'
 import EquipoCompaneros from './EquipoCompaneros'
 import EquipoInvitaciones from './EquipoInvitaciones'
+import VisibilidadInventarioEquipo from './VisibilidadInventarioEquipo'
 import EquipoInvitar from './EquipoInvitar'
 import EquipoInvitarSoporte from './EquipoInvitarSoporte'
 import {
@@ -183,6 +184,7 @@ export default function EquipoPage() {
               <EstadoVacioConversacional titulo={t('equipoPanel.vacioTitulo')} mensaje={t('equipoPanel.vacioMensaje')} />
             ) : null}
             {listo ? <EquipoInvitaciones invitaciones={invitaciones} onCambio={recargar} /> : null}
+            {listo ? <VisibilidadInventarioEquipo /> : null}
           </>
         )}
       </EntradaPagina>

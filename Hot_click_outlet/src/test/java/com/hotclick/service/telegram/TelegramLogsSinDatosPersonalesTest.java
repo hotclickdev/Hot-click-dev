@@ -247,7 +247,7 @@ class TelegramLogsSinDatosPersonalesTest {
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenThrow(new IllegalStateException(MENSAJE_LARGO));
         when(jdbc.queryForList(anyString())).thenThrow(new IllegalStateException(MENSAJE_LARGO));
 
-        new TelegramInventarioScheduler(repo, miembros, bot, jdbc).enviarChequeoSemanal();
+        new TelegramInventarioScheduler(repo, miembros, bot, jdbc, mock(TelegramFlujoSupport.class)).enviarChequeoSemanal();
 
         assertThat(todoElLog()).doesNotContain(String.valueOf(CHAT)).doesNotContain(COLA);
         assertThat(soloMensajes()).contains(CHAT_ENMASCARADO);

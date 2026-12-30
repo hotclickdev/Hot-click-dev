@@ -108,7 +108,14 @@ public class ProductoWriteHandler {
         return updateHandler.actualizarProducto(id, dto);
     }
 
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
+
     public ResponseEntity<ResponseDTO> archivarSinStock() {
+        // Quien no ve las existencias no archiva según ellas. Null solo en pruebas que arman el handler a mano.
+        if (visibilidadEmpleado != null && visibilidadEmpleado.oculta(companyScope.getCurrentEmpresaIdOrOwn(),
+                com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS)) {
+            return ResponseEntity.status(403).body(ResponseDTO.error("No tenés acceso a este recurso."));
+        }
         try {
             int archivados = productoBulkOperationsService.archivarSinStock();
             return ResponseEntity.ok(ResponseDTO.success(archivados + " productos desactivados", null));
