@@ -426,6 +426,15 @@ describe('E7 ci-red', () => {
     assert.ok(body.includes('hotclick-e7-ci-red') || body.includes('E7'));
     assert.equal(pickFailedJobName([], ''), 'CI');
   });
+
+  it('un log con comillas invertidas no cierra el bloque del comentario', () => {
+    const logTail = 'antes\n````\n@alguien fuera del bloque';
+    const lines = buildDiagnosis({ jobName: 'CI', logTail, hint: { kind: 'x', hint: 'y' } }).split('\n');
+    const open = lines.indexOf('`````');
+    const close = lines.indexOf('`````', open + 1);
+    assert.ok(open >= 0 && close > open);
+    assert.ok(lines.slice(open + 1, close).join('\n').includes('@alguien fuera del bloque'));
+  });
 });
 
 describe('E9 health-pager', () => {
