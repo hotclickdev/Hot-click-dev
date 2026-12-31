@@ -52,5 +52,5 @@ export default function SellerBottomNav() {
   // Empleado: sin Tienda (visibilidad) ni Reportes con costos; las claves coinciden con el segmento de ruta.
   const items = todos.filter((i) => i.key === 'menu' || puedeSeg(i.key))
 
-  return <BottomNavPrimitivo items={items} pathname={pathname} ariaLabel="Navegación del vendedor" />
+  return <BottomNavPrimitivo className="hc-barra-panel" items={items} pathname={pathname} ariaLabel="Navegación del vendedor" />
 }

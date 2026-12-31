@@ -153,7 +153,9 @@ function ItemMenu({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion() ?? false
   return (
     <ItemListaStagger className="w-full">
+      {/* tabIndex -1: framer-motion vuelve enfocable todo lo que tiene whileTap y sumaba un Tab muerto. */}
       <motion.div
+        tabIndex={-1}
         className="w-full"
         whileHover={reduced ? undefined : { y: -2 }}
         whileTap={reduced ? undefined : { scale: 0.98 }}

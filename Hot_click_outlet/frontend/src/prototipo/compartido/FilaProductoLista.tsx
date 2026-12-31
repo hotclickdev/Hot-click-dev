@@ -62,6 +62,7 @@ export default function FilaProductoLista({ producto, to }: Props) {
   )
   return (
     <motion.div
+      tabIndex={-1}
       whileHover={reduced || !puedeEditar ? undefined : { y: -1 }}
       whileTap={reduced || !puedeEditar ? undefined : { scale: 0.99 }}
       transition={{ duration: 0.15 }}
