@@ -25,9 +25,11 @@ const SKIP_DIR = /(^|\/)(node_modules|target|\.git|dist|playwright-report|test-r
 export function isDocNarrative(relPath) {
   const rel = String(relPath).replaceAll('\\', '/');
   if (SKIP_DIR.test(rel)) return false;
-  if (rel.startsWith('docs/') && /\.(md|txt)$/i.test(rel)) return true;
+  if (rel.startsWith('docs/') && /\.(md|txt|html)$/i.test(rel)) return true;
   if (rel.startsWith('txt/')) return true;
   if (/\.md$/i.test(rel) && !rel.includes('/frontend/node_modules/')) return true;
+  // HTML solo como documentación: en docs/ (arriba) o suelto en la raíz; las plantillas de la app no cuentan.
+  if (!rel.includes('/') && /\.html$/i.test(rel)) return true;
   if (NARRATIVE_NAMES.test(basename(rel))) return true;
   return false;
 }
