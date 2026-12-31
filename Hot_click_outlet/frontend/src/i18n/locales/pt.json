@@ -1161,8 +1161,8 @@
     "primerApellido": "Sobrenome",
     "segundoApellido": "Segundo sobrenome",
     "negocio": {
-      "seoTitulo": "Cadastre seu negócio — Venda no HOTCLICK Costa Rica",
-      "seoDescripcion": "Crie sua loja no HOTCLICK. Você começa no plano Emprendedor sem taxa de adesão; comissões e planos aparecem ao se cadastrar.",
+      "seoTitulo": "Cadastre seu negócio — Venda no HotClick Costa Rica",
+      "seoDescripcion": "Crie sua loja no HotClick. Você começa no plano Emprendedor sem taxa de adesão; comissões e planos aparecem ao se cadastrar.",
       "badge": "Cadastro de negócio",
       "tituloRegistra": "Cadastre seu",
       "tituloNegocio": "negócio",
@@ -2124,6 +2124,30 @@
       "referenciasLista": "Referências: {{texto}}"
     },
     "vendedor": {
+      "barra": {
+        "productos": "Produtos",
+        "tienda": "Loja",
+        "menu": "Menu principal",
+        "reportes": "Relatórios",
+        "opciones": "Opções",
+        "aria": "Navegação do vendedor"
+      },
+      "bodegas": {
+        "titulo": "Meus depósitos",
+        "subtitulo": "Onde você guarda seu estoque",
+        "nueva": "+ Novo depósito",
+        "cargando": "Carregando depósitos",
+        "vacioTitulo": "Você ainda não tem depósitos",
+        "vacioMensaje": "Crie o primeiro para saber onde guarda seu estoque.",
+        "sinUbicacion": "Sem localização",
+        "principal": "Principal",
+        "detalle": "{{ubicacion}} · {{total}} produtos",
+        "marcarMapa": "Marcar no mapa",
+        "cambiarPin": "Mudar o pino",
+        "errorPin": "Não foi possível salvar o pino. Tente de novo.",
+        "mapaDe": "Mapa de {{nombre}}",
+        "abrirMapa": "Abrir no Google Maps"
+      },
       "metodoCobro": {
         "tipoAria": "Tipo de método",
         "cargando": "Carregando métodos de recebimento…",
@@ -3683,7 +3707,6 @@
     "sysResetToast": "Banco de dados redefinido. Todos os dados foram excluídos.",
     "sysResetError": "Erro ao redefinir dados",
     "sysExternalTitle": "Painéis externos",
-    "sysSupabaseDesc": "BD & Armazenamento",
     "sysServerDesc": "Servidor de produção",
     "sysSendGridDesc": "E-mail transacional",
     "sysOnvoDesc": "ONVO",
@@ -4054,6 +4077,7 @@
       "limpiar": "Limpar",
       "limpiarFactura": "Limpar fatura",
       "facturaAria": "Fatura",
+      "quitarProducto": "Remover {{nombre}}",
       "vacio": "Toque em um produto para adicioná-lo à fatura",
       "descuentoColon": "Desconto ₡",
       "descuentoTope": "O desconto não pode passar do subtotal (₡{{max}}). Deixamos nesse máximo.",
@@ -4063,6 +4087,8 @@
       "primerProducto": "Adicionar meu primeiro produto",
       "buscarPlaceholder": "Buscar produto ou escanear código",
       "sinProductosCategoria": "Nenhum produto nesta categoria",
+      "todasCategorias": "Todos",
+      "categoriaSinNombre": "Categoria",
       "lectura": {
         "ninguno": "Não encontramos “{{texto}}”. Nada foi adicionado.",
         "varios": "Há vários produtos para “{{texto}}”. Nenhum foi adicionado: busque e toque no correto.",
@@ -4751,6 +4777,7 @@
       "confirmar": "Confirmar",
       "enviando": "Enviando…",
       "reenviarCodigo": "Reenviar código",
+      "codigoNuevoEnviado": "Enviamos um novo código para {{correo}}. Ele vence em 5 minutos.",
       "vuelta": {
         "hoy": "Bem-vindo de volta!",
         "ayer": "Você voltou! Sentimos sua falta.",
@@ -5251,7 +5278,15 @@
     "error": "Não foi possível marcar o pedido como enviado.",
     "titulo": "Enviar pedido",
     "tituloPedido": "Pedido",
-    "cargando": "Carregando pedido…"
+    "cargando": "Carregando pedido…",
+    "confirmarPago": "Confirmar pagamento recebido",
+    "confirmar": {
+      "pago": "Você já recebeu {{monto}} deste pedido? Confira sua conta antes de confirmar: não dá para desfazer.",
+      "pagoSi": "Sim, o pagamento chegou",
+      "cobro": "Você já cobrou {{monto}} em dinheiro e entregou o pedido? Não dá para desfazer.",
+      "cobroSi": "Sim, cobrei e entreguei",
+      "volver": "Não, voltar"
+    }
   },
   "cuenta": {
     "hola": "Olá, {{nombre}}",
@@ -5983,6 +6018,14 @@
     "titulo": "Aparência da sua loja",
     "editarDatosTienda": "Editar dados da loja",
     "verTiendaPublica": "Ver minha loja pública",
+    "visibilidadPublica": {
+      "aviso": "Sua loja está oculta do catálogo público. Publique-a para que os compradores possam encontrá-la.",
+      "publicar": "Publicar loja no catálogo",
+      "pausar": "Pausar loja no catálogo",
+      "publicada": "Sua loja já aparece no catálogo",
+      "pausada": "Sua loja ficou pausada no catálogo",
+      "error": "Não foi possível alterar a visibilidade da sua loja"
+    },
     "subtitulo": "Personalize sua loja: logo, nome, cores, padrão e imagem de fundo. Nada muda até você salvar.",
     "cargando": "Carregando a aparência…",
     "errorCargar": "Não foi possível carregar a aparência da sua loja.",

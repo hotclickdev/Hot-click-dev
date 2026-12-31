@@ -161,7 +161,7 @@ public class Empresa {
     @Column(name = "clave_hacienda_enc")
     private String claveHaciendaEnc;
 
-    /** Path al PKCS#12 en Supabase Storage */
+    /** Path al PKCS#12 en el almacenamiento S3 */
     @Column(name = "cert_p12_path", length = 500)
     private String certP12Path;
 

@@ -12,11 +12,11 @@ import java.util.concurrent.Executors;
 
 /**
  * Ejecutor async con TenantAwareTaskDecorator para propagar el tenant
- * a threads @Async. Pool acotado para no agotar conexiones de Supabase.
+ * a threads @Async. Pool acotado para no agotar conexiones de la base de datos.
  *
  * maxPoolSize=5: con HikariCP en 3 conexiones, 5 threads async es suficiente
  * sin arriesgar pool exhaustion. Ajustar si se agregan más pods o se sube
- * el tier de Supabase.
+ * la capacidad de la base de datos.
  *
  * CallerRunsPolicy: si la cola está llena (100 tasks pendientes), el thread
  * del request principal ejecuta la tarea — backpressure natural.

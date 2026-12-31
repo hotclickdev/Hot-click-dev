@@ -115,7 +115,8 @@ class TwoFactorServiceReusoConcurrenteTest extends BaseIntegrationTest {
         guardarUso(codigo, ahora.minusSeconds(Constants.TOTP_REPLAY_WINDOW_SECONDS + 5));
         assertThat(twoFactorService.verifyCodeWithReplayProtection(cargar(), codigo)).isTrue();
 
-        guardarUso("000000".equals(codigo) ? "111111" : "000000", ahora);
+        // Posterior al uso de arriba: el registro del último código usado no retrocede al guardar la cuenta.
+        guardarUso("000000".equals(codigo) ? "111111" : "000000", ahora.plusSeconds(5));
         assertThat(twoFactorService.verifyCodeWithReplayProtection(cargar(), codigo)).isTrue();
     }
 

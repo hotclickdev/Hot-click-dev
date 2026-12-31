@@ -117,7 +117,7 @@ export function buildIssueBody(findings, meta) {
     '',
     'No imprime secretos. No toca Payment/Auth/schedulers. Dedup: este Issue se actualiza cada día (mismo marker).',
     '',
-    'Referencias: `DEVELOPER_GOLDEN_RULES.md`, `IDORCrosstenantAttackTest`, `F28TenantIsolationTest`.',
+    'Referencias: `docs/architecture/DEVELOPER_GOLDEN_RULES.md`, `IDORCrosstenantAttackTest`, `F28TenantIsolationTest`.',
     'Mitigación correcta: `findByIdAndEmpresaId` **o** `CompanyScope.assertCanAccess` (mejor el filtro en la query).',
     '',
   ];

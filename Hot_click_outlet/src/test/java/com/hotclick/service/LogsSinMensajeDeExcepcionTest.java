@@ -211,6 +211,7 @@ class LogsSinMensajeDeExcepcionTest {
         p.setStockActual(3);
         p.setStockReservado(0);
         when(productos.findById(7L)).thenReturn(Optional.of(p));
+        when(productos.esPublicable(7L)).thenReturn(true);
         SuscripcionReposicion sus = new SuscripcionReposicion();
         sus.setId(1L);
         sus.setCorreo(PII);

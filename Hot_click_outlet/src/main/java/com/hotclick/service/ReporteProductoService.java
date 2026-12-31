@@ -8,6 +8,7 @@ import com.hotclick.model.Usuario;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.ReporteProductoRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.service.producto.ProductoCacheEvictor;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.InputSanitizer;
 import org.slf4j.Logger;
@@ -42,6 +43,7 @@ public class ReporteProductoService {
     private final InputSanitizer sanitizer;
     private final ModeracionAdminAvisoService moderacionAdminAvisoService;
     private final ModeracionAvisoService moderacionAvisoService;
+    private final ProductoCacheEvictor cacheEvictor;
 
     public ReporteProductoService(
             ReporteProductoRepository repo,
@@ -49,7 +51,9 @@ public class ReporteProductoService {
             CompanyScope companyScope,
             InputSanitizer sanitizer,
             ModeracionAdminAvisoService moderacionAdminAvisoService,
-            ModeracionAvisoService moderacionAvisoService) {
+            ModeracionAvisoService moderacionAvisoService,
+            ProductoCacheEvictor cacheEvictor) {
+        this.cacheEvictor = cacheEvictor;
         this.repo = repo;
         this.productoRepository = productoRepository;
         this.companyScope = companyScope;
@@ -103,6 +107,7 @@ public class ReporteProductoService {
         if (pausadas == 0) {
             return;
         }
+        cacheEvictor.evictProducto(producto);
         log.info("[moderacion] Producto {} pausado automáticamente — {} personas con reporte pendiente",
             producto.getId(), personas);
         moderacionAvisoService.avisarProductoModerado(
@@ -142,6 +147,7 @@ public class ReporteProductoService {
         if (pausarProducto && estabaVisible) {
             producto.setVisibleCatalogo(false);
             productoRepository.save(producto);
+            cacheEvictor.evictProducto(producto);
             pausado = true;
         }
 

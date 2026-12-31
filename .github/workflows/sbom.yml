@@ -9,7 +9,8 @@ name: Security — SBOM (CycloneDX)
 # La firma va en un job aparte: genera una atestación de GitHub (Sigstore, sin
 # claves que guardar) con la huella de cada lista. La huella queda registrada
 # fuera de los artefactos. Para verificar un archivo descargado:
-#   gh attestation verify sbom-backend.cdx.json --repo hotclickdev/Hot-click-dev
+#   gh attestation verify sbom-backend.cdx.json --repo hotclickdev/Hot-click-dev \
+#     --signer-workflow hotclickdev/Hot-click-dev/.github/workflows/sbom.yml
 
 on:
   release:

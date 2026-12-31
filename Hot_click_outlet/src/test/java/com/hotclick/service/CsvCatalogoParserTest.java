@@ -1,6 +1,7 @@
 package com.hotclick.service;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,6 +26,48 @@ class CsvCatalogoParserTest {
         String csv = "nombre;precio\nPulsera;abc\n";
         assertThatThrownBy(() -> CsvCatalogoParser.parsear(csv))
             .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Fila 2");
+    }
+
+    @Test
+    void lasPulgadasNoJuntanFilas() {
+        var lista = CsvCatalogoParser.parsear("nombre,precio\nPantalla 24\",100\nPantalla 32\",200\n").orElseThrow();
+        assertThat(lista).extracting(p -> p.getNombreProducto())
+            .containsExactly("Pantalla 24\"", "Pantalla 32\"");
+        assertThat(lista).extracting(p -> p.getPrecioVenta()).containsExactly(100, 200);
+    }
+
+    @Test
+    void comillaSinCerrarDiceLaFila() {
+        assertThatThrownBy(() -> CsvCatalogoParser.parsear("nombre;precio\nSilla;10\n\"Mesa;20\nBanco;30\n"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Fila 3");
+    }
+
+    @Test
+    void comillasAlInicioDelCampoSiguenPermitiendoVariasLineas() {
+        var lista = CsvCatalogoParser.parsear("nombre;precio;descripcion\nSilla;10;\"dos\n\"\"lineas\"\"\"\n").orElseThrow();
+        assertThat(lista).singleElement()
+            .satisfies(p -> assertThat(p.getDescripcionCorta()).isEqualTo("dos\n\"lineas\""));
+    }
+
+    @Test
+    @Timeout(10)
+    void muchasComillasEnUnCampoNoCuestanCuadratico() {
+        String comillas = "\"".repeat(1_000_000);
+        var lista = CsvCatalogoParser.parsear("nombre,precio\nx" + comillas + ",100\n").orElseThrow();
+        assertThat(lista).singleElement().satisfies(p -> assertThat(p.getPrecioVenta()).isEqualTo(100));
+    }
+
+    @Test
+    @Timeout(10)
+    void espaciosAntesDeMuchasComillasNoCuestanCuadratico() {
+        String campo = " ".repeat(1_000_000) + "x" + "\"".repeat(1_000_000);
+        var lista = CsvCatalogoParser.parsear("nombre,precio\n" + campo + ",100\n").orElseThrow();
+        assertThat(lista).singleElement().satisfies(p -> assertThat(p.getPrecioVenta()).isEqualTo(100));
+    }
+
+    @Test
+    void soloUnParDeComillasNoRompe() {
+        assertThat(CsvCatalogoParser.parsear("\"\"")).isEmpty();
     }
 
     @Test

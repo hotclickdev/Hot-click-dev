@@ -45,6 +45,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -115,7 +117,7 @@ jobs:
 
       - name: Reporte Surefire Flyway base vacía (sin secretos)
         if: always() && matrix.tanda == 'resto'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flyway-base-vacia-surefire
           path: |
@@ -184,6 +186,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 2   # HEAD^1 para medir la cobertura solo del código nuevo
 
       - name: Bajar la cobertura de la tanda de integración
@@ -225,6 +228,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -257,7 +262,7 @@ jobs:
 
       - name: Reporte Surefire (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qa-alta-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.QaAltaPymeTestPostgresTest.xml
@@ -284,6 +289,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -318,7 +325,7 @@ jobs:
 
       - name: Reporte Surefire (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: onvo-alta-pg-surefire
           path: |
@@ -352,7 +359,7 @@ jobs:
 
       - name: Reporte Surefire fix2 PG (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fix2-pg-surefire
           path: |
@@ -381,7 +388,7 @@ jobs:
 
       - name: Reporte Surefire PIN cert (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pincert-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.security.PinCertReservaConcurrentePostgresTest.xml
@@ -411,7 +418,7 @@ jobs:
 
       - name: Reporte Surefire invitacion (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: invitacion-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest.xml
@@ -441,7 +448,7 @@ jobs:
 
       - name: Reporte Surefire telegram canje (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: telegram-canje-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.TelegramVinculacionCanjeConcurrentePostgresTest.xml
@@ -472,7 +479,7 @@ jobs:
 
       - name: Reporte Surefire cupo emprendedor (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cupo-emprendedor-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.CupoEmprendedorPostgresTest.xml
@@ -532,6 +539,16 @@ jobs:
         env:
           HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
 
+      # Punto 72: consecutivo fiscal y billetera con varios hilos. Mismo criterio: skipped="0" en cada reporte.
+      - name: Consecutivo fiscal y billetera con varios hilos (PostgreSQL)
+        if: always()
+        run: |
+          mvn -f Hot_click_outlet/pom.xml -Dtest=ConsecutivoFiscalConcurrentePostgresTest,WalletUpsertPostgresTest test --no-transfer-progress
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ConsecutivoFiscalConcurrentePostgresTest.xml
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.WalletUpsertPostgresTest.xml
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest
@@ -541,6 +558,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 2
 
       - name: Setup pnpm
