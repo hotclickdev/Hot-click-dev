@@ -182,7 +182,7 @@ export function useAdminPOS() {
   /** Abre el turno sin diálogo (monto 0). Devuelve true si quedó abierto. */
   const handleAbrir = async (): Promise<boolean> => {
     if (soloLecturaSoporte) {
-      showToast('Modo solo lectura: habilitá el modo escritura para abrir la caja.', 'info')
+      showToast(t('impersonacion.cajaSoloLectura'), 'info')
       return false
     }
     setSaving(true)

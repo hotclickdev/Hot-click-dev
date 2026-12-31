@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-BG5Pi5G5.js";function t(){return e()}export{t};
