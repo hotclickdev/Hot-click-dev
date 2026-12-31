@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
@@ -56,6 +56,7 @@ export default function ModeSelector() {
   const planNombre  = useTenantStore(s => s.planNombre)
   const userName    = useAuthStore(s => s.userName)
   const token       = useAuthStore(s => s.token)
+  const [prefBorrada, setPrefBorrada] = useState(false)
 
   const modes = getAvailableModes(userRole ?? '', permissions, { empresaSlug, planNombre })
 
@@ -79,7 +80,7 @@ export default function ModeSelector() {
   if (modes.length <= 1) return null
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-9 p-6 sm:p-12"
+    <div className="min-h-screen flex flex-col items-center justify-center gap-9 p-4 sm:p-12"
       style={{ backgroundColor: 'var(--hc-bg)' }}>
 
       {/* Logo y saludo */}
@@ -104,8 +105,7 @@ export default function ModeSelector() {
               key={mode.id}
               onClick={() => handleSelect(mode)}
               data-mm={esPos ? 'modo-pos' : mode.id === 'admin' ? 'modo-admin' : undefined}
-              className="group flex flex-col gap-4.5 text-left rounded-2xl border-2 border-transparent bg-hc-surface p-7 text-hc-text shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-hc-primary hover:shadow-md"
-              style={{ width: 360, minHeight: 220 }}
+              className="group flex w-full max-w-[360px] flex-col gap-4.5 rounded-2xl border-2 border-transparent bg-hc-surface p-5 text-left text-hc-text shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-hc-primary hover:shadow-md sm:min-h-[220px] sm:p-7"
             >
               <div
                 className="flex h-12 w-12 items-center justify-center rounded-xl"
@@ -131,14 +131,19 @@ export default function ModeSelector() {
       </div>
 
       {/* Pie: sesión */}
-      <div className="text-xs" style={{ color: 'var(--hc-muted)' }}>
-        Ingresaste como {userName || 'usuario'} ·{' '}
-        <button type="button"
-          onClick={() => { localStorage.removeItem(MODE_PREF_KEY) }}
-          className="font-semibold hover:underline"
-          style={{ color: 'var(--hc-muted)' }}>
-          No recordar mi elección
-        </button>
+      <div className="flex flex-col items-center gap-1 text-center text-xs" style={{ color: 'var(--hc-muted)' }}>
+        <span>
+          Ingresaste como {userName || 'usuario'} ·{' '}
+          <button type="button"
+            onClick={() => { localStorage.removeItem(MODE_PREF_KEY); setPrefBorrada(true) }}
+            className="inline-flex min-h-11 items-center font-semibold hover:underline"
+            style={{ color: 'var(--hc-muted)' }}>
+            No recordar mi elección
+          </button>
+        </span>
+        <span role="status" aria-live="polite" className="min-h-4">
+          {prefBorrada ? 'Se borró tu preferencia de modo.' : ''}
+        </span>
       </div>
     </div>
   )

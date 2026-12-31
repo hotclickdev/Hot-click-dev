@@ -1,3 +1,5 @@
+import { Navigate } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 import { EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import ElegirTipoProductoMenu from './ElegirTipoProductoMenu'
@@ -10,6 +12,10 @@ import EntradaPagina from './motion/EntradaPagina'
  */
 export default function ElegirTipoProductoPage() {
   const ruta = useSellerRuta()
+  // Mismo permiso que el paso siguiente (`ProductoFormPage`).
+  const puedeEditar = usePuede('editar')
+  if (!puedeEditar) return <Navigate to={ruta('productos')} replace />
+
   return (
     <main className="flex flex-col gap-6 px-5 pb-8 pt-[60px]">
       <EncabezadoPagina titulo="Agregar producto" volverA={ruta('productos')} />

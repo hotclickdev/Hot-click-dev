@@ -1,6 +1,7 @@
 import { fmt, fmtDate } from './clienteDetail/clienteDetailHelpers'
 import { SegmentoBadge } from './clienteDetail/SegmentoBadge'
 import { useClienteDetailModal } from './clienteDetail/useClienteDetailModal'
+import { useTranslation } from 'react-i18next'
 import CloseIcon from '@/components/ui/CloseIcon'
 import TrustGlyph from '@/components/ui/TrustGlyph'
 import type { Id } from '@/types/api'
@@ -12,6 +13,7 @@ export default function ClienteDetailModal({
   clienteId: Id
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const {
     cliente,
     loading,
@@ -146,7 +148,7 @@ export default function ClienteDetailModal({
               {editMode ? (
                 <textarea rows={3} value={form.notasInternas}
                   onChange={e => setForm(f => ({ ...f, notasInternas: e.target.value }))}
-                  placeholder="Observaciones para el equipo…"
+                  placeholder={t('fijos.admin.observacionesEquipo')}
                   className="w-full px-3 py-2 rounded-xl text-sm outline-none resize-none"
                   style={{ backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--hc-text)' }}/>
               ) : (
