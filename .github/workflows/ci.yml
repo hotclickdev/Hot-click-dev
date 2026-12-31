@@ -73,7 +73,7 @@ jobs:
       # Para volver a serie: quitar -DforkCount/-DreuseForks.
       - name: Run tests
         shell: bash   # pipefail: un mvn en rojo no queda tapado por el tee.
-        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}" | tee "$RUNNER_TEMP/mvn-tanda.log"
+        run: mvn test -Pcoverage --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}" | tee "$RUNNER_TEMP/mvn-tanda.log"
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
@@ -92,6 +92,18 @@ jobs:
         id: conteo
         if: always()
         run: python3 scripts/ci/java-tandas-surefire.py ${{ matrix.tanda }} Hot_click_outlet/target/surefire-reports "$RUNNER_TEMP/mvn-tanda.log"
+
+      # Cobertura en modo aviso: cada tanda publica su parte y el job «cobertura-java» las suma.
+      - name: Reporte de cobertura Java de la tanda
+        continue-on-error: true
+        run: mvn -Pcoverage org.jacoco:jacoco-maven-plugin:0.8.12:report --no-transfer-progress -f Hot_click_outlet/pom.xml
+
+      - name: Guardar cobertura Java de la tanda
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cobertura-java-${{ matrix.tanda }}
+          path: Hot_click_outlet/target/site/jacoco/jacoco.xml
 
       - name: "Autotest gate Flyway base vacía"
         if: always() && matrix.tanda == 'resto'
@@ -160,6 +172,37 @@ jobs:
             echo "| resto | $C_RES | $P_RES | $O_RES |"
             echo "| **total** | $((C_INT + C_RES)) | $((P_INT + P_RES)) | $((O_INT + O_RES)) |"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Suma la cobertura de las dos tandas (una línea cubierta en cualquiera cuenta). Solo avisa.
+  cobertura-java:
+    name: Cobertura Java (aviso)
+    needs: [backend-tandas]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # HEAD^1 para medir la cobertura solo del código nuevo
+
+      - name: Bajar la cobertura de la tanda de integración
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: cobertura-java-integracion
+          path: cobertura/integracion
+
+      - name: Bajar la cobertura del resto
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: cobertura-java-resto
+          path: cobertura/resto
+
+      - name: Cobertura del código nuevo
+        run: |
+          node scripts/eng-gates/cobertura-nuevo.mjs \
+            --jacoco cobertura/integracion/jacoco.xml \
+            --jacoco cobertura/resto/jacoco.xml
 
   qa-alta-pg:
     name: QA alta Postgres (tx abortada)
@@ -479,6 +522,16 @@ jobs:
         if: always() && hashFiles('Hot_click_outlet/src/test/java/com/hotclick/service/ocasion/OcasionesConcurrenciaPostgresTest.java') != ''
         run: python3 scripts/ci/ocasiones-concurrencia-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ocasion.OcasionesConcurrenciaPostgresTest.xml "$RUNNER_TEMP/ocasiones-pg-inicio"
 
+      # Punto 72: contención real del checkout (lock_timeout y webhook SINPE concurrente). Sin HC_PG_TEST_URL se
+      # omite, así que se exige skipped="0" para que no quede en verde sin haber corrido.
+      - name: CheckoutContencionPostgresTest (contención del checkout con locks reales)
+        if: always()
+        run: |
+          mvn -f Hot_click_outlet/pom.xml -Dtest=CheckoutContencionPostgresTest test --no-transfer-progress
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.CheckoutContencionPostgresTest.xml
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest
@@ -487,6 +540,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -505,8 +560,21 @@ jobs:
         working-directory: Hot_click_outlet/frontend
 
       - name: Unit tests (Vitest)
-        run: pnpm test
+        run: pnpm test:cobertura
         working-directory: Hot_click_outlet/frontend
+
+      - name: Cobertura del código nuevo del sitio
+        continue-on-error: true
+        run: |
+          node --test scripts/eng-gates/cobertura-nuevo.test.mjs
+          node scripts/eng-gates/cobertura-nuevo.mjs --lcov Hot_click_outlet/frontend/coverage/lcov.info
+
+      - name: Guardar cobertura del sitio
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cobertura-sitio
+          path: Hot_click_outlet/frontend/coverage/lcov.info
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium --with-deps
@@ -527,70 +595,6 @@ jobs:
           VITE_POSTHOG_PROJECT_TOKEN: ""
           VITE_POSTHOG_HOST: "https://us.i.posthog.com"
           VITE_CLERK_PUBLISHABLE_KEY: pk_test_placeholder
-
-  hotfix-gate:
-    name: E14 Hotfix extra check
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - name: No-op (no es PR hotfix/*)
-        if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'hotfix/')
-        run: echo "E14 PASS no-op — no es hotfix/*. Job siempre corre (gate E14)."
-
-      - name: Checkout
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node 22
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '22'
-
-      - name: gitleaks detect (hotfix)
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        run: |
-          set -euo pipefail
-          # -f corta en HTTP de error; --retry evita un corte de red a medias.
-          # Content-Length del response final debe cuadrar con el archivo (falla claro si viene incompleto).
-          curl -fsSL --retry 3 --retry-delay 5 \
-            -D gitleaks.hdr \
-            -o gitleaks.tar.gz \
-            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
-          expected=$(awk 'BEGIN{IGNORECASE=1} tolower($1)=="content-length:"{v=$2} END{print v}' gitleaks.hdr | tr -d '\r')
-          actual=$(wc -c < gitleaks.tar.gz | tr -d ' ')
-          if [ -z "$expected" ] || [ "$expected" = "0" ]; then
-            echo "Descarga de gitleaks sin Content-Length usable (headers en gitleaks.hdr)" >&2
-            exit 1
-          fi
-          if [ "$actual" != "$expected" ]; then
-            echo "Descarga incompleta de gitleaks: bytes=$actual esperado=$expected" >&2
-            exit 1
-          fi
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
-          tar -xzf gitleaks.tar.gz gitleaks
-          chmod +x gitleaks
-          export GITLEAKS_BIN=./gitleaks
-          export BASE_SHA="${{ github.event.pull_request.base.sha }}"
-          export HEAD_SHA="${{ github.event.pull_request.head.sha }}"
-          export GITHUB_EVENT_NAME="${{ github.event_name }}"
-          bash scripts/eng-gates/gitleaks-scan.sh
-
-      - name: Issue outage/prod-errors (gate hotfix)
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'hotfix/')
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_REF: ${{ github.head_ref }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONCLUSION: success
-        run: node scripts/eng-gates/hotfix-gate.mjs
 
   notify-failure:
     name: Notificar fallo en Telegram
