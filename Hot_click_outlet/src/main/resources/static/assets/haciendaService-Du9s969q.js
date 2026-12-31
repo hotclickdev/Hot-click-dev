@@ -1,0 +1,1 @@
+import{yt as e}from"./arranque-Cudv7-Mt.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};
