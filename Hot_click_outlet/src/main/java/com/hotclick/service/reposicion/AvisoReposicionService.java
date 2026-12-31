@@ -43,26 +43,59 @@ public class AvisoReposicionService {
     @Async("taskExecutor")
     public void avisarSuscriptores(Long productoId) {
         Producto producto = productos.findById(productoId).orElse(null);
-        if (producto == null || producto.getStockDisponible() <= 0) return;
+        if (producto == null) return;
+        // La suscripción queda pendiente para cuando sí se pueda abrir.
+        if (!visibleEnCatalogo(producto) || !tiendaAbierta(productoId)) return;
+        int stock = (producto.getStockActual() != null ? producto.getStockActual() : 0)
+            - (producto.getStockReservado() != null ? producto.getStockReservado() : 0);
+        if (stock <= 0) return;
         List<SuscripcionReposicion> pendientes = suscripciones.findByProducto_IdAndNotificadoFalse(productoId);
         if (pendientes.isEmpty()) return;
 
         String asunto = plantilla.asunto(producto);
         String html = plantilla.html(producto);
         int enviados = 0;
+        int fallidos = 0;
         for (SuscripcionReposicion s : pendientes) {
-            if (suscripciones.reclamarParaAviso(s.getId(), LocalDateTime.now(Constants.ZONA_CR)) == 0) {
-                continue; // otra reposición concurrente ya la tomó
-            }
+            if (s.getCorreo() == null || s.getCorreo().isBlank()) continue;
+            boolean reclamado = false;
             try {
+                if (suscripciones.reclamarParaAviso(s.getId(), LocalDateTime.now(Constants.ZONA_CR)) == 0) {
+                    continue; // otra reposición concurrente ya la tomó
+                }
+                reclamado = true;
                 email.send(s.getCorreo(), asunto, html);
                 enviados++;
             } catch (RuntimeException e) {
-                suscripciones.liberarAviso(s.getId());
-                log.warn("[avisar-reposicion] producto {} — falló el correo de la suscripción {}: {}",
+                fallidos++;
+                log.warn("[avisar-reposicion] producto {} — falló la suscripción {}: {}",
                     productoId, s.getId(), e.getClass().getSimpleName());
+                // Solo se libera si este hilo logró reclamarla: si el reclamo falló, liberar sin
+                // condición podría revertir un aviso ya enviado por otra reposición concurrente.
+                if (reclamado) {
+                    try {
+                        suscripciones.liberarAviso(s.getId());
+                    } catch (RuntimeException ex) {
+                        log.warn("[avisar-reposicion] producto {} — falló la liberación de la suscripción {}: {}",
+                            productoId, s.getId(), ex.getClass().getSimpleName());
+                    }
+                }
             }
         }
-        log.info("[avisar-reposicion] producto {} repuesto — {} aviso(s) enviados", productoId, enviados);
+        log.info("[avisar-reposicion] producto {} repuesto — {} aviso(s) enviados, {} fallido(s)",
+            productoId, enviados, fallidos);
+    }
+
+    /** El negocio también cuenta: la ficha de una tienda oculta o pausada no se puede abrir. */
+    private boolean tiendaAbierta(Long productoId) {
+        return productos.esPublicable(productoId)
+            && productos.contarDeTiendasPausadas(List.of(productoId)) == 0;
+    }
+
+    /** Misma regla de CatalogoPublicoGate.SQL_PRODUCTO: activo (estado 1), visible en catálogo y sin vender. */
+    private boolean visibleEnCatalogo(Producto producto) {
+        return producto.getEstado() != null && producto.getEstado() == Constants.ESTADO_ACTIVO
+            && Boolean.TRUE.equals(producto.getVisibleCatalogo())
+            && !Boolean.TRUE.equals(producto.getVendido());
     }
 }
