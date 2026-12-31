@@ -4343,7 +4343,11 @@
       "csvCliente": "Customer",
       "csvItems": "Items",
       "csvMetodo": "Method",
-      "csvTotal": "Total"
+      "csvTotal": "Total",
+      "fueraCierreTitulo": "QR payments received after closing",
+      "fueraCierreDetalle": "They were paid after their shift was closed, so they are not part of that closing. Check them when you reconcile.",
+      "fueraCierreCerrado": "shift closed {{fecha}}",
+      "fueraCierreError": "Could not check for payments received after closing."
     },
     "cierreModal": {
       "title": "Close shift",
