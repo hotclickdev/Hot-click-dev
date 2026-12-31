@@ -69,6 +69,22 @@ class PosQrIvaRegimenTest {
     }
 
     @Test
+    @DisplayName("el registro de creación lleva el token recortado")
+    void logSinTokenCompleto() {
+        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(PosQrSessionService.class);
+        var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            String token = crear(false).getToken();
+            assertThat(appender.list).isNotEmpty()
+                .noneMatch(e -> e.getFormattedMessage().contains(token));
+        } finally {
+            logger.detachAppender(appender);
+        }
+    }
+
+    @Test
     @DisplayName("simplificado + factura: el QR cobra precio + 13 % y guarda el IVA")
     void facturaSumaIva() {
         PosQrSesion s = crear(true);

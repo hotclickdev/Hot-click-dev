@@ -177,7 +177,7 @@ public class ProductoCatalogHandler {
 
     public ResponseEntity<ResponseDTO> recomendaciones(Long id, int limit) {
         return ResponseEntity.ok(ResponseDTO.success("Recomendaciones obtenidas",
-                productoService.getRecomendaciones(id, limit)));
+                productoService.getRecomendaciones(id, tamanoPagina(limit))));
     }
 
     /** Tamaño saneado: fuera de rango no da 500, vuelve al valor por defecto (12) o al tope. */

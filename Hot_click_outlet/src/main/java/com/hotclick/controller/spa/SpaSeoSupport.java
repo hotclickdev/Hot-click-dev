@@ -272,7 +272,9 @@ public class SpaSeoSupport {
     public static String escJson(String s) {
         if (s == null) return "";
         return s.replace("\\", "\\\\").replace("\"", "\\\"")
-            .replace("\r", " ").replace("\n", " ");
+            .replace("\r", " ").replace("\n", " ")
+            // Va dentro de <script>: un «<» literal cerraría el bloque.
+            .replace("<", "\\u003c");
     }
 
     public static String xe(String s) {
