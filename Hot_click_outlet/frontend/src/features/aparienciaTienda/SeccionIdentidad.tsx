@@ -45,7 +45,7 @@ export default function SeccionIdentidad({ sinNombre = false, nombre, onNombre, 
             aria-describedby={vacio ? idAyuda : undefined}
             className="mt-1 min-h-11 w-full rounded-[12px] border border-hc-border bg-hc-surface px-3 text-sm text-hc-text"
           />
-          {vacio && <p id={idAyuda} role="alert" className="mt-1 text-xs text-hc-text">{t('aparienciaTienda.identidad.nombreRequerido')}</p>}
+          {vacio && <p id={idAyuda} role="alert" className="mt-1 text-xs text-hc-danger">{t('aparienciaTienda.identidad.nombreRequerido')}</p>}
         </>
       )}
 

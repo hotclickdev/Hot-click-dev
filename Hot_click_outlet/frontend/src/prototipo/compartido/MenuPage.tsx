@@ -7,31 +7,16 @@ import useAuthStore from '@/store/authStore'
 import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import { Boton } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
-import { verSucursales } from './menuRoles'
+import { accionesVisibles } from './menuRoles'
 import OnboardingPrimeraVez from './OnboardingPrimeraVez'
 import AvisoFacturaHotclick from './AvisoFacturaHotclick'
 import AvisoFacturaPedidos from './AvisoFacturaPedidos'
 import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import EntradaPagina from './motion/EntradaPagina'
-import { SEGMENTO_DINERO_Y_PLAN, puedeSegmento, usePuedeSegmento } from '@/utils/capacidades'
+import { SEGMENTO_DINERO_Y_PLAN, usePuedeSegmento } from '@/utils/capacidades'
 import AvisoFaltaUbicacion from '@/prototipo/emprendedor/ui/AvisoFaltaUbicacion'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import { EASE_PREMIUM } from './motion/formularioMotionTokens'
-
-const ACCIONES = [
-  { segmento: 'productos', titulo: 'PRODUCTOS SUBIDOS', detalle: 'Gestioná tu catálogo' },
-  { segmento: 'encargos', titulo: 'ENCARGOS', detalle: 'Cotizá pedidos a medida', conBadge: true },
-  { segmento: 'recoleccion', titulo: 'HOTCLICK LO LLEVA', detalle: 'HotClick pasa por tu paquete y lo entrega' },
-  { segmento: 'reportes', titulo: 'VER REPORTES', detalle: 'Ventas y rendimiento' },
-  { segmento: 'opciones', titulo: 'OPCIONES', detalle: 'Ajustes de tu negocio' },
-] as const
-
-type AccionMenu = {
-  segmento: string
-  titulo: string
-  detalle: string
-  conBadge?: boolean
-}
 
 /**
  * Menú principal PYME / Negocio Plus (Figma 305:229 / 305:636).
@@ -44,19 +29,10 @@ export default function MenuPage() {
   const puedeSeg = usePuedeSegmento()
   const userName = useAuthStore((s) => s.userName) ?? plan.usuario
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
-  const userRole = useAuthStore((s) => s.userRole)
-  const capacidades = useAuthStore((s) => s.capacidades)
   const esPlus = plan.id === 'negocioPlus'
-  const verPos = puedeSegmento(capacidades, 'pos')
-  const verPedidos = puedeSegmento(capacidades, 'pedidos')
-  const acciones: AccionMenu[] = (esPlus && verSucursales(userRole) && puedeSegmento(capacidades, 'sucursales'))
-    ? [
-        ...ACCIONES.slice(0, 3),
-        { segmento: 'sucursales', titulo: 'MIS SUCURSALES', detalle: 'Ventas e inventario del grupo' },
-        ...ACCIONES.slice(3),
-      ]
-    : [...ACCIONES]
-  const accionesVisibles = acciones.filter((accion) => puedeSegmento(capacidades, accion.segmento))
+  const acciones = accionesVisibles(esPlus, puedeSeg)
+  const verPos = puedeSeg('pos')
+  const verPedidos = puedeSeg('pedidos')
 
   return (
     <EntradaPagina>
@@ -70,7 +46,7 @@ export default function MenuPage() {
         <HeroMenu badge={plan.badge} />
         <OnboardingPrimeraVez rol={plan.id} />
         <ListaStagger className="mt-6 flex w-full flex-col gap-3">
-          {accionesVisibles.map((accion) => (
+          {acciones.map((accion) => (
             <ItemMenu key={accion.segmento}>
               {accion.conBadge ? (
                 <Link
@@ -95,20 +71,20 @@ export default function MenuPage() {
               )}
             </ItemMenu>
           ))}
-          {verPos ? (
+          {verPos && (
             <ItemMenu>
               <Boton variante="oscuro" to={ruta('pos')} dataMm="seller-menu-pos">
                 Abrí la caja (POS)
               </Boton>
             </ItemMenu>
-          ) : null}
-          {verPedidos ? (
+          )}
+          {verPedidos && (
             <ItemMenu>
               <Boton variante="contorno" to={ruta('pedidos')} dataMm="seller-menu-pedidos">
                 Mirá los pedidos
               </Boton>
             </ItemMenu>
-          ) : null}
+          )}
         </ListaStagger>
       </div>
 
@@ -121,49 +97,53 @@ export default function MenuPage() {
         <h1 className="font-display text-[30px] font-bold">Hola, {userName}</h1>
         <p className="mt-1 text-base text-hc-muted">{t('admin.vendedor.menu.asiVaTuTienda')}</p>
         <OnboardingPrimeraVez rol={plan.id} />
-        <ListaStagger className={`mt-8 grid gap-6 ${esPlus ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
-          {accionesVisibles.map((accion) => (
-            <ItemMenu key={accion.segmento}>
-              <Link
-                to={ruta(accion.segmento)}
-                data-mm={accion.segmento === 'productos' ? 'seller-menu-productos' : undefined}
-                className="relative block rounded-xl border border-hc-border bg-hc-surface p-6 transition-colors hover:border-hc-primary"
-              >
-                <p className="text-base font-bold">{accion.titulo}</p>
-                <p className="mt-2 text-[13px] text-hc-muted">{accion.detalle}</p>
-                {accion.conBadge && pendientesEncargos > 0 ? (
-                  <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
-                    {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
-                  </span>
-                ) : null}
-              </Link>
-            </ItemMenu>
-          ))}
-        </ListaStagger>
-        <ListaStagger className="mt-8 flex flex-wrap gap-5">
-          {verPos ? (
-            <ItemMenu>
-              <Link
-                to={ruta('pos')}
-                data-mm="seller-menu-pos"
-                className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
-              >
-                Abrí la caja (POS)
-              </Link>
-            </ItemMenu>
-          ) : null}
-          {verPedidos ? (
-            <ItemMenu>
-              <Link
-                to={ruta('pedidos')}
-                data-mm="seller-menu-pedidos"
-                className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] border border-hc-border bg-hc-surface px-5 text-[15px] font-bold text-hc-text"
-              >
-                Mirá los pedidos
-              </Link>
-            </ItemMenu>
-          ) : null}
-        </ListaStagger>
+        {acciones.length > 0 && (
+          <ListaStagger className={`mt-8 grid gap-6 ${esPlus ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
+            {acciones.map((accion) => (
+              <ItemMenu key={accion.segmento}>
+                <Link
+                  to={ruta(accion.segmento)}
+                  data-mm={accion.segmento === 'productos' ? 'seller-menu-productos' : undefined}
+                  className="relative block rounded-xl border border-hc-border bg-hc-surface p-6 transition-colors hover:border-hc-primary"
+                >
+                  <p className="text-base font-bold">{accion.titulo}</p>
+                  <p className="mt-2 text-[13px] text-hc-muted">{accion.detalle}</p>
+                  {accion.conBadge && pendientesEncargos > 0 ? (
+                    <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
+                      {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
+                    </span>
+                  ) : null}
+                </Link>
+              </ItemMenu>
+            ))}
+          </ListaStagger>
+        )}
+        {(verPos || verPedidos) && (
+          <ListaStagger className="mt-8 flex flex-wrap gap-5">
+            {verPos && (
+              <ItemMenu>
+                <Link
+                  to={ruta('pos')}
+                  data-mm="seller-menu-pos"
+                  className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
+                >
+                  Abrí la caja (POS)
+                </Link>
+              </ItemMenu>
+            )}
+            {verPedidos && (
+              <ItemMenu>
+                <Link
+                  to={ruta('pedidos')}
+                  data-mm="seller-menu-pedidos"
+                  className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] border border-hc-border bg-hc-surface px-5 text-[15px] font-bold text-hc-text"
+                >
+                  Mirá los pedidos
+                </Link>
+              </ItemMenu>
+            )}
+          </ListaStagger>
+        )}
       </div>
     </EntradaPagina>
   )
