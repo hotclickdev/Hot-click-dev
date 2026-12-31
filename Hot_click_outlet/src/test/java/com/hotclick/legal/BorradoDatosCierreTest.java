@@ -11,6 +11,8 @@ import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -48,6 +50,45 @@ class BorradoDatosCierreTest {
         jdbc.execute("CREATE TABLE \"HOT_CLICK_USUARIO_DIRECCION_TB\" (\"FK_ID_USUARIO\" BIGINT)");
         jdbc.execute("CREATE TABLE hot_click_miembro_empresa_tb (fk_id_usuario BIGINT, fk_id_empresa BIGINT)");
         jdbc.update("INSERT INTO \"HOT_CLICK_USUARIO_DIRECCION_TB\" VALUES (41), (99)");
+        jdbc.execute("DROP TABLE IF EXISTS hot_click_rol_tb");
+        jdbc.execute("DROP TABLE IF EXISTS hot_click_usuario_rol_tb");
+        jdbc.execute("CREATE TABLE hot_click_rol_tb (id_rol BIGINT, nombre_rol VARCHAR(30))");
+        jdbc.execute("CREATE TABLE hot_click_usuario_rol_tb (fk_id_usuario BIGINT, fk_id_rol BIGINT)");
+        jdbc.update("INSERT INTO hot_click_rol_tb VALUES (1, 'ADMIN'), (2, 'EMPRENDEDOR'), (3, 'USUARIO_FINAL')");
+    }
+
+    @ParameterizedTest(name = "rol {0}, con negocio propio: {1}")
+    @CsvSource({"1,true", "1,false", "2,false"})
+    @DisplayName("soporte o vendedor sin negocio registrado: pudo cobrar ventas ajenas, así que ningún pedido se toca")
+    void sinSaberDondeCobroNoTocaPedidos(long rol, boolean conNegocio) {
+        jdbc.update("INSERT INTO hot_click_usuario_rol_tb VALUES (41, ?)", rol);
+        if (conNegocio) titular.setEmpresa(negocio(7));
+        Pedido cobrado = pedido(9, Constants.PEDIDO_PREPARANDO);
+        cobrado.setEmpresa(negocio(9));
+        when(pedidos.findByUsuarioFinalIdWithItems(41L)).thenReturn(List.of(cobrado));
+
+        borrado(true).aplicar(titular);
+
+        assertThat(cobrado.getClienteTel()).isNotNull();
+        assertThat(cobrado.getDireccionEntrega()).isNotNull();
+        assertThat(cobrado.getReceptorFacturaIdentificacion()).isEqualTo(CEDULA);
+        assertThat(titular.getIdentificacion()).isEqualTo("DEL-41");
+        assertThat(direccionesGuardadas(41)).isZero();
+    }
+
+    @ParameterizedTest(name = "rol {0}")
+    @CsvSource({"3,false", "2,true"})
+    @DisplayName("comprador, o dueño con su negocio registrado: sus compras en otros negocios sí se limpian")
+    void compradorYDuenoLimpianSusCompras(long rol, boolean conNegocio) {
+        jdbc.update("INSERT INTO hot_click_usuario_rol_tb VALUES (41, ?)", rol);
+        if (conNegocio) titular.setEmpresa(negocio(7));
+        Pedido compra = pedido(10, Constants.PEDIDO_ENTREGADO);
+        compra.setEmpresa(negocio(9));
+        when(pedidos.findByUsuarioFinalIdWithItems(41L)).thenReturn(List.of(compra));
+
+        borrado(true).aplicar(titular);
+
+        assertThat(compra.getDireccionEntrega()).isNull();
     }
 
     private static Empresa negocio(long id) {

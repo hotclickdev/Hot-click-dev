@@ -5,6 +5,7 @@ import com.hotclick.model.PedidoEntrega;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.PedidoEntregaRepository;
 import com.hotclick.repository.PedidoRepository;
+import com.hotclick.security.PlatformStaff;
 import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,6 +27,9 @@ import java.util.Set;
  *
  * <p>No toca: datos del negocio (sus bodegas, recolecciones y ventas), comprobantes SINPE, encargos, mensajes de
  * soporte ni las conversaciones de Telegram.</p>
+ *
+ * <p>Soporte de la plataforma y vendedores sin negocio registrado: solo cédula y direcciones guardadas; sus pedidos
+ * no se tocan (no se distingue una compra suya de una venta que cobraron).</p>
  */
 @Component
 public class BorradoDatosCierre {
@@ -69,9 +73,10 @@ public class BorradoDatosCierre {
         Set<Long> susNegocios = negociosDe(usuario);
         // La caja, el autoservicio y la venta manual sin cliente cuelgan el pedido de quien atiende: en los negocios
         // del titular esos datos son de sus compradores, así que no se tocan ni frenan el cierre.
-        List<Pedido> pedidos = pedidoRepository.findByUsuarioFinalIdWithItems(id).stream()
-            .filter(p -> p.getEmpresa() == null || !susNegocios.contains(p.getEmpresa().getId()))
-            .toList();
+        List<Pedido> pedidos = pudoCobrarEnNegociosDesconocidos(id, susNegocios) ? List.of()
+            : pedidoRepository.findByUsuarioFinalIdWithItems(id).stream()
+                .filter(p -> p.getEmpresa() == null || !susNegocios.contains(p.getEmpresa().getId()))
+                .toList();
         List<String> enCurso = pedidos.stream().filter(BorradoDatosCierre::estaEnCurso).map(Pedido::getNumeroPedido).toList();
         if (!enCurso.isEmpty()) throw new PedidosEnCursoException(enCurso);
 
@@ -91,6 +96,15 @@ public class BorradoDatosCierre {
             usuario.getId()));
         if (usuario.getEmpresa() != null) ids.add(usuario.getEmpresa().getId());
         return ids;
+    }
+
+    /** Ante la duda no se toca ningún pedido: lo borrado no vuelve. */
+    private boolean pudoCobrarEnNegociosDesconocidos(Long usuarioId, Set<Long> susNegocios) {
+        return jdbc.queryForList(
+                "SELECT r.nombre_rol FROM hot_click_rol_tb r JOIN hot_click_usuario_rol_tb ur ON ur.fk_id_rol = r.id_rol "
+                    + "WHERE ur.fk_id_usuario = ?", String.class, usuarioId).stream()
+            .anyMatch(rol -> PlatformStaff.esSinTenant(rol)
+                || susNegocios.isEmpty() && !Constants.ROL_USUARIO_FINAL.equals(rol));
     }
 
     /**
