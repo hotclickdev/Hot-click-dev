@@ -5,7 +5,11 @@ name: Security — SBOM (CycloneDX)
 #   transitivas incluidas, sin tocar el pom.xml; scope de ejecución, sin test).
 # - Frontend: Syft sobre pnpm-lock.yaml (binario verificado por sha256).
 # Corre en cada release publicado, cada semana y a mano. No compila ni ejecuta
-# código de la app, no usa secretos y no publica nada fuera de los artefactos.
+# código de la app ni usa secretos.
+# La firma va en un job aparte: genera una atestación de GitHub (Sigstore, sin
+# claves que guardar) con la huella de cada lista. La huella queda registrada
+# fuera de los artefactos. Para verificar un archivo descargado:
+#   gh attestation verify sbom-backend.cdx.json --repo hotclickdev/Hot-click-dev
 
 on:
   release:
@@ -101,3 +105,27 @@ jobs:
           path: sbom/
           if-no-files-found: error
           retention-days: 90
+
+  # El permiso para firmar se queda aquí: el job de arriba corre Maven y Syft
+  # y no lo tiene.
+  firma:
+    name: Firmar el SBOM
+    needs: sbom
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Bajar SBOM
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sbom-cyclonedx-${{ github.run_number }}
+          path: sbom
+
+      # Antes de unir: fijar por SHA, como el resto de las acciones.
+      - name: Firmar (atestación de procedencia)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'sbom/*.cdx.json'
