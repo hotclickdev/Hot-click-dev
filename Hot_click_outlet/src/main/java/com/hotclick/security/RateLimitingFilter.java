@@ -181,9 +181,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/reenviar-verificacion", new Limit(3, 300)),
         Map.entry("/api/auth/refresh",            new Limit(30,   60)),
         Map.entry("/api/auth/change-password",    new Limit(5,   300)),
-        // Códigos de verificación de correo y sync de Clerk: públicas
+        // Códigos de verificación de correo, elección de empresa y sync de Clerk: públicas
         Map.entry("/api/auth/verificar-correo-negocio", new Limit(5,  60)),
         Map.entry("/api/auth/verify-registration",      new Limit(5,  60)),
+        Map.entry("/api/auth/seleccionar-empresa",      new Limit(10, 60)),
         Map.entry("/api/auth/clerk-sync",               new Limit(10, 60)),
         // Invitar al equipo (envía un correo con enlace): frena el bombardeo de una dirección, como forgot-password
         Map.entry("/api/empresa/equipo",          new Limit(5,    60)),

@@ -1,1 +1,0 @@
-import{Er as e}from"./arranque-9lPmK_74.js";function t(t){return e(Math.round(t??0))}export{t};
