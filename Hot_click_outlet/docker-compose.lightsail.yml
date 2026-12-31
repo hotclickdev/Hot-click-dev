@@ -42,6 +42,8 @@ services:
     environment:
       # Perfil fijo de producción (debe escribirse exactamente "prod").
       SPRING_PROFILES_ACTIVE: prod
+      # Sin valor a propósito: toma el que exportan deploy.sh y rollback.sh; si no hay, no se define.
+      SENTRY_RELEASE:
       PLANES_MONEDA: ${PLANES_MONEDA:?falta PLANES_MONEDA}
       ONVO_PRICE_ID_PYME: ${ONVO_PRICE_ID_PYME:?falta ONVO_PRICE_ID_PYME}
       ONVO_PRICE_ID_NEGOCIO_PLUS: ${ONVO_PRICE_ID_NEGOCIO_PLUS:?falta ONVO_PRICE_ID_NEGOCIO_PLUS}
