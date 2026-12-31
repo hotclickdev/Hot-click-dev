@@ -322,11 +322,11 @@ class InventarioPaqueteServiceTest {
         Empresa empresa = new Empresa();
         empresa.setId(1L);
         when(empresaRepo.findById(1L)).thenReturn(Optional.of(empresa));
-        when(productoRepo.findByEmpresaIdAndBarcode(1L, "5555")).thenReturn(Optional.empty());
+        when(productoRepo.findByEmpresaIdAndBarcodeForUpdate(1L, "5555")).thenReturn(Optional.empty());
         Producto inactivo = new Producto();
         inactivo.setId(77L);
         inactivo.setEstado(0);
-        when(productoRepo.findAnyByEmpresaIdAndBarcode(1L, "5555")).thenReturn(Optional.of(inactivo));
+        when(productoRepo.findAnyByEmpresaIdAndBarcodeForUpdate(1L, "5555")).thenReturn(Optional.of(inactivo));
         org.mockito.Mockito.doThrow(new PlanLimitException("maxProductos"))
                 .when(tenantService).verificarLimiteProductosConCandado(1L);
 
@@ -351,8 +351,8 @@ class InventarioPaqueteServiceTest {
         Empresa empresa = new Empresa();
         empresa.setId(1L);
         when(empresaRepo.findById(1L)).thenReturn(Optional.of(empresa));
-        when(productoRepo.findByEmpresaIdAndBarcode(1L, "6666")).thenReturn(Optional.empty());
-        when(productoRepo.findAnyByEmpresaIdAndBarcode(1L, "6666")).thenReturn(Optional.empty());
+        when(productoRepo.findByEmpresaIdAndBarcodeForUpdate(1L, "6666")).thenReturn(Optional.empty());
+        when(productoRepo.findAnyByEmpresaIdAndBarcodeForUpdate(1L, "6666")).thenReturn(Optional.empty());
         org.mockito.Mockito.doThrow(new PlanLimitException("maxProductos"))
                 .when(tenantService).verificarLimiteProductosConCandado(1L);
 
