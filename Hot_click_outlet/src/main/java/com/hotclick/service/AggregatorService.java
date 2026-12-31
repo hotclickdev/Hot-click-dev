@@ -23,9 +23,9 @@ import java.util.Set;
  * Motor del Modelo Agregador.
  *
  * Calcula comisiones según el plan de la empresa y acredita el saldo neto
- * al wallet del emprendedor. La confirmación de pagos usa
- * {@link #acreditarVentaEnTransaccion}: la acreditación va en la misma transacción
- * y, si falla, se revierte junto con la confirmación.
+ * al wallet del emprendedor. {@link #acreditarVentaEnTransaccion} va en la transacción
+ * de quien la llama (la confirmación del pago o, en los pedidos que esperan la entrega,
+ * ese paso posterior; ver PaymentNotificationsFacade): si falla, se revierte junto con ella.
  *
  * <p>Un pedido tiene a lo sumo un crédito de venta: se revisa el ledger antes de
  * acreditar y el índice único uq_wallet_tx_credito_por_pedido lo respalda.

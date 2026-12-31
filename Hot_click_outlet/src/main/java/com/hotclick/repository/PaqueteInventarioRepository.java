@@ -22,7 +22,7 @@ public interface PaqueteInventarioRepository extends JpaRepository<PaqueteInvent
     @Query("SELECT p FROM PaqueteInventario p LEFT JOIN FETCH p.lineas WHERE p.id = :id")
     Optional<PaqueteInventario> findByIdWithLineas(@Param("id") Long id);
 
-    /** Bloquea el paquete mientras se asigna, para que dos asignaciones no se crucen. Espera máxima: 5 s. */
+    /** Bloquea el paquete mientras se asigna, para que dos asignaciones no se crucen. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "5000"))
     @Query("SELECT p FROM PaqueteInventario p LEFT JOIN FETCH p.lineas WHERE p.id = :id")
