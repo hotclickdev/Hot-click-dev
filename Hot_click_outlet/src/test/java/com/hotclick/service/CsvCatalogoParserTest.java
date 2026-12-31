@@ -66,6 +66,11 @@ class CsvCatalogoParserTest {
     }
 
     @Test
+    void soloUnParDeComillasNoRompe() {
+        assertThat(CsvCatalogoParser.parsear("\"\"")).isEmpty();
+    }
+
+    @Test
     void columnasDesconocidasVanALaIa() {
         assertThat(CsvCatalogoParser.parsear("articulo,valor\nx,1\n")).isEmpty();
     }

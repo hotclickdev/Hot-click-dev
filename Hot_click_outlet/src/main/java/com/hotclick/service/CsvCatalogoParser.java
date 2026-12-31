@@ -41,6 +41,7 @@ public final class CsvCatalogoParser {
         if (texto.isEmpty()) return Optional.empty();
         Tabla tabla = separarFilas(texto, separador(texto));
         List<List<String>> filas = tabla.filas();
+        if (filas.isEmpty()) return Optional.empty(); // p. ej. un archivo que solo trae ""
         List<String> cabecera = filas.get(0);
         Map<String, Integer> col = new HashMap<>();
         for (int i = 0; i < cabecera.size(); i++) {
