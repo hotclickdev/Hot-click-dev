@@ -34,6 +34,11 @@ public class DivisionTerritorialService {
     private final RestTemplate http;
     private final ObjectMapper mapper = new ObjectMapper();
     private final AtomicReference<List<ProvinciaDivision>> cache = new AtomicReference<>();
+    /**
+     * Momento desde el que corre la vigencia. {@code cache} y {@code cacheEn} se escriben por separado,
+     * solo con {@code recargando} tomado; una lectura sin candado puede ver la lista nueva con la marca
+     * anterior, y entonces vuelve a comprobarlo con el candado.
+     */
     private final AtomicLong cacheEn = new AtomicLong();
     /** Si el IGN fallo hace menos de 60 s (y no hay copia local), no se reintenta en cada request. */
     private static final long ESPERA_FALLO_MS = Duration.ofSeconds(60).toMillis();

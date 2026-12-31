@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 /** Círculo azul con las iniciales (Figma `28:1199` 48 px, `30:1502` 40 px, `30:1491` 32 px). */
 export function Avatar({ texto, tam = 48 }: { texto: string; tam?: 48 | 40 | 32 }) {
@@ -19,7 +20,7 @@ export function Avatar({ texto, tam = 48 }: { texto: string; tam?: 48 | 40 | 32 
 export function Miniatura({ src, tam, alt = '' }: { src?: string | null; tam: number; alt?: string }) {
   const caja = { width: tam, height: tam }
   if (!src) return <span aria-hidden="true" style={caja} className="shrink-0 rounded-[10px] bg-hc-n-100" />
-  return <img src={src} alt={alt} style={caja} className="shrink-0 rounded-[10px] object-cover" loading="lazy" />
+  return <ImagenLiviana src={src} anchos={[80, 160, 240]} sizes={`${tam}px`} alt={alt} style={caja} className="shrink-0 rounded-[10px] object-cover" loading="lazy" />
 }
 
 type TarjetaAccesoProps = {

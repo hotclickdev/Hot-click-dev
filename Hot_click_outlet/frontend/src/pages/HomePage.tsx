@@ -22,6 +22,7 @@ import CabeceraEncontrar from './home/encontrar/CabeceraEncontrar'
 import PestanasHome from './home/navegacionV2/PestanasHome'
 import Spinner from '@/components/ui/Spinner'
 import { vistaDeUrl } from './home/navegacionV2/navV2Helpers'
+import Seo from '@/components/seo/Seo'
 import HomeSeo from './home/HomeSeo'
 import { useDatosInicio } from './home/compra/useDatosInicio'
 import EncabezadoSeccion from './home/compra/EncabezadoSeccion'
@@ -218,12 +219,15 @@ function HomeMarcas({ pestanas }: { pestanas?: ReactNode }) {
  * Sin datos por un fallo, la entrada (`/`) muestra la pantalla completa; Productos y Explorar avisan con lo suyo.
  */
 function HomeConPestanas() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const vista = vistaDeUrl(params.get('vista'))
   const pantallaDeFallo = usePantallaDeFallo()
   if (vista === 'marcas' && pantallaDeFallo) return pantallaDeFallo
   return (
     <MainLayout>
+      {/* Marcas pinta el SEO de la portada (HomeSeo); las otras pestañas llevan su título y la misma canónica. */}
+      {vista !== 'marcas' && <Seo title={`${t(`navegacionV2.pestanas.${vista}`)} | HotClick`} description={t('home.seoDescription')} url="https://hotclick.lat/" />}
       {encontrarV3Activa() ? <CabeceraEncontrar /> : <HeroInicio conPestanas />}
       <PestanasHome vista={vista} />
       <Suspense fallback={<div className="flex justify-center py-24"><Spinner variante="figma" /></div>}>

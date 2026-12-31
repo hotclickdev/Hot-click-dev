@@ -79,7 +79,8 @@ public class SelfCheckoutController {
         } catch (ArithmeticException e) {
             return ResponseEntity.badRequest().body(Map.of("error", "Total del pedido fuera de rango"));
         } catch (Exception e) {
-            log.error("[self-checkout] Error creando pedido token={}: {}", tokenEnmascarado(token), e.getMessage(), e);
+            log.error("[self-checkout] Error creando pedido token={}: {}", tokenEnmascarado(token),
+                e.getClass().getSimpleName(), com.hotclick.service.telegram.TelegramTexto.paraLog(e));
             return ResponseEntity.status(500).body(Map.of("error", "Error al procesar el pedido"));
         }
     }

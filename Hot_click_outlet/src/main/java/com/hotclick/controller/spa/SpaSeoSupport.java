@@ -82,9 +82,9 @@ public class SpaSeoSupport {
             "    <meta property=\"og:type\" content=\"product\" />\n" +
             "    <meta property=\"og:url\" content=\"" + xa(url) + "\" />\n" +
             "    <meta property=\"og:image\" content=\"" + xa(imagen) + "\" />\n" +
-            "    <meta property=\"og:image:alt\" content=\"" + xa(nombre + " — HOTCLICK Costa Rica") + "\" />\n" +
+            "    <meta property=\"og:image:alt\" content=\"" + xa(nombre + " — HotClick Costa Rica") + "\" />\n" +
             "    <meta property=\"og:locale\" content=\"es_CR\" />\n" +
-            "    <meta property=\"og:site_name\" content=\"HOTCLICK\" />\n" +
+            "    <meta property=\"og:site_name\" content=\"HotClick\" />\n" +
             "    <meta name=\"twitter:card\" content=\"summary_large_image\" />\n" +
             "    <meta name=\"twitter:site\" content=\"@hotclickcr\" />\n" +
             "    <meta name=\"twitter:title\" content=\"" + xa(metaTitle) + "\" />\n" +
@@ -99,8 +99,8 @@ public class SpaSeoSupport {
     public String buildProductTitle(String nombre, Producto p) {
         String marca = p.getMarca() != null ? p.getMarca().getNombreMarca() : p.getMarcaTexto();
         return marca != null && !marca.isBlank()
-            ? nombre + " – " + marca + " | HOTCLICK"
-            : nombre + " | HOTCLICK Costa Rica";
+            ? nombre + " – " + marca + " | HotClick"
+            : nombre + " | HotClick Costa Rica";
     }
 
     public String buildProductDescription(String nombre, Producto p) {
@@ -113,7 +113,7 @@ public class SpaSeoSupport {
     }
 
     public String injectBlogMeta(String html, BlogEntrada e) {
-        String title = xe(e.getTitulo()) + " | Blog HOTCLICK";
+        String title = xe(e.getTitulo()) + " | Blog HotClick";
         String titulo = e.getTitulo() != null ? e.getTitulo() : "";
         String desc = e.getResumen() != null && !e.getResumen().isBlank()
             ? e.getResumen()
@@ -136,7 +136,7 @@ public class SpaSeoSupport {
             "    <meta property=\"og:image\" content=\"" + xa(imagen) + "\" />\n" +
             "    <meta property=\"og:image:alt\" content=\"" + xa(e.getTitulo()) + "\" />\n" +
             "    <meta property=\"og:locale\" content=\"es_CR\" />\n" +
-            "    <meta property=\"og:site_name\" content=\"HOTCLICK\" />\n" +
+            "    <meta property=\"og:site_name\" content=\"HotClick\" />\n" +
             "    <meta name=\"twitter:card\" content=\"summary_large_image\" />\n" +
             "    <meta name=\"twitter:site\" content=\"@hotclickcr\" />\n" +
             "    <meta name=\"twitter:title\" content=\"" + xa(title) + "\" />\n" +
@@ -151,14 +151,14 @@ public class SpaSeoSupport {
         String productoId = idProductoTienda(empresa.getSlug(), requestPath);
         if (productoId != null) {
             return injectPagina(html,
-                "Producto | HOTCLICK",
+                "Producto | HotClick",
                 "Ficha del producto en HotClick.",
                 "/productos/" + productoId,
                 "index, follow",
                 null);
         }
         if (esRutaPrivadaTienda(requestPath)) {
-            return injectPagina(html, "Tienda | HOTCLICK", "Carrito de la tienda.", "/tienda/" + empresa.getSlug(), "noindex, follow", null);
+            return injectPagina(html, "Tienda | HotClick", "Carrito de la tienda.", "/tienda/" + empresa.getSlug(), "noindex, follow", null);
         }
         return injectTiendaHome(html, empresa);
     }
@@ -182,7 +182,7 @@ public class SpaSeoSupport {
             + coleccion(categoria.nombre(), desc, url) + "," + migas(url, categoria.nombre()) + "]}";
         String imagen = categoria.fotoUrl() == null || categoria.fotoUrl().isBlank() ? appUrl + "/og-image.png" : categoria.fotoUrl();
         return injectPagina(html, title, desc, path, categoria.cantidad() > 0 ? "index, follow" : "noindex, follow",
-            json, imagen, "HOTCLICK");
+            json, imagen, "HotClick");
     }
 
     public String injectProvincia(String html, ProvinciaSeo provincia) {
@@ -236,10 +236,24 @@ public class SpaSeoSupport {
         return html.substring(0, start) + bloque + html.substring(end);
     }
 
+    /** Cambia title, og:title y twitter:title del bloque SEO; el resto queda igual (N-052: todas decían el título de la portada). */
+    public String conTitulo(String html, String titulo) {
+        if (html == null || titulo == null || titulo.isBlank()) return html;
+        int start = html.indexOf(SEO_START);
+        int end = html.indexOf(SEO_END);
+        if (start == -1 || end == -1) return html;
+        String texto = java.util.regex.Matcher.quoteReplacement(xe(titulo));
+        String atributo = java.util.regex.Matcher.quoteReplacement(xa(titulo));
+        String bloque = html.substring(start, end)
+            .replaceAll("<title>[^<]*</title>", "<title>" + texto + "</title>")
+            .replaceAll("(<meta (?:property=\"og:title\"|name=\"twitter:title\") content=\")[^\"]*(\")", "$1" + atributo + "$2");
+        return html.substring(0, start) + bloque + html.substring(end);
+    }
+
     /** Meta noindex para PDP inexistente (acompaña HTTP 404). */
     public String injectProductNotFoundMeta(String html, String id) {
         String url = appUrl + "/productos/" + (id != null ? id : "");
-        String title = "Producto no encontrado | HOTCLICK";
+        String title = "Producto no encontrado | HotClick";
         String desc = "Este producto no está disponible en HotClick.";
         String imagen = appUrl + "/og-image.png";
         String seoBlock = SEO_START + "\n" +
@@ -289,7 +303,7 @@ public class SpaSeoSupport {
     }
 
     private String injectPagina(String html, String title, String description, String path, String robots, String jsonLd) {
-        return injectPagina(html, title, description, path, robots, jsonLd, appUrl + "/og-image.png", "HOTCLICK");
+        return injectPagina(html, title, description, path, robots, jsonLd, appUrl + "/og-image.png", "HotClick");
     }
 
     private String injectPagina(String html, String title, String description, String path, String robots,
@@ -338,7 +352,7 @@ public class SpaSeoSupport {
         String servicio = "{\"@type\":\"Service\",\"name\":\"" + escJson(nombre)
             + "\",\"description\":\"" + escJson(desc)
             + "\",\"url\":\"" + escJson(appUrl + path)
-            + "\",\"provider\":{\"@type\":\"Organization\",\"name\":\"HOTCLICK\",\"url\":\"" + escJson(appUrl + "/")
+            + "\",\"provider\":{\"@type\":\"Organization\",\"name\":\"HotClick\",\"url\":\"" + escJson(appUrl + "/")
             + "\"},\"areaServed\":{\"@type\":\"Country\",\"name\":\"Costa Rica\"}}";
         String faq = "{\"@type\":\"FAQPage\",\"mainEntity\":[{\"@type\":\"Question\",\"name\":\""
             + escJson(pregunta) + "\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"" + escJson(desc) + "\"}}]}";
