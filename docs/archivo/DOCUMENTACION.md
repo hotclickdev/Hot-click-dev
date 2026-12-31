@@ -18,7 +18,7 @@
 
 - MVC clásico: Controller → Service → Repository → Entity
 - Spring Security con JWT stateless + 2FA TOTP
-- JPA/Hibernate con `ddl-auto=none` (schema gestionado con `Actualizado.sql`)
+- JPA/Hibernate con `ddl-auto=none` (schema gestionado con Flyway)
 - Naming strategy: `PhysicalNamingStrategyStandardImpl` — nombres exactos en minúsculas
 - Soft deletes universales: campo `fk_id_estado` en todas las entidades (`BaseEntity`)
 - Montos monetarios en enteros (colones costarricenses, sin decimales)
@@ -41,7 +41,7 @@
 - PostgreSQL en Supabase, Transaction Pooler puerto **6543**
 - ~60 tablas con prefijo `hot_click_*_tb`
 - Schema gestionado exclusivamente con Flyway (V1–V56) — `ddl-auto=none`
-- `Actualizado.sql` refleja el schema completo para referencia y staging
+- `Hot_click_outlet/Actualizado.sql` es una copia de referencia incompleta: no se ejecuta
 - HikariCP con pool limitado al plan de Supabase
 - **Constraint crítico:** PgBouncer en transaction mode — prohibido `pg_advisory_lock`, `SET session`, `LISTEN/NOTIFY`
 
@@ -111,8 +111,7 @@ Hot_click_outlet/
 │       └── Constants.java               ← estados, roles, estados de pedido
 ├── src/main/resources/
 │   ├── application.properties           ← DB, SMTP, Supabase, JWT
-│   ├── static/                          ← build React (generado por pnpm run build)
-│   └── Actualizado.sql                  ← schema completo de la BD
+│   └── static/                          ← build React (generado por pnpm run build)
 └── frontend/                            ← fuente React
     ├── src/
     │   ├── App.jsx                      ← rutas + guards (ProtectedRoute, AdminRoute)
@@ -289,7 +288,7 @@ Hot_click_outlet/
 
 - **Naming BD**: `PhysicalNamingStrategyStandardImpl` — los nombres de entidad deben coincidir exactamente con los de la BD (minúsculas con guiones bajos)
 - **Montos**: siempre enteros en colones costarricenses (₡), sin decimales
-- **`ddl-auto=none`**: NUNCA cambiar este valor; todo cambio de schema se aplica manualmente con `Actualizado.sql`
+- **`ddl-auto=none`**: NUNCA cambiar este valor; todo cambio de schema lo aplica Flyway con una migración `V{N}__descripcion.sql`
 - **ResponseDTO**: todos los endpoints retornan `{ success: boolean, message: string, data: any }`
 - **normalizeProduct / denormalizeProduct**: usar estas funciones en el frontend para mapear campos backend ↔ formulario React
 
