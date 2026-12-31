@@ -10,7 +10,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -21,8 +23,8 @@ import java.util.Set;
  * (tablas propias, no se tocan), montos, fechas y líneas de los pedidos, y los datos del receptor de los pedidos
  * en los que se pidió factura.</p>
  *
- * <p>No toca: datos del negocio o sus bodegas, comprobantes SINPE, encargos, mensajes de soporte ni las
- * conversaciones de Telegram.</p>
+ * <p>No toca: datos del negocio (sus bodegas, recolecciones y ventas), comprobantes SINPE, encargos, mensajes de
+ * soporte ni las conversaciones de Telegram.</p>
  */
 @Component
 public class BorradoDatosCierre {
@@ -36,8 +38,6 @@ public class BorradoDatosCierre {
 
     /** Un PENDIENTE reciente puede estar pagándose; uno viejo es un checkout abandonado y no frena el cierre. */
     static final int DIAS_PENDIENTE_EN_CURSO = 7;
-
-    static final String DIRECCION_BORRADA = "(eliminada)";
 
     private final PedidoRepository pedidoRepository;
     private final PedidoEntregaRepository pedidoEntregaRepository;
@@ -65,7 +65,12 @@ public class BorradoDatosCierre {
     void aplicar(Usuario usuario) {
         if (!activo) return;
         Long id = usuario.getId();
-        List<Pedido> pedidos = pedidoRepository.findByUsuarioFinalIdWithItems(id);
+        Set<Long> susNegocios = negociosDe(usuario);
+        // La caja, el autoservicio y la venta manual sin cliente cuelgan el pedido de quien atiende: en los negocios
+        // del titular esos datos son de sus compradores, así que no se tocan ni frenan el cierre.
+        List<Pedido> pedidos = pedidoRepository.findByUsuarioFinalIdWithItems(id).stream()
+            .filter(p -> p.getEmpresa() == null || !susNegocios.contains(p.getEmpresa().getId()))
+            .toList();
         List<String> enCurso = pedidos.stream().filter(BorradoDatosCierre::estaEnCurso).map(Pedido::getNumeroPedido).toList();
         if (!enCurso.isEmpty()) throw new PedidosEnCursoException(enCurso);
 
@@ -73,9 +78,30 @@ public class BorradoDatosCierre {
         usuario.setIdentificacion("DEL-" + id);
         pedidos.forEach(this::limpiarPedido);
         pedidoRepository.saveAll(pedidos);
-        jdbc.update("DELETE FROM hot_click_usuario_direccion_tb WHERE fk_id_usuario = ?", id);
-        jdbc.update("UPDATE hot_click_solicitud_recoleccion_tb SET direccion_recoleccion = ?, direccion_entrega = ?, "
-            + "latitud = NULL, longitud = NULL WHERE fk_id_usuario = ?", DIRECCION_BORRADA, DIRECCION_BORRADA, id);
+        borrarDireccionesGuardadas(id);
+    }
+
+    private Set<Long> negociosDe(Usuario usuario) {
+        Set<Long> ids = new HashSet<>(jdbc.queryForList(
+            "SELECT fk_id_empresa FROM hot_click_miembro_empresa_tb WHERE fk_id_usuario = ?", Long.class,
+            usuario.getId()));
+        if (usuario.getEmpresa() != null) ids.add(usuario.getEmpresa().getId());
+        return ids;
+    }
+
+    /**
+     * La tabla no tiene entidad y su nombre cambia según cómo se creó la base (el esquema inicial la declara en
+     * mayúsculas y entre comillas; la de desarrollo, en minúsculas) o puede no existir: se pregunta por ella.
+     */
+    private void borrarDireccionesGuardadas(Long usuarioId) {
+        List<Map<String, Object>> columnas = jdbc.queryForList(
+            "SELECT table_schema AS esquema, table_name AS tabla, column_name AS columna "
+                + "FROM information_schema.columns "
+                + "WHERE LOWER(table_name) = 'hot_click_usuario_direccion_tb' AND LOWER(column_name) = 'fk_id_usuario'");
+        for (Map<String, Object> c : columnas) {
+            jdbc.update("DELETE FROM \"" + c.get("esquema") + "\".\"" + c.get("tabla") + "\" WHERE \""
+                + c.get("columna") + "\" = ?", usuarioId);
+        }
     }
 
     private static boolean estaEnCurso(Pedido p) {

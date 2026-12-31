@@ -38,7 +38,7 @@ public class CuentaTitularService {
     /** Lo que se le responde al titular después de cerrar: qué se borró y qué se conserva. */
     public String mensajeCierre() {
         return borradoDatos.activo()
-            ? "Cuenta cerrada. Borramos tu identificación y tus direcciones. Por obligación fiscal conservamos cinco años "
+            ? "Cuenta cerrada. Borramos tu identificación y las direcciones de tu cuenta y de tus compras. Por obligación fiscal conservamos cinco años "
                 + "las facturas y sus datos, y los montos de los pedidos."
             : "Cuenta cerrada. Los pedidos se conservan por obligación fiscal.";
     }

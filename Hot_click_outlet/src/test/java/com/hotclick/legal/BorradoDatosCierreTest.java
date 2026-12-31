@@ -1,5 +1,6 @@
 package com.hotclick.legal;
 
+import com.hotclick.model.Empresa;
 import com.hotclick.model.Pedido;
 import com.hotclick.model.PedidoEntrega;
 import com.hotclick.model.Usuario;
@@ -43,13 +44,18 @@ class BorradoDatosCierreTest {
         titular = new Usuario();
         titular.setId(41L);
         titular.setIdentificacion(CEDULA);
-        jdbc.execute("DROP TABLE IF EXISTS hot_click_usuario_direccion_tb");
-        jdbc.execute("DROP TABLE IF EXISTS hot_click_solicitud_recoleccion_tb");
-        jdbc.execute("CREATE TABLE hot_click_usuario_direccion_tb (fk_id_usuario BIGINT, detalles_direccion TEXT)");
-        jdbc.execute("CREATE TABLE hot_click_solicitud_recoleccion_tb (fk_id_usuario BIGINT, direccion_recoleccion TEXT, "
-            + "direccion_entrega TEXT, latitud NUMERIC, longitud NUMERIC)");
-        jdbc.update("INSERT INTO hot_click_usuario_direccion_tb VALUES (41,'calle A'), (99,'calle de otro')");
-        jdbc.update("INSERT INTO hot_click_solicitud_recoleccion_tb VALUES (41,'origen','destino',9.9,-84.1)");
+        // Como la declara el esquema inicial: en mayúsculas y entre comillas.
+        jdbc.execute("DROP TABLE IF EXISTS \"HOT_CLICK_USUARIO_DIRECCION_TB\"");
+        jdbc.execute("DROP TABLE IF EXISTS hot_click_miembro_empresa_tb");
+        jdbc.execute("CREATE TABLE \"HOT_CLICK_USUARIO_DIRECCION_TB\" (\"FK_ID_USUARIO\" BIGINT)");
+        jdbc.execute("CREATE TABLE hot_click_miembro_empresa_tb (fk_id_usuario BIGINT, fk_id_empresa BIGINT)");
+        jdbc.update("INSERT INTO \"HOT_CLICK_USUARIO_DIRECCION_TB\" VALUES (41), (99)");
+    }
+
+    private static Empresa negocio(long id) {
+        Empresa e = new Empresa();
+        ReflectionTestUtils.setField(e, "id", id);
+        return e;
     }
 
     private BorradoDatosCierre borrado(boolean activo) {
@@ -74,8 +80,29 @@ class BorradoDatosCierreTest {
     }
 
     private long direccionesGuardadas(long usuario) {
-        return jdbc.queryForObject("SELECT COUNT(*) FROM hot_click_usuario_direccion_tb WHERE fk_id_usuario = ?",
+        return jdbc.queryForObject("SELECT COUNT(*) FROM \"HOT_CLICK_USUARIO_DIRECCION_TB\" WHERE \"FK_ID_USUARIO\" = ?",
             Long.class, usuario);
+    }
+
+    @Test
+    @DisplayName("las ventas de su negocio quedan a su nombre pero son de sus compradores: ni se borran ni frenan")
+    void ventasDeSuNegocioNoSeTocan() {
+        Pedido deSuCaja = pedido(6, Constants.PEDIDO_PREPARANDO);
+        deSuCaja.setEmpresa(negocio(7));
+        Pedido deOtroNegocioSuyo = pedido(7, Constants.PEDIDO_ENTREGADO);
+        deOtroNegocioSuyo.setEmpresa(negocio(8));
+        Pedido compraPropia = pedido(8, Constants.PEDIDO_ENTREGADO);
+        compraPropia.setEmpresa(negocio(9));
+        titular.setEmpresa(negocio(7));
+        jdbc.update("INSERT INTO hot_click_miembro_empresa_tb VALUES (41, 8)");
+        when(pedidos.findByUsuarioFinalIdWithItems(41L)).thenReturn(List.of(deSuCaja, deOtroNegocioSuyo, compraPropia));
+        when(entregas.findByPedidoId(anyLong())).thenReturn(Optional.empty());
+
+        borrado(true).aplicar(titular);
+
+        assertThat(deSuCaja.getClienteTel()).isNotNull();
+        assertThat(deOtroNegocioSuyo.getDireccionEntrega()).isNotNull();
+        assertThat(compraPropia.getDireccionEntrega()).isNull();
     }
 
     @Test
@@ -118,10 +145,6 @@ class BorradoDatosCierreTest {
         assertThat(entregado.getReceptorFacturaIdentificacion()).isEqualTo(CEDULA);
         assertThat(direccionesGuardadas(41)).isZero();
         assertThat(direccionesGuardadas(99)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT direccion_recoleccion FROM hot_click_solicitud_recoleccion_tb",
-            String.class)).isEqualTo(BorradoDatosCierre.DIRECCION_BORRADA);
-        assertThat(jdbc.queryForObject("SELECT direccion_entrega FROM hot_click_solicitud_recoleccion_tb",
-            String.class)).isEqualTo(BorradoDatosCierre.DIRECCION_BORRADA);
     }
 
     @Test
