@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** O645: verificación de correo, clerk-sync y borrado público de sesión o carrito con tope por IP. */
+/** O645 y G0115000: rutas públicas de auth, borrado público y GET de solo lectura con tope por IP. */
 class RateLimitingFilterPublicAuthDeleteTest {
 
     /** Cupos consumidos por llave: cuenta de verdad, así se ve qué rutas comparten bucket. */
@@ -38,29 +38,42 @@ class RateLimitingFilterPublicAuthDeleteTest {
         return res;
     }
 
-    private void agotaA(String metodo, String uri, int max) throws Exception {
+    private void agotaA(String metodo, String uri, int max, String mensaje) throws Exception {
         RateLimitingFilter f = filtro();
         for (int i = 0; i < max; i++) {
             assertThat(llamar(f, metodo, uri).getStatus()).isEqualTo(200);
         }
         MockHttpServletResponse res = llamar(f, metodo, uri);
         assertThat(res.getStatus()).isEqualTo(429);
-        assertThat(res.getContentAsString()).contains("Demasiados intentos");
+        assertThat(res.getContentAsString()).contains(mensaje);
+    }
+
+    private void agotaPost(String uri, int max) throws Exception {
+        agotaA("POST", uri, max, "Demasiados intentos");
+    }
+
+    private void agotaGet(String uri, int max) throws Exception {
+        agotaA("GET", uri, max, "Demasiadas solicitudes");
     }
 
     @Test
     void verificarCorreoNegocio_cincoPorMinuto() throws Exception {
-        agotaA("POST", "/api/auth/verificar-correo-negocio", 5);
+        agotaPost("/api/auth/verificar-correo-negocio", 5);
     }
 
     @Test
     void verifyRegistration_cincoPorMinuto() throws Exception {
-        agotaA("POST", "/api/auth/verify-registration", 5);
+        agotaPost("/api/auth/verify-registration", 5);
+    }
+
+    @Test
+    void seleccionarEmpresa_diezPorMinuto() throws Exception {
+        agotaPost("/api/auth/seleccionar-empresa", 10);
     }
 
     @Test
     void clerkSync_diezPorMinuto() throws Exception {
-        agotaA("POST", "/api/auth/clerk-sync", 10);
+        agotaPost("/api/auth/clerk-sync", 10);
     }
 
     @Test
@@ -88,5 +101,20 @@ class RateLimitingFilterPublicAuthDeleteTest {
         llamar(f, "POST", "/api/cart/abandoned");
         llamar(f, "GET", "/api/cart/abandoned/session/x");
         assertThat(usos).hasSize(3).containsValue(1).doesNotContainValue(2);
+    }
+
+    @Test
+    void getServiciosFotos_treintaPorMinuto() throws Exception {
+        agotaGet("/api/servicios/fotos/test.jpg", 30);
+    }
+
+    @Test
+    void getOtrasRutasPublicas_topePorRuta() throws Exception {
+        agotaGet("/api/testimonios", 60);
+        agotaGet("/api/cart/abandoned", 30);
+        agotaGet("/api/cotizaciones/publica", 30);
+        agotaGet("/api/homepage", 60);
+        agotaGet("/api/planes", 300);
+        agotaGet("/api/billing/planes", 300);
     }
 }
