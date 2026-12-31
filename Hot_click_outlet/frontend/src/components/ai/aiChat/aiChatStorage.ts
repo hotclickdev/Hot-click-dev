@@ -6,8 +6,7 @@ import type { AiChatMensaje } from './aiChatHelpers'
  */
 function esChatDeTienda(storageKey: string) {
   return storageKey === 'hc-chat-msgs-hotclick'
-    || storageKey === 'hc-chat-msgs-tienda-home'
-    || storageKey === 'hc-chat-msgs-tienda-catalogo'
+    || storageKey.startsWith('hc-chat-msgs-tienda-')
 }
 
 function bucket(storageKey: string) {

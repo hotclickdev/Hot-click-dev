@@ -115,8 +115,8 @@ export default function ProductGallery({ product, galeria, activeImg, onSelectIm
             <OptimizedImage
               src={galeria[activeImg]}
               alt={altPrincipal}
-              width={1120}
-              height={1120}
+              anchos={[480, 640, 800, 960, 1200]}
+              sizes="(min-width: 1024px) 644px, 100vw"
               className="size-full object-cover"
               priority={true}
               quality={85}

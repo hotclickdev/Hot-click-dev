@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { crmService } from '@/services/crmService'
 import { useToast } from '@/components/ui/Toast'
 import ClienteDetailModal from '@/components/admin/ClienteDetailModal'
-import { esInactivo30d, mensajeErrorCliente, type ClienteCrm } from './clientes/clientesHelpers'
+import { esInactivo30d, etiquetaCliente, mensajeErrorCliente, type ClienteCrm } from './clientes/clientesHelpers'
 import TextoMas from '@/components/ui/TextoMas'
 import type { Id } from '@/types/api'
 import { formatMiles } from '@/utils/format'
@@ -155,20 +155,13 @@ export default function AdminClientes() {
                 const seg = SEG_META[c.segmento ?? ''] ?? SEG_META.NUEVO
                 return (
                   <tr key={c.id} onClick={() => setSelectedId(c.id)}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`${c.nombre} ${c.apellidoPaterno} ${c.telefono ?? ''}`.trim()}
-                    onKeyDown={(e) => {
-                      if (e.repeat) return
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        setSelectedId(c.id)
-                      }
-                    }}
                     className="cursor-pointer hover:brightness-110 transition-all"
                     style={{ backgroundColor: 'var(--hc-surface)', borderTop: '1px solid var(--hc-border)' }}>
                     <td className="px-4 py-3 font-medium" style={{ color: 'var(--hc-text)' }}>
-                      {c.nombre} {c.apellidoPaterno}
+                      {/* El clic del botón sube a la fila: así se abre con teclado sin cambiar el rol de <tr>. */}
+                      <button type="button" className="text-left font-medium" aria-label={etiquetaCliente(c)}>
+                        {c.nombre} {c.apellidoPaterno}
+                      </button>
                     </td>
                     <td className="px-4 py-3 text-xs" style={{ color: 'var(--hc-muted)' }}>
                       {c.telefono}{c.correo ? ` · ${c.correo}` : ''}

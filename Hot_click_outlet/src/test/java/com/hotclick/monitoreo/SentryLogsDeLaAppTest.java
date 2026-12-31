@@ -174,6 +174,24 @@ class SentryLogsDeLaAppTest {
     }
 
     @Test
+    void excepcionDeBaseEnElHandlerNoLlegaConDatosPersonalesASentry() {
+        String correo = "pii.sentry@correo.com";
+        String cedula = "1-2345-6789";
+        String telefono = "8765-4321";
+        var ex = new org.springframework.dao.DataIntegrityViolationException(
+                "marca-sentry-db could not execute statement",
+                new java.sql.SQLException("ERROR: check constraint\n  Detail: Failing row contains (7, Ana Prueba, "
+                        + cedula + ", " + correo + ", " + telefono + ")"));
+
+        var res = new com.hotclick.config.GlobalExceptionHandler().handleGeneral(ex);
+
+        assertThat(res.getStatusCode().value()).isEqualTo(500);
+        var eventos = CUERPOS.stream().filter(c -> c.contains("marca-sentry-db")).toList();
+        assertThat(eventos).isNotEmpty().allSatisfy(cuerpo -> assertThat(cuerpo)
+                .doesNotContain(correo, cedula, telefono, "8765-4321", "Ana Prueba"));
+    }
+
+    @Test
     void elMismoErrorRepetidoSaleUnaVez() {
         Logger log = LoggerFactory.getLogger("com.hotclick.service.Ejemplo");
         for (int i = 0; i < 5; i++) log.error("marca-repetida");

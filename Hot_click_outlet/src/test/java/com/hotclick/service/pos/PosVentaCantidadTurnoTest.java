@@ -181,6 +181,14 @@ class PosVentaCantidadTurnoTest {
     }
 
     @Test
+    @DisplayName("turno cerrado mientras se cobraba → la venta falla y no queda ligada al turno")
+    void turnoCerradoAlSumar_rechaza() {
+        when(turnoCajaService.actualizarTotales(any(), any(), any())).thenReturn(true);
+        assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
+            .isInstanceOf(com.hotclick.exception.TurnoCajaRequeridoException.class);
+    }
+
+    @Test
     @DisplayName("feliz: turno abierto y cantidad 2 → suma al turno")
     void ventaValida_sumaAlTurno() {
         Pedido p = service.crearVenta(venta(2), 5L, 1L, "caja@test.cr");

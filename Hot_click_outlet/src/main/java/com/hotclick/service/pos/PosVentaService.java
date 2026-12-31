@@ -37,6 +37,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class PosVentaService {
@@ -90,7 +93,10 @@ public class PosVentaService {
         Hibernate.initialize(saved.getItems());
         evictDashboard(empresaId);
         // C-05: dentro de la transacción; si falla, la venta no queda sin turno.
-        turnoCajaService.actualizarTotales(turno.getId(), saved.getMetodoPago(), totales.totalPedido());
+        // Si el turno se cerró mientras se cobraba, la venta se revierte entera.
+        if (turnoCajaService.actualizarTotales(turno.getId(), saved.getMetodoPago(), totales.totalPedido())) {
+            throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO);
+        }
         // A3: la venta queda ligada a su turno para decidir quién la puede anular.
         ventaTurnoRepository.save(new com.hotclick.model.PosVentaTurno(saved.getId(), turno.getId()));
         telegramNotificacionClienteService.notificarVenta(empresaId, saved.getNumeroPedido(),
@@ -290,10 +296,15 @@ public class PosVentaService {
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
         long subtotal = 0;
         List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva = new ArrayList<>();
+        // Una sola consulta para todos los ítems del carrito.
+        Map<Long, Producto> productos = productoRepository.findAllById(
+                dto.getItems().stream().map(PosVentaDTO.Item::getProductoId).collect(Collectors.toList()))
+            .stream()
+            .collect(Collectors.toMap(Producto::getId, Function.identity(), (a, b) -> a));
         for (PosVentaDTO.Item itemDto : dto.getItems()) {
             // L2 (#406): inexistente y de otro negocio dan exactamente la misma respuesta (404, texto fijo).
             Producto producto = PosProductoDeEmpresa.ocultandoExistencia(
-                productoRepository.findById(itemDto.getProductoId()).orElse(null), itemDto.getProductoId(), empresaId);
+                productos.get(itemDto.getProductoId()), itemDto.getProductoId(), empresaId);
             exigirVendiblePorPos(producto);
             int cantidad = cantidadValida(itemDto.getCantidad());
             Integer precio = producto.getPrecioEfectivo();

@@ -39,7 +39,7 @@ public final class ComposicionFondoBlanco {
      */
     public static byte[] prepararEntrada(byte[] original, int ladoMax) throws IOException {
         VALIDADOR.verificarDimensiones(original);
-        BufferedImage img = ImageIO.read(new ByteArrayInputStream(original));
+        BufferedImage img = decodificar(original);
         if (img == null) return original;
         BufferedImage chica = achicar(img, ladoMax);
         return png(chica);
@@ -52,7 +52,7 @@ public final class ComposicionFondoBlanco {
      */
     public static byte[] componerSobreBlanco(byte[] recortePng, int ladoMax) throws IOException {
         VALIDADOR.verificarDimensiones(recortePng);
-        BufferedImage recorte = ImageIO.read(new ByteArrayInputStream(recortePng));
+        BufferedImage recorte = decodificar(recortePng);
         if (recorte == null) throw new IllegalArgumentException("El servicio de fondo no devolvió una imagen");
         BufferedImage chica = achicar(recorte, ladoMax);
         BufferedImage salida = new BufferedImage(chica.getWidth(), chica.getHeight(), BufferedImage.TYPE_INT_RGB);
@@ -65,6 +65,18 @@ public final class ComposicionFondoBlanco {
             g.dispose();
         }
         return jpg(salida, CALIDAD_JPG);
+    }
+
+    /** Decodifica con un permiso del semáforo global de {@link StorageImageValidator}. */
+    private static BufferedImage decodificar(byte[] bytes) throws IOException {
+        try {
+            return StorageImageValidator.conPermisoDeDecodificacion(
+                () -> ImageIO.read(new ByteArrayInputStream(bytes)));
+        } catch (IOException | RuntimeException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IOException(ex);
+        }
     }
 
     static BufferedImage achicar(BufferedImage img, int ladoMax) {

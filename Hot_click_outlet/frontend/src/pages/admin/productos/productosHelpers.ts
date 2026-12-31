@@ -242,7 +242,7 @@ export function formDesdeProducto(p: ProductoAdmin, bodegas: BodegaAdmin[]): Adm
 }
 
 export function metaTitleAuto(nombre: string) {
-  return nombre ? `${nombre} | HotClick Outlet`.slice(0, 60) : ''
+  return nombre ? `${nombre} | HotClick`.slice(0, 60) : ''
 }
 
 export function metaDescriptionAuto(descripcion: string, precioVenta: string | number) {

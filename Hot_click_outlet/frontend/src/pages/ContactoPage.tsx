@@ -35,7 +35,8 @@ export default function ContactoPage() {
       setSent(true)
       toast({ message: t('contacto.successToast'), type: 'success' })
     } catch (err: unknown) {
-      console.error('[ContactoPage] enviar', err)
+      const detalle = (err as { response?: { status?: number } })?.response?.status ?? (err instanceof Error ? err.name : 'error-desconocido')
+      console.error('[ContactoPage] enviar', detalle)
       toast({ message: mensajeErrorApi(err, t('contacto.errorToast')), type: 'error' })
       resetTurnstile()
     } finally {

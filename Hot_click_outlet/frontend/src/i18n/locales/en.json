@@ -1161,8 +1161,8 @@
     "primerApellido": "Last name",
     "segundoApellido": "Second last name",
     "negocio": {
-      "seoTitulo": "Register your business — Sell on HOTCLICK Costa Rica",
-      "seoDescripcion": "Create your store on HOTCLICK. You start on the Emprendedor plan with no sign-up fee; commissions and plans are shown when you register.",
+      "seoTitulo": "Register your business — Sell on HotClick Costa Rica",
+      "seoDescripcion": "Create your store on HotClick. You start on the Emprendedor plan with no sign-up fee; commissions and plans are shown when you register.",
       "badge": "Business registration",
       "tituloRegistra": "Register your",
       "tituloNegocio": "business",
@@ -3116,6 +3116,8 @@
       "pestanaFotos": "Photos",
       "pestana": "Content in review",
       "pestanas": "Moderation view",
+      "cargando": "Loading content in review…",
+      "verMas": "See more",
       "vacio": "There is no content in review.",
       "errorCarga": "Could not load the content in review.",
       "negocio": "Business {{id}}",
@@ -4052,6 +4054,7 @@
       "limpiar": "Clear",
       "limpiarFactura": "Clear ticket",
       "facturaAria": "Ticket",
+      "quitarProducto": "Remove {{nombre}}",
       "vacio": "Tap a product to add it to the ticket",
       "descuentoColon": "Discount ₡",
       "descuentoTope": "The discount can't exceed the subtotal (₡{{max}}). We capped it at that amount.",
@@ -4749,6 +4752,7 @@
       "confirmar": "Confirm",
       "enviando": "Sending…",
       "reenviarCodigo": "Resend code",
+      "codigoNuevoEnviado": "We sent a new code to {{correo}}. It expires in 5 minutes.",
       "vuelta": {
         "hoy": "Welcome back!",
         "ayer": "You're back! We missed you.",
@@ -5249,7 +5253,15 @@
     "error": "The order could not be marked as shipped.",
     "titulo": "Send order",
     "tituloPedido": "Order",
-    "cargando": "Loading order…"
+    "cargando": "Loading order…",
+    "confirmarPago": "Confirm payment received",
+    "confirmar": {
+      "pago": "Did you already receive {{monto}} for this order? Check your account before confirming: this can't be undone.",
+      "pagoSi": "Yes, the payment arrived",
+      "cobro": "Did you collect {{monto}} in cash and hand over the order? This can't be undone.",
+      "cobroSi": "Yes, collected and delivered",
+      "volver": "No, go back"
+    }
   },
   "cuenta": {
     "hola": "Hi, {{nombre}}",
@@ -5643,7 +5655,12 @@
     "motivoMin": "At least {{min}} characters. For example, the ticket number and what you will fix.",
     "confirmarEscritura": "Enable changes",
     "habilitando": "Enabling…",
-    "errorEscritura": "Write mode could not be enabled."
+    "errorEscritura": "Write mode could not be enabled.",
+    "verComoTitulo": "View as the business",
+    "entrar": "Enter the business",
+    "entrando": "Entering…",
+    "errorEntrar": "Could not enter as that business.",
+    "cajaSoloLectura": "Read-only mode: enable write mode to open the register."
   },
   "negocioRapido": {
     "aceptar": {
@@ -5976,6 +5993,14 @@
     "titulo": "Your store’s look",
     "editarDatosTienda": "Edit store details",
     "verTiendaPublica": "View my public store",
+    "visibilidadPublica": {
+      "aviso": "Your store is hidden from the public catalog. Publish it so buyers can find you.",
+      "publicar": "Publish store in the catalog",
+      "pausar": "Pause store in the catalog",
+      "publicada": "Your store is now shown in the catalog",
+      "pausada": "Your store was paused in the catalog",
+      "error": "We couldn’t change your store’s visibility"
+    },
     "subtitulo": "Customize your store: logo, name, colors, pattern and background image. Nothing changes until you save.",
     "cargando": "Loading your store’s look…",
     "errorCargar": "We couldn’t load your store’s look.",

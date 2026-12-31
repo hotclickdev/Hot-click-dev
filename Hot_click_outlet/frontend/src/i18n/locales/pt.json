@@ -1161,8 +1161,8 @@
     "primerApellido": "Sobrenome",
     "segundoApellido": "Segundo sobrenome",
     "negocio": {
-      "seoTitulo": "Cadastre seu negócio — Venda no HOTCLICK Costa Rica",
-      "seoDescripcion": "Crie sua loja no HOTCLICK. Você começa no plano Emprendedor sem taxa de adesão; comissões e planos aparecem ao se cadastrar.",
+      "seoTitulo": "Cadastre seu negócio — Venda no HotClick Costa Rica",
+      "seoDescripcion": "Crie sua loja no HotClick. Você começa no plano Emprendedor sem taxa de adesão; comissões e planos aparecem ao se cadastrar.",
       "badge": "Cadastro de negócio",
       "tituloRegistra": "Cadastre seu",
       "tituloNegocio": "negócio",
@@ -3116,6 +3116,8 @@
       "pestanaFotos": "Fotos",
       "pestana": "Conteúdo em revisão",
       "pestanas": "Visão de moderação",
+      "cargando": "Carregando conteúdo em revisão…",
+      "verMas": "Ver mais",
       "vacio": "Não há conteúdo em revisão.",
       "errorCarga": "Não foi possível carregar o conteúdo em revisão.",
       "negocio": "Negócio {{id}}",
@@ -4052,6 +4054,7 @@
       "limpiar": "Limpar",
       "limpiarFactura": "Limpar fatura",
       "facturaAria": "Fatura",
+      "quitarProducto": "Remover {{nombre}}",
       "vacio": "Toque em um produto para adicioná-lo à fatura",
       "descuentoColon": "Desconto ₡",
       "descuentoTope": "O desconto não pode passar do subtotal (₡{{max}}). Deixamos nesse máximo.",
@@ -4749,6 +4752,7 @@
       "confirmar": "Confirmar",
       "enviando": "Enviando…",
       "reenviarCodigo": "Reenviar código",
+      "codigoNuevoEnviado": "Enviamos um novo código para {{correo}}. Ele vence em 5 minutos.",
       "vuelta": {
         "hoy": "Bem-vindo de volta!",
         "ayer": "Você voltou! Sentimos sua falta.",
@@ -5249,7 +5253,15 @@
     "error": "Não foi possível marcar o pedido como enviado.",
     "titulo": "Enviar pedido",
     "tituloPedido": "Pedido",
-    "cargando": "Carregando pedido…"
+    "cargando": "Carregando pedido…",
+    "confirmarPago": "Confirmar pagamento recebido",
+    "confirmar": {
+      "pago": "Você já recebeu {{monto}} deste pedido? Confira sua conta antes de confirmar: não dá para desfazer.",
+      "pagoSi": "Sim, o pagamento chegou",
+      "cobro": "Você já cobrou {{monto}} em dinheiro e entregou o pedido? Não dá para desfazer.",
+      "cobroSi": "Sim, cobrei e entreguei",
+      "volver": "Não, voltar"
+    }
   },
   "cuenta": {
     "hola": "Olá, {{nombre}}",
@@ -5643,7 +5655,12 @@
     "motivoMin": "Mínimo de {{min}} caracteres. Por exemplo, o número do ticket e o que vai corrigir.",
     "confirmarEscritura": "Habilitar alterações",
     "habilitando": "Ativando…",
-    "errorEscritura": "Não foi possível habilitar o modo de edição."
+    "errorEscritura": "Não foi possível habilitar o modo de edição.",
+    "verComoTitulo": "Ver como o negócio",
+    "entrar": "Entrar no negócio",
+    "entrando": "Entrando…",
+    "errorEntrar": "Não foi possível entrar como esse negócio.",
+    "cajaSoloLectura": "Modo somente leitura: habilite o modo de edição para abrir o caixa."
   },
   "negocioRapido": {
     "aceptar": {
@@ -5976,6 +5993,14 @@
     "titulo": "Aparência da sua loja",
     "editarDatosTienda": "Editar dados da loja",
     "verTiendaPublica": "Ver minha loja pública",
+    "visibilidadPublica": {
+      "aviso": "Sua loja está oculta do catálogo público. Publique-a para que os compradores possam encontrá-la.",
+      "publicar": "Publicar loja no catálogo",
+      "pausar": "Pausar loja no catálogo",
+      "publicada": "Sua loja já aparece no catálogo",
+      "pausada": "Sua loja ficou pausada no catálogo",
+      "error": "Não foi possível alterar a visibilidade da sua loja"
+    },
     "subtitulo": "Personalize sua loja: logo, nome, cores, padrão e imagem de fundo. Nada muda até você salvar.",
     "cargando": "Carregando a aparência…",
     "errorCargar": "Não foi possível carregar a aparência da sua loja.",

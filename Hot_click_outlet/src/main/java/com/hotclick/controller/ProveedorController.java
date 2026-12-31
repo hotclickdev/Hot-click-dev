@@ -161,9 +161,7 @@ public class ProveedorController {
             proveedorRepository.save(p);
             return ResponseEntity.ok(ResponseDTO.success("Proveedor eliminado", null));
         } catch (RuntimeException e) {
-            log.warn("No se pudo eliminar el proveedor {}: {}", p.getId(), e.getClass().getSimpleName());
-            return ResponseEntity.badRequest()
-                .body(ResponseDTO.error("No se pudo eliminar el proveedor. Intentá de nuevo."));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 }
