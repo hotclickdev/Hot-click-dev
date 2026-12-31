@@ -4,7 +4,7 @@ Fecha: 5 de octubre de 2026.
 Rama: `menu-admin-nuevo`.  
 Estado: diseño. No hay código, rutas ni permisos nuevos en este documento.
 
-El inventario de pantallas y APIs está en [`AUDITORIA_MENU_ADMIN.md`](../../AUDITORIA_MENU_ADMIN.md). Este documento no lo copia. Donde los dos choquen, gana este: la consola de HotClick se diseña por dominios del negocio, y el menú actual de `/admin` queda como legado.
+El inventario de pantallas y APIs está en [`AUDITORIA_MENU_ADMIN.md`](../archivo/AUDITORIA_MENU_ADMIN.md). Este documento no lo copia. Donde los dos choquen, gana este: la consola de HotClick se diseña por dominios del negocio, y el menú actual de `/admin` queda como legado.
 
 Así debería funcionar el Admin de HotClick durante los próximos años: una consola de la empresa operadora, separada de la consola de cada negocio, con ocho dominios, colas de decisión en el inicio, y auditoría en cada acción crítica.
 

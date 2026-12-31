@@ -248,7 +248,8 @@ export function TicketDrawer(props: TicketProps & { onClose: () => void }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [props.onClose])
   return (
-    <div className="fixed inset-0 z-20 md:hidden" role="dialog" aria-modal="true" aria-label={t('pos.venta.facturaAria')}>
+    // z-50: por encima del botón flotante de accesibilidad (z-40), que tapaba el de quitar (US-03).
+    <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label={t('pos.venta.facturaAria')}>
       <button type="button" className="absolute inset-0 bg-[rgba(20,23,28,0.45)]" aria-label={t('pos.common.cerrar')} onClick={props.onClose} />
       <div
         ref={panelRef}

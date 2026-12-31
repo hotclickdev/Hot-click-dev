@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { Id } from '@/types/api'
 import { formatMontoPos, type ItemCarritoPos } from './posHelpers'
 import { CloseIcon, PackageIcon } from './posIcons'
@@ -7,6 +8,7 @@ export default function CartItem({ item, onSetCantidad, onRemove }: {
   onSetCantidad: (id: Id | undefined, val: string | number) => void
   onRemove: (id: Id | undefined) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="rounded-xl p-3 flex gap-3 group"
       style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)' }}>
@@ -22,24 +24,27 @@ export default function CartItem({ item, onSetCantidad, onRemove }: {
           <p className="text-xs font-semibold line-clamp-2 leading-tight" style={{ color: 'var(--hc-text)' }}>
             {item.nombre}
           </p>
+          {/* US-03: siempre visible y de 44 px; en celular no hay ratón que lo muestre. */}
           <button type="button" onClick={() => onRemove(item.id)}
-            className="w-5 h-5 rounded-lg flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-            style={{ backgroundColor: 'rgba(239,68,68,0.15)', color: '#f87171' }}>
-            <CloseIcon />
+            aria-label={t('pos.venta.quitarProducto', { nombre: item.nombre })}
+            className="size-11 -mr-2 -mt-2 flex items-center justify-center shrink-0 text-hc-danger">
+            <span className="size-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--hc-danger-bg)' }}>
+              <CloseIcon />
+            </span>
           </button>
         </div>
 
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => onSetCantidad(item.id, item.cantidad - 1)} disabled={item.cantidad <= 1}
+            <button type="button" onClick={() => onSetCantidad(item.id, item.cantidad - 1)} disabled={item.cantidad <= 1} aria-label={t('cart.menosUno', { nombre: item.nombre })}
               className="w-6 h-6 rounded-md font-bold text-sm flex items-center justify-center disabled:opacity-30"
               style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-text)' }}>−</button>
-            <input type="number" min={1} value={item.cantidad}
+            <input type="number" min={1} value={item.cantidad} aria-label={item.nombre}
               data-pos-qty
               onChange={e => onSetCantidad(item.id, e.target.value)}
               className="w-10 text-center text-xs font-bold rounded-md outline-none"
               style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)', padding: '3px 0' }}/>
-            <button type="button" onClick={() => onSetCantidad(item.id, item.cantidad + 1)} disabled={item.cantidad >= item.stockActual}
+            <button type="button" onClick={() => onSetCantidad(item.id, item.cantidad + 1)} disabled={item.cantidad >= item.stockActual} aria-label={t('cart.masUno', { nombre: item.nombre })}
               className="w-6 h-6 rounded-md font-bold text-sm flex items-center justify-center disabled:opacity-30"
               style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-text)' }}>+</button>
           </div>

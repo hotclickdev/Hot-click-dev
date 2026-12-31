@@ -21,6 +21,7 @@ export const CAPACIDAD_POR_SEGMENTO: Readonly<Record<string, Capacidad>> = {
   encargos: 'pedidos',
   productos: 'productos',
   etiquetas: 'productos',
+  contenido: 'productos',
   bodegas: 'stock',
   tienda: 'visibilidad',
   // El servidor exige ser dueño (el ADMIN de equipo recibiría 403): capacidad solo del dueño.
@@ -33,7 +34,15 @@ export const CAPACIDAD_POR_SEGMENTO: Readonly<Record<string, Capacidad>> = {
   sucursales: 'sucursales',
   // Vincular Telegram es del dueño en el servidor (403 al EDITOR, matriz QA B-2b).
   telegram: 'panel',
+  // Armar la tienda es del dueño: un miembro del equipo no configura el negocio desde cero.
+  'negocio-rapido': 'panel',
 }
+
+/** Segmentos que ve todo el equipo a propósito (ninguno pide capacidad en `CAPACIDAD_POR_SEGMENTO`). */
+export const SEGMENTOS_PARA_TODOS: readonly string[] = [
+  '', 'opciones', 'perfil', 'notificaciones', 'ayuda', 'consultas', 'carrito', 'compra-ok',
+  'proximamente',
+]
 
 /** Sin `capacidades` (dueño antiguo sin membresía o sesión anterior a este cambio) no se recorta nada. */
 export function puede(capacidades: readonly string[] | null | undefined, cap: Capacidad): boolean {

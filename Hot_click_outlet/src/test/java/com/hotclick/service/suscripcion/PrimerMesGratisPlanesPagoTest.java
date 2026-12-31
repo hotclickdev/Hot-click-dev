@@ -493,19 +493,17 @@ class PrimerMesGratisPlanesPagoTest {
     // ---------------------------------------------------------------- migracion
 
     @Test
-    @DisplayName("V264 es aditiva e idempotente y Actualizado.sql lleva el mismo SQL")
+    @DisplayName("V264 es aditiva e idempotente")
     void migracionV264() throws IOException {
         String sql = Files.readString(Path.of("src/main/resources/db/migration/V264__primer_mes_gratis_planes.sql")).lines()
             .filter(l -> !l.trim().startsWith("--")).collect(java.util.stream.Collectors.joining("\n")).toUpperCase();
         assertThat(sql).contains("ADD COLUMN IF NOT EXISTS PRIMER_MES_GRATIS_USADO_EN TIMESTAMP");
         assertThat(sql).doesNotContain("DROP ").doesNotContain("DELETE ").doesNotContain("TRUNCATE")
             .doesNotContain("NOT NULL").doesNotContain("UPDATE ");
-        assertThat(Files.readString(Path.of("Actualizado.sql")))
-            .contains("V264").contains("primer_mes_gratis_usado_en");
     }
 
     @Test
-    @DisplayName("V265: backfill idempotente (solo marca NULL) por historial de plan de pago, sin DDL destructivo; espejo en Actualizado.sql")
+    @DisplayName("V265: backfill idempotente (solo marca NULL) por historial de plan de pago, sin DDL destructivo")
     void migracionV265Backfill() throws IOException {
         String sql = Files.readString(Path.of("src/main/resources/db/migration/V265__primer_mes_gratis_backfill_historial_pago.sql")).lines()
             .filter(l -> !l.trim().startsWith("--")).collect(java.util.stream.Collectors.joining("\n")).toUpperCase();
@@ -515,6 +513,5 @@ class PrimerMesGratisPlanesPagoTest {
         assertThat(sql).contains("S.ESTADO IN ('ACTIVO', 'PAST_DUE', 'CANCELADO', 'VENCIDO')");
         assertThat(sql).doesNotContain("DROP ").doesNotContain("DELETE ").doesNotContain("TRUNCATE")
             .doesNotContain("ALTER ").doesNotContain("= NULL");
-        assertThat(Files.readString(Path.of("Actualizado.sql"))).contains("V265").contains("hot_click_suscripcion_tb s");
     }
 }

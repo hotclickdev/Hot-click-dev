@@ -56,18 +56,24 @@ public class EmbeddingIndexerService {
 
     // ── Batch nocturno ────────────────────────────────────────────────────────
 
-    // Cron escalonado respecto a los schedulers existentes:
+    // Cron escalonado respecto a los schedulers existentes (hora de Costa Rica):
     //   2:30 → data_retention
-    //   3:00 → billing_renewal / abc_analysis
-    //   3:30 → productos_inactivos
-    //   4:00 → embedding_indexer_job  (aquí)
+    //   3:15 → wa_mensaje_log_retencion
+    //   3:20 → suscripcion_emprendedor
+    //   3:30 → trial_emprendedor
+    //   3:40 → telegram_update_dedup
+    //   4:00 → abc_analysis
+    //   4:15 → billing_renewal
+    //   4:30 → refresh_token_cleanup
+    //   4:45 → productos_inactivos
+    //   5:00 → embedding_indexer_job  (aquí)
     //
     // lockAtMostFor="PT15M": si el pod muere, el lock se libera y otro pod puede
     //   tomar el trabajo tras 15 minutos — evita que quede bloqueado para siempre.
     // lockAtLeastFor="PT5M": evita que un segundo pod comience inmediatamente si
     //   el job termina en segundos (ej. cuando no hay nada que indexar).
 
-    @Scheduled(cron = "${rag.indexer.cron:0 0 4 * * *}")
+    @Scheduled(cron = "${rag.indexer.cron:0 0 5 * * *}", zone = com.hotclick.utils.Constants.ZONA_CR_ID)
     @SchedulerLock(name = "embedding_indexer_job",
                    lockAtMostFor = "PT15M",
                    lockAtLeastFor = "PT5M")
@@ -152,7 +158,14 @@ public class EmbeddingIndexerService {
             return;
         }
         try {
-            String  texto  = construirTextoIndexadoDesdeEvento(event);
+            String texto = construirTextoIndexadoDesdeEvento(event);
+            // El texto no incluye precio ni stock: si solo cambiaron esos campos,
+            // el embedding vigente sigue siendo válido y no se gasta cuota del proveedor.
+            if (estaIndexadoAlDia(event, texto)) {
+                log.debug("[embedding] Producto id={} sin cambios de texto — no se vuelve a indexar",
+                    event.getProductoId());
+                return;
+            }
             float[] vector = embeddingService.generarEmbedding(texto);
             embeddingRepo.upsertEmbedding(
                 event.getProductoId(), event.getEmpresaId(), vector, texto);
@@ -161,6 +174,19 @@ public class EmbeddingIndexerService {
         } catch (Exception e) {
             log.warn("[embedding] Fallo al indexar producto id={} desde evento: {}",
                 event.getProductoId(), e.getMessage());
+        }
+    }
+
+    // Si la verificación falla (BD caída, timeout) se indexa igual — el mismo
+    // comportamiento de siempre. Un fallo aquí nunca debe afectar el guardado.
+    private boolean estaIndexadoAlDia(ProductoGuardadoEvent event, String texto) {
+        try {
+            return embeddingRepo.existeIndexadoAlDia(
+                event.getProductoId(), event.getEmpresaId(), texto);
+        } catch (Exception e) {
+            log.debug("[embedding] Chequeo de texto al día falló ({}) — se indexa igual",
+                e.getClass().getSimpleName());
+            return false;
         }
     }
 

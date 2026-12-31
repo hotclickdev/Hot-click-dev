@@ -5,6 +5,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
+import { listaPrecarga, type ChunkPrecarga } from './precargaRutas'
+import { NAVIGATE_FALLBACK_DENYLIST } from './src/config/pwaNavigateFallback'
 
 const directorioFrontend = path.dirname(fileURLToPath(import.meta.url))
 
@@ -39,6 +41,22 @@ function injectSiteVerification() {
         '    <link rel="alternate" type="application/rss+xml" title="Google Merchant Center" href="https://hotclick.lat/api/public/feed/shopping.xml" />',
       ].filter(Boolean).join('\n')
       return html.replace('    <!-- HC_SEO_BLOCK_END -->', `${tags}\n    <!-- HC_SEO_BLOCK_END -->`)
+    },
+  }
+}
+
+/** Deja en el index.html qué archivos pide cada ruta de entrada; `/js/arranque.js` los precarga (LCP, N-014). */
+function precargaDeRutas() {
+  return {
+    name: 'precarga-de-rutas',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string, ctx: { bundle?: Record<string, { type: string }> }) {
+        if (!ctx.bundle) return html
+        const chunks = Object.values(ctx.bundle).filter((c) => c.type === 'chunk') as unknown as ChunkPrecarga[]
+        const datos = JSON.stringify(listaPrecarga(chunks, html))
+        return html.replace('<script async src="/js/arranque.js">', `<script type="application/json" id="hc-precarga">${datos}</script>\n    $&`)
+      },
     },
   }
 }
@@ -179,15 +197,6 @@ export const reglasRuntimeCaching: ReglaCache[] = [
     },
   },
   {
-    urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
-    handler: 'CacheFirst',
-    options: {
-      cacheName: 'supabase-images',
-      expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 200 },
-      cacheableResponse: { statuses: [0, 200] },
-    },
-  },
-  {
     urlPattern: ({ url }) => url.pathname.startsWith('/api/img'),
     handler: 'CacheFirst',
     options: {
@@ -219,6 +228,7 @@ export default defineConfig({
     aliasNsfwjs(),
     textosEsResto(),
     injectSiteVerification(),
+    precargaDeRutas(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -274,7 +284,7 @@ export default defineConfig({
         // para-negocios/: landing estática servida por Spring (LandingParaNegociosController), no es de la app.
         globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**', 'assets/aviso-desnudez-*', 'assets/modelos/**', 'para-negocios/**'],
         // Sin esto, el SW respondería /para-negocios con el index.html de la SPA.
-        navigateFallbackDenylist: [/^\/para-negocios(\/|$)/],
+        navigateFallbackDenylist: NAVIGATE_FALLBACK_DENYLIST,
         runtimeCaching: reglasRuntimeCaching,
       },
       devOptions: {

@@ -19,4 +19,4 @@ permission denied to create extension "vector"
 
 Con la extensión ya creada, V62 la encuentra y sigue sin pedir permisos extra.
 
-Este paso también figura en el checklist de deploy de [docs/security/production-hardening.md](../security/production-hardening.md).
+Este paso también figura en el checklist privado de deploy.

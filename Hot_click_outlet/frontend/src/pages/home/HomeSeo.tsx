@@ -15,6 +15,7 @@ export default function HomeSeo({ destacados = [] }: { destacados?: Producto[] }
       <Seo
         title={t('home.seoTitle')}
         description={t('home.seoDescription')}
+        url="https://hotclick.lat/"
         type="website"
       />
       <Helmet>

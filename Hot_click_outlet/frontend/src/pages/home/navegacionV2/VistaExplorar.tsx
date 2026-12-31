@@ -14,6 +14,7 @@ import TarjetaContenido from './TarjetaContenido'
 import { useContenidoLista } from './useContenidoLista'
 import { interesesDeContenido, mezclarMuro } from './navV2Helpers'
 import AvatarTienda from './AvatarTienda'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 const MARGEN = 'px-4 lg:px-8 xl:px-[max(120px,calc((100%_-_1200px)/2))]'
 const VIGENCIA_MS = 60_000
@@ -33,7 +34,7 @@ function TiendaDestacada({ negocio }: { negocio: NegocioDestacado }) {
       <Link to={`/tienda/${encodeURIComponent(negocio.slug)}`} className="flex overflow-hidden rounded-[14px] border border-hc-n-200 bg-hc-n-0 max-sm:flex-col">
         {negocio.fotoPortada && (
           <span className="block aspect-[16/9] bg-hc-n-100 sm:aspect-auto sm:w-[320px] sm:shrink-0">
-            <img src={negocio.fotoPortada} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+            <ImagenLiviana src={negocio.fotoPortada} anchos={[320, 480, 640, 960]} sizes="(min-width: 640px) 320px, 100vw" alt="" className="size-full object-cover" />
           </span>
         )}
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">

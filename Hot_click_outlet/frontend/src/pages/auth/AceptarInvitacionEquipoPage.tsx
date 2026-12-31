@@ -101,7 +101,7 @@ export default function AceptarInvitacionEquipoPage() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col gap-4 px-4 py-10">
-      <Seo title={t('register.invitacion.titulo')} description={t('register.invitacion.seoDescripcion')} noindex />
+      <Seo title={`${t('register.invitacion.titulo')} | HotClick`} description={t('register.invitacion.seoDescripcion')} noindex />
       <h1 className="font-display text-[22px] font-bold text-hc-n-900">{t('register.invitacion.titulo')}</h1>
       {estado === 'cargando' && <p className="text-sm text-hc-n-600">Cargando…</p>}
       {estado === 'invalida' && (

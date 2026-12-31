@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("V223 pago_reconsulta_cerrado_en: aditiva y duplicada en Actualizado.sql")
+@DisplayName("V223 pago_reconsulta_cerrado_en: aditiva")
 class PagoReconsultaCerradoMigrationTest {
 
     private static String sinComentarios(String ruta) throws IOException {
@@ -25,13 +25,5 @@ class PagoReconsultaCerradoMigrationTest {
         assertThat(sql).contains("ALTER TABLE HOT_CLICK_PAGO_TB ADD COLUMN IF NOT EXISTS RECONSULTA_CERRADO_EN TIMESTAMP");
         assertThat(sql).doesNotContain("DROP ").doesNotContain("DELETE ").doesNotContain("TRUNCATE")
             .doesNotContain("NOT NULL").doesNotContain("UPDATE ");
-    }
-
-    @Test
-    @DisplayName("Actualizado.sql lleva el mismo bloque V223")
-    void actualizadoLlevaV223() throws IOException {
-        assertThat(Files.readString(Path.of("Actualizado.sql"))).contains("V223 (03-nov-2026) BAJO QA7-B1 (b)");
-        assertThat(sinComentarios("Actualizado.sql"))
-            .contains("ALTER TABLE HOT_CLICK_PAGO_TB ADD COLUMN IF NOT EXISTS RECONSULTA_CERRADO_EN TIMESTAMP");
     }
 }

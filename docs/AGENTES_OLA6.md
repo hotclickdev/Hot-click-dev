@@ -10,7 +10,7 @@ Scripts: `scripts/eng-gates/` (`ola6-lib`, `k6-hikari-regression`, `bundle-lint-
 
 | ID | Workflow | Trigger | Qué hace | Skip |
 | --- | --- | --- | --- | --- |
-| **S6** | `k6-hikari-regression.yml` | Lunes 09:00 CR (15:00 UTC) + dispatch | Parsea umbrales p95/`http_req_failed` de `loadtest/` y `performance/k6/` (F29). Smoke **mínimo** contra mock local, o contra `K6_BASE_URL` de staging si el secreto existe. Issue si no hay URL (instrucciones + baseline) o si p95/error superan `scripts/eng-gates/baselines/k6-hikari.json`. **No pega `hotclick.lat` / `<IP_EC2_RESPALDO>`** salvo `K6_ALLOW_PRODUCTION=1`. Hikari: lee pool size + campos F29; no llama `/api/admin/observabilidad` (pide JWT admin). | `skip-k6-hikari` |
+| **S6** | `k6-hikari-regression.yml` | Lunes 09:00 CR (15:00 UTC) + dispatch | Parsea umbrales p95/`http_req_failed` de `performance/k6/` (F29). Smoke **mínimo** contra mock local, o contra `K6_BASE_URL` de staging si el secreto existe. Issue si no hay URL (instrucciones + baseline) o si p95/error superan `scripts/eng-gates/baselines/k6-hikari.json`. **No pega `hotclick.lat` / `<IP_EC2_RESPALDO>`** salvo `K6_ALLOW_PRODUCTION=1`. Hikari: lee pool size + campos F29; no llama `/api/admin/observabilidad` (pide JWT admin). | `skip-k6-hikari` |
 | **S9** | `bundle-lint-ci.yml` | Lunes 09:15 CR + dispatch | Corre **`pnpm lint:ci`** (allowlist chico) vs `pnpm lint` (`eslint .`). Mide chunks JS en `static/assets`. Issue con cobertura del allowlist y chunks sobre umbral. **No** mass-enable eslint. | `skip-bundle-lint` |
 | **S10** | `god-class-extract.yml` | Miércoles 09:00 CR + dispatch | Top ~15 archivos por LOC (Java main + `frontend/src`). Propone **un** extract move-only fuera de `Payment*`/`Auth*`/`Pos*`. Issue con paths + LOC. **No** PR de refactor masivo. | `skip-god-class` |
 | **S11** | `hacienda-xml-drift.yml` | Jueves 08:00 CR + dispatch | Diff `factura-muestra.xml` + XSD subset vs `XmlFacturaBuilder` / `FacturacionService`. Issue si faltan campos XSD requeridos. Heurística de tags. No pega Hacienda. | `skip-hacienda-xml` |
@@ -27,7 +27,7 @@ Scripts: `scripts/eng-gates/` (`ola6-lib`, `k6-hikari-regression`, `bundle-lint-
 | **E3** SPA en el PR (`pnpm build` si falta `static/`) · **D3** heartbeat diario | **E13** recordatorio en el **push a master** (comentario al SHA) |
 | **D7** i18n drift **diario** → Issue del árbol | **E17** gate del **diff del PR** |
 | **S1** lote Sonar ≥200 LOC · **SCALE1** findAll semanal | **S10** top LOC + **una** propuesta move-only |
-| **S3** mapa E2E · F29 `performance/k6/` + `loadtest/` | **S6** smoke k6/Hikari vs **baseline commiteado** |
+| **S3** mapa E2E · F29 `performance/k6/` | **S6** smoke k6/Hikari vs **baseline commiteado** |
 | `ci.yml` no corre `lint:ci` como awareness de cobertura | **S9** lint:ci real + tamaño de chunks |
 | **D9** cuota AI (SELECT, skip sin DB) | **S12** lag embeddings (mismo patrón de secretos, otra query) |
 | Gitleaks PR-scoped (`gitleaks-scan.sh`) | Sin keys `sk_*` ni placeholders de alta entropía en tests/baseline |
@@ -58,7 +58,7 @@ Ningún secreto va en git. `GITHUB_TOKEN` automático alcanza para Issues/coment
 
 ## Baseline k6
 
-`scripts/eng-gates/baselines/k6-hikari.json` (p95 1500 ms, error_rate 0.02 — alineado a `loadtest/k6-pos-checkout.js`). F29 `checkout-concurrente.js` es más estricto (500 ms / 1%) y queda documentado; el smoke CI no usa ese bar porque corre 1 VU contra mock/health.
+`scripts/eng-gates/baselines/k6-hikari.json` (p95 1500 ms, error_rate 0.02 — alineado a `performance/k6/k6-pos-checkout.js`). F29 `checkout-concurrente.js` es más estricto (500 ms / 1%) y queda documentado; el smoke CI no usa ese bar porque corre 1 VU contra mock/health.
 
 Smoke: `scripts/eng-gates/fixtures/k6-smoke.js` (GET `/api/health`, sin JWT).
 

@@ -44,7 +44,8 @@ async function productoActual(productoId: ItemCarritoAbandonado['productoId']): 
     const { data } = await productService.getById(productoId)
     return data ?? null
   } catch (err) {
-    console.warn('[RecuperarCarrito] producto no disponible', productoId, err)
+    const detalle = (err as { response?: { status?: number } })?.response?.status ?? (err instanceof Error ? err.name : 'error-desconocido')
+    console.warn('[RecuperarCarrito] producto no disponible', productoId, detalle)
     return null
   }
 }
@@ -77,7 +78,8 @@ export function useCarritoRecuperado(token: string | undefined) {
         setEstado(resultado.some(estaDisponible) ? 'listo' : 'error')
       })
       .catch((err: unknown) => {
-        console.warn('[RecuperarCarrito] enlace inválido o vencido', err)
+        const detalle = (err as { response?: { status?: number } })?.response?.status ?? (err instanceof Error ? err.name : 'error-desconocido')
+        console.warn('[RecuperarCarrito] enlace inválido o vencido', detalle)
         if (vigente) setEstado('error')
       })
     return () => { vigente = false }
