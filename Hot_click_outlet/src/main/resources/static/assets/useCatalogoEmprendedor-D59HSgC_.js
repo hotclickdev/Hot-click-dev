@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-jKumlisO.js";function t(){return e()}export{t};
