@@ -1,6 +1,7 @@
 package com.hotclick.security;
 
 import com.hotclick.service.SecurityAuditService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -94,6 +95,10 @@ import java.util.Map;
  *   /api/public/**                 →  60 / 60s
  *   /api/tienda/**                 → 120 / 60s
  *   /api/productos/**              → 120 / 60s
+ *
+ * Además, tope por DÍA (hotclick.ratelimit.catalogo-dia.max; 0 = apagado, el valor por defecto) para las
+ * lecturas del catálogo SIN sesión (/api/productos, /api/tienda y /api/marketplace): un solo bucket por IP.
+ * Con un token propio válido no aplica.
  */
 public class RateLimitingFilter extends OncePerRequestFilter {
 
@@ -102,6 +107,13 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     @Autowired private SecurityAuditService auditService;
     @Autowired private RateLimiter          rateLimiter;
     @Autowired private ClientIpResolver     clientIpResolver;
+    @Autowired(required = false) private JwtUtil jwtUtil;
+
+    // Tope por día y por IP del catálogo sin sesión. 0 = apagado: se enciende con RL_CATALOGO_DIA_MAX.
+    @Value("${hotclick.ratelimit.catalogo-dia.max:0}") private int catalogoDiaMax;
+    private static final int CATALOGO_DIA_VENTANA = 86_400;
+    private static final List<String> RUTAS_CATALOGO =
+        List.of("/api/productos", "/api/tienda", "/api/marketplace");
 
     // Topes de /2fa/setup|activate|disable por IP. Configurables en application.properties
     // (hotclick.ratelimit.2fa-*); el valor del inicializador aplica si el filtro se crea sin Spring.
@@ -315,6 +327,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         "Demasiados intentos. Esperá un momento antes de volver a intentar.";
     private static final String MSG_SOLICITUDES =
         "Demasiadas solicitudes. Esperá un momento antes de volver a intentar.";
+    private static final String MSG_TOPE_DIARIO =
+        "Llegaste al límite de consultas de hoy. Volvé a intentar mañana o iniciá sesión.";
 
     // Configuración pública de solo lectura (igual para todos, sin datos de usuario): el checkout y cada página
     // las piden, y una IP compartida (CGNAT móvil) agotaba el tope de /api/public. Bucket propio y generoso;
@@ -403,6 +417,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                     break; // first prefix wins
                 }
             }
+            // Después del tope por minuto: lo ya rechazado no gasta el cupo del día.
+            if (!permiteCatalogoDelDia(request, response, path, ip)) return;
         } else if ("DELETE".equalsIgnoreCase(method)) {
             String ip = clientIpResolver.resolve(request);
             for (PrefixLimit pl : DELETE_PREFIX_LIMITS) {
@@ -416,6 +432,31 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
 
         chain.doFilter(request, response);
+    }
+
+    private boolean permiteCatalogoDelDia(HttpServletRequest request, HttpServletResponse response,
+                                          String path, String ip) throws IOException {
+        if (catalogoDiaMax <= 0 || !esRutaCatalogo(path) || tieneTokenValido(request)) return true;
+        String key = "ip:" + IpParaLlave.clave(ip) + ":GET:dia:catalogo";
+        Limit limite = new Limit(catalogoDiaMax, CATALOGO_DIA_VENTANA);
+        return permite(response, key, limite, ip, path, "GET dia ", MSG_TOPE_DIARIO);
+    }
+
+    /** El stream de stock se reconecta solo: no es una lectura del catálogo. */
+    private static boolean esRutaCatalogo(String path) {
+        if (path.endsWith("/stock-stream")) return false;
+        return RUTAS_CATALOGO.stream().anyMatch(p -> path.equals(p) || path.startsWith(p + "/"));
+    }
+
+    /** Firma y vigencia del token propio; este filtro corre antes que JwtRequestFilter. */
+    private boolean tieneTokenValido(HttpServletRequest request) {
+        String cabecera = request.getHeader("Authorization");
+        if (jwtUtil == null || cabecera == null || !cabecera.startsWith("Bearer ")) return false;
+        try {
+            return jwtUtil.extractUsername(cabecera.substring(7)) != null;
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /** True si la petición cabe en el tope; si no, deja escrita la respuesta 429 y la auditoría. */
