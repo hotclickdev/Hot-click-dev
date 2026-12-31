@@ -18,13 +18,13 @@ rules:
       - pattern-not-inside: |
           $RET $METODO(...) {
             ...
-            <... $SCOPE.assertCanAccess(...) ...>;
+            $SCOPE.assertCanAccess(...);
             ...
           }
       - pattern-not-inside: |
           $RET $METODO(...) {
             ...
-            <... $SCOPE.assertCanAccessNullable(...) ...>;
+            $SCOPE.assertCanAccessNullable(...);
             ...
           }
 

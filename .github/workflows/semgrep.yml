@@ -24,15 +24,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Temporal. Solo mira semgrep/hotclick.java (código inventado), así que puede mostrarse en el registro.
-      - name: Diagnóstico — validez de las reglas
-        run: semgrep --validate --metrics=off --config semgrep/hotclick.yaml || true
-
-      - name: Diagnóstico — reglas y variantes sobre el archivo de casos
-        run: |
-          semgrep scan --metrics=off --config semgrep/hotclick.yaml semgrep/hotclick.java || true
-          semgrep scan --metrics=off --config semgrep-diagnostico/variantes.yaml semgrep/hotclick.java || true
-
       # Esto sí falla el job: una regla que dejó de detectar su caso no sirve.
       - name: Probar las reglas contra sus casos
         run: semgrep --test --metrics=off semgrep/
