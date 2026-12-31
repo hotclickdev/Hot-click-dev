@@ -1,5 +1,6 @@
 package com.hotclick.service.wallet;
 
+import com.hotclick.model.MetodoCobro;
 import com.hotclick.model.PayoutRequest;
 import com.hotclick.model.WalletTransaccion;
 import com.hotclick.repository.MetodoCobroRepository;
@@ -49,7 +50,7 @@ public class WalletPayoutAdminService {
             !PayoutRequest.EN_PROCESO.equals(pr.getEstado())) {
             throw new IllegalStateException("El payout ya fue " + pr.getEstado());
         }
-        exigirCuentaAprobada(pr.getEmpresaId());
+        exigirCuentaAprobada(pr);
 
         walletRepo.bloquearFila(pr.getEmpresaId());
         int filas = walletRepo.confirmarPayout(pr.getEmpresaId(), pr.getMonto());
@@ -83,17 +84,35 @@ public class WalletPayoutAdminService {
         return pr;
     }
 
-    private void exigirCuentaAprobada(Long empresaId) {
-        var activos = metodoRepo.findActivosByEmpresaId(empresaId);
+    /**
+     * Se valida la cuenta a la que va ESTE retiro: su destino es una copia del día en que se pidió. Si desde
+     * entonces la cuenta se dio de baja o cambió de número, no se paga: se rechaza y se vuelve a pedir.
+     * Los retiros anteriores sin cuenta guardada siguen exigiendo alguna cuenta aprobada.
+     */
+    private void exigirCuentaAprobada(PayoutRequest pr) {
+        var activos = metodoRepo.findActivosByEmpresaId(pr.getEmpresaId());
         // seg-altos-2 (d): sin cuenta registrada no se paga (antes pasaba de largo).
         if (activos.isEmpty()) throw new IllegalStateException("No hay cuenta de cobro aprobada.");
-        var cuenta = activos.stream().filter(metodo -> !metodo.isEnRevision()).findFirst().orElse(null);
+        Long cuentaId = pr.getMetodoCobroId();
+        var cuenta = activos.stream()
+            .filter(metodo -> !metodo.isEnRevision())
+            .filter(metodo -> cuentaId == null || cuentaId.equals(metodo.getId()))
+            .findFirst().orElse(null);
         if (cuenta == null) {
             throw new IllegalStateException("No hay cuenta de cobro aprobada.");
+        }
+        if (cuentaId != null && !mismoDestino(pr, cuenta)) {
+            throw new IllegalStateException("La cuenta de cobro cambió desde que se pidió el retiro. "
+                + "Rechazalo para que se pida de nuevo.");
         }
         if (QuincenaCalculo.registradaEnQuincena(cuenta.getFechaCreacion(), LocalDate.now(Constants.ZONA_CR))) {
             throw new IllegalStateException("La cuenta se registró en esta quincena. Entra en la siguiente.");
         }
+    }
+
+    private static boolean mismoDestino(PayoutRequest pr, MetodoCobro cuenta) {
+        String destino = MetodoCobro.TIPO_SINPE.equals(cuenta.getTipo()) ? pr.getDestinoSinpe() : pr.getDestinoIban();
+        return destino != null && destino.equals(cuenta.getDestino());
     }
 
     @Transactional
