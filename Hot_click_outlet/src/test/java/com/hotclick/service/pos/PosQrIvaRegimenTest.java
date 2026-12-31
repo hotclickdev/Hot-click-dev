@@ -61,6 +61,8 @@ class PosQrIvaRegimenTest {
         when(usuarioRepo.findById(5L)).thenReturn(Optional.of(new Usuario()));
         when(empresaRepo.findById(1L)).thenReturn(Optional.of(empresa));
         when(posQrRepo.save(any(PosQrSesion.class))).thenAnswer(i -> i.getArgument(0));
+        when(bodegaRepo.findByEmpresaIdAndEstado(1L, Constants.ESTADO_ACTIVO))
+            .thenReturn(List.of(new com.hotclick.model.Bodega()));
     }
 
     private PosQrSesion crear(boolean factura) {

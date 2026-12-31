@@ -86,6 +86,19 @@ public class PosQrSessionService {
         }
     }
 
+    /**
+     * La venta se registra después de cobrar ({@link PosQrPedidoFactory#resolverBodega}): la bodega se revisa antes,
+     * con la misma regla, para no generar un QR cuya venta no se podría guardar.
+     */
+    private void exigirBodegaParaLaVenta(Long bodegaId, Long empresaId) {
+        if (bodegaId != null) {
+            PosProductoDeEmpresa.ocultandoExistenciaBodega(
+                bodegaRepo.findById(bodegaId).orElse(null), bodegaId, empresaId);
+        } else if (bodegaRepo.findByEmpresaIdAndEstado(empresaId, Constants.ESTADO_ACTIVO).isEmpty()) {
+            throw new IllegalStateException("No hay bodega configurada");
+        }
+    }
+
     @Transactional
     @SuppressWarnings("java:S107")
     public PosQrSesion crearSesion(Long usuarioId, Long empresaId, Long turnoId,
@@ -125,6 +138,7 @@ public class PosQrSessionService {
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
         exigirNegocioAprobado(empresa);
         exigirClienteDeLaCartera(clienteId, empresaId);
+        exigirBodegaParaLaVenta(bodegaId, empresaId);
 
         int total = 0;
         List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva = new java.util.ArrayList<>();
