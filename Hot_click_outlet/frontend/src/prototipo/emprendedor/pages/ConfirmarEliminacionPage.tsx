@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 import { RUTA_EMPRENDEDOR } from '../constants'
 import { useCatalogoEmprendedor } from '../hooks/useCatalogoEmprendedor'
 import { borrarProductoVendedor, mensajeErrorProducto } from '@/prototipo/compartido/catalogoVendedorApi'
@@ -16,6 +17,9 @@ export default function ConfirmarEliminacionPage() {
   const nombre = producto?.nombre ?? 'este producto'
   const [error, setError] = useState<string | null>(null)
   const [eliminando, setEliminando] = useState(false)
+  const puedeEditar = usePuede('editar')
+
+  if (!puedeEditar) return <Navigate to={`${RUTA_EMPRENDEDOR}/productos`} replace />
 
   async function eliminar() {
     setEliminando(true)

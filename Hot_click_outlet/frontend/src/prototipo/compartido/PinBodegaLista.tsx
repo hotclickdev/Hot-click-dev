@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { urlGoogleMaps, urlMapaIncrustado } from '@/utils/mapaGoogle'
+import { usePuede } from '@/utils/capacidades'
 import { guardarPinBodega } from './bodegasVendedorApi'
 
 const MapaBodega = lazy(() => import('./MapaBodega'))
@@ -19,6 +20,7 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
   const [guardado, setGuardado] = useState(true)
   const [error, setError] = useState('')
   const hayPin = lat != null && lng != null
+  const puedeEditar = usePuede('editar')
 
   async function guardar(latitud: number, longitud: number) {
     setLat(latitud)
@@ -34,18 +36,22 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
     }
   }
 
+  if (!puedeEditar && !hayPin) return null
+
   return (
     <div className="mt-3 flex flex-col gap-2">
       {hayPin && !abierto ? <VistaPin nombre={bodega.nombre} latitud={lat} longitud={lng} /> : null}
-      <button
-        type="button"
-        className="self-start text-sm font-semibold"
-        style={{ color: 'var(--hc-link)' }}
-        onClick={() => setAbierto((v) => !v)}
-      >
-        {hayPin ? 'Cambiar pin' : 'Marcar en el mapa'}
-      </button>
-      {abierto ? <Suspense fallback={null}><MapaBodega latitud={lat} longitud={lng} onCambio={guardar} guardado={guardado} /></Suspense> : null}
+      {puedeEditar ? (
+        <button
+          type="button"
+          className="self-start text-sm font-semibold"
+          style={{ color: 'var(--hc-link)' }}
+          onClick={() => setAbierto((v) => !v)}
+        >
+          {hayPin ? 'Cambiar pin' : 'Marcar en el mapa'}
+        </button>
+      ) : null}
+      {puedeEditar && abierto ? <Suspense fallback={null}><MapaBodega latitud={lat} longitud={lng} onCambio={guardar} guardado={guardado} /></Suspense> : null}
       {error ? <p className="text-sm text-hc-danger">{error}</p> : null}
     </div>
   )
