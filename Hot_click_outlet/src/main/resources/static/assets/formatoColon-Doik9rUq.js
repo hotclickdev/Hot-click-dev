@@ -1,0 +1,1 @@
+import{Er as e}from"./arranque-BGTbTk44.js";function t(t){return e(Math.round(t??0))}export{t};

@@ -39,7 +39,7 @@ class ProductoWriteOperationsVisibleCatalogoTest {
         operations.toggleVisibleCatalogo(4L, false);
 
         assertThat(p.getVisibleCatalogo()).isFalse();
-        verify(cacheEvictor).evictProductosPublicos();
+        verify(cacheEvictor).evictProducto(p);
     }
 
     @Test

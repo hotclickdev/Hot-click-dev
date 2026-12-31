@@ -393,7 +393,10 @@ public class ReembolsoPorPedidoService {
             descartarSiSigue(pedidoId, PedidoReembolso.RESERVADO, p.key(), "No se pudo leer el cobro en ONVO.");
             throw new ReembolsoException(502, ReembolsoOnvoService.MSG_EN_DUDA);
         }
-        String problema = problemaDeCobro(p, intent);
+        // Relectura DESPUÉS de consultar ONVO: entre preparar y aquí otro reembolso del grupo pudo completarse y la
+        // instantánea ya se quedó corta (el receivedAmount de ONVO bajó sin que la instantánea lo sepa).
+        long devueltoAhora = tx.execute(s -> devueltoActual(p.pedidoId()));
+        String problema = problemaDeCobro(p, intent, devueltoAhora);
         if (problema != null) {
             descartarSiSigue(pedidoId, PedidoReembolso.RESERVADO, p.key(), problema);
             throw new ReembolsoException(problema.equals(ReembolsoOnvoService.MSG_MONTO) ? 422 : 409, problema);
@@ -417,10 +420,13 @@ public class ReembolsoPorPedidoService {
      * El cobro tiene que seguir completo menos lo ya devuelto: intent succeeded (o partially_refunded si ya hay
      * devoluciones), mismo monto original y {@code receivedAmount} entre lo que queda si todas las reservas de los
      * demás pedidos ya salieron y lo que queda si ninguna salió. Cualquier otra cosa es un reembolso que no conocemos.
+     * <p>{@code devueltoAhora} es lo devuelto re-leído después de consultar el intent (reembolsos del grupo que
+     * completaron después de la instantánea de {@code preparar}); se usa para el piso ({@code minimo}) y para aceptar
+     * {@code partially_refunded}; el tope ({@code maximo}) sigue con la instantánea, que es lo que ONVO ya debe.
      */
-    private static String problemaDeCobro(Preparado p, Map<?, ?> intent) {
+    private static String problemaDeCobro(Preparado p, Map<?, ?> intent, long devueltoAhora) {
         String status = estadoIntent(intent);
-        boolean hayOtros = p.yaDevuelto() > 0 || p.otrosActivos() > 0;
+        boolean hayOtros = p.yaDevuelto() > 0 || p.otrosActivos() > 0 || devueltoAhora > 0;
         boolean estadoOk = INTENT_CAPTURADO.equals(status) || (hayOtros && INTENT_PARCIAL.equals(status));
         if (!estadoOk) {
             if ("refunded".equals(status) || INTENT_PARCIAL.equals(status)) return MSG_ONVO_DISTINTO;
@@ -436,12 +442,19 @@ public class ReembolsoPorPedidoService {
         try {
             long queda = new java.math.BigDecimal(String.valueOf(recibido)).longValueExact();
             long maximo = (total - p.yaDevuelto()) * CENTIMOS_POR_COLON;
-            long minimo = (total - p.yaDevuelto() - p.otrosActivos()) * CENTIMOS_POR_COLON;
+            long conocido = Math.max((long) p.yaDevuelto() + p.otrosActivos(), devueltoAhora);
+            long minimo = (total - conocido) * CENTIMOS_POR_COLON;
             if (queda > maximo || queda < minimo || queda < p.monto() * CENTIMOS_POR_COLON) return MSG_ONVO_DISTINTO;
             return null;
         } catch (ArithmeticException | NumberFormatException e) {
             return MSG_ONVO_DISTINTO;
         }
+    }
+
+    /** Ya devuelto del pago + montos de sobreventa + reservas de los demás pedidos del cobro, con el pago bloqueado. */
+    private long devueltoActual(Long pedidoId) {
+        Ctx c = bloquear(pedidoId);
+        return c.pago() == null ? 0 : otrosYDevuelto(c.pago(), pedidoId);
     }
 
     private static String estadoIntent(Map<?, ?> intent) {

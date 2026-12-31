@@ -1,3 +1,4 @@
+import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import MainLayout from '@/layouts/MainLayout'
 import useUiStore from '@/store/uiStore'
@@ -25,6 +26,10 @@ export default function NotFoundPage() {
 
   return (
     <MainLayout variante="marca">
+      <Helmet>
+        <title>{`${t('notFound.title')} | HotClick`}</title>
+        <meta name="robots" content="noindex, follow" />
+      </Helmet>
       <div className="min-h-[calc(100dvh-125px)] bg-hc-n-0 lg:min-h-0">
         <div className="mx-auto w-full max-w-[430px]">
           <section className="flex flex-col items-center gap-[10px] px-5 pb-2 pt-9 text-center">

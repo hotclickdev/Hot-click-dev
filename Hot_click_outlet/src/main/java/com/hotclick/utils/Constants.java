@@ -6,7 +6,8 @@ import java.util.Locale;
 public class Constants {
 
     // Timezone oficial de Costa Rica (UTC−6, sin cambio de horario)
-    public static final ZoneId ZONA_CR = ZoneId.of("America/Costa_Rica");
+    public static final String ZONA_CR_ID = "America/Costa_Rica";
+    public static final ZoneId ZONA_CR = ZoneId.of(ZONA_CR_ID);
 
     /**
      * Empresa seed interna de plataforma (no es tenant del marketplace).

@@ -41,7 +41,6 @@ public class ProductoWriteOperations {
 
     @Transactional
     public Producto crearProducto(Object source, ProductoRequestDTO dto, String adminCorreo, Empresa empresa) {
-        cacheEvictor.evictProductosPublicos();
         if (dto.getCategoriaId() == null)
             throw new IllegalArgumentException("Debe seleccionar una categoría");
         if (empresa != null && sancionRepo.existsByEmpresaIdAndActivaTrue(empresa.getId())) {
@@ -77,6 +76,7 @@ public class ProductoWriteOperations {
             p.setSku("HC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
         }
         Producto saved = productoRepository.save(p);
+        cacheEvictor.evictProducto(saved);
         registrarAperturaKardex(saved, adminCorreo);
         guardadoNotifier.publish(source, saved, empresa != null ? empresa.getId() : null);
         return saved;
@@ -96,7 +96,7 @@ public class ProductoWriteOperations {
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", id));
         p.setEstado(Constants.ESTADO_INACTIVO);
         productoRepository.save(p);
-        cacheEvictor.evictProductosPublicos();
+        cacheEvictor.evictProducto(p);
     }
 
     @Transactional
@@ -105,7 +105,7 @@ public class ProductoWriteOperations {
             .orElseThrow(() -> new RecursoNoEncontradoException("Producto", id));
         p.setDestacado(valor);
         Producto saved = productoRepository.save(p);
-        cacheEvictor.evictProductosPublicos();
+        cacheEvictor.evictProducto(saved);
         return saved;
     }
 
@@ -118,7 +118,7 @@ public class ProductoWriteOperations {
         }
         p.setVisibleCatalogo(valor);
         Producto saved = productoRepository.save(p);
-        cacheEvictor.evictProductosPublicos();
+        cacheEvictor.evictProducto(saved);
         return saved;
     }
 
@@ -146,7 +146,7 @@ public class ProductoWriteOperations {
             p.setPorcentajeDescuento(null);
         }
         Producto saved = productoRepository.save(p);
-        cacheEvictor.evictProductosPublicos();
+        cacheEvictor.evictProducto(saved);
         return saved;
     }
 
@@ -157,7 +157,7 @@ public class ProductoWriteOperations {
         p.setVendido(true);
         p.setStockActual(0);
         Producto saved = productoRepository.save(p);
-        cacheEvictor.evictProductosPublicos();
+        cacheEvictor.evictProducto(saved);
         return saved;
     }
 
@@ -168,7 +168,7 @@ public class ProductoWriteOperations {
         p.setEnCarrusel(valor);
         if (orden != null) p.setOrdenCarrusel(orden);
         Producto saved = productoRepository.save(p);
-        cacheEvictor.evictProductosPublicos();
+        cacheEvictor.evictProducto(saved);
         return saved;
     }
 }

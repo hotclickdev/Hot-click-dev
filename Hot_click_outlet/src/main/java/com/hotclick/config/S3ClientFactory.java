@@ -1,8 +1,11 @@
 package com.hotclick.config;
 
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
@@ -89,8 +92,18 @@ public final class S3ClientFactory {
             b.endpointOverride(uri)
              .serviceConfiguration(S3Configuration.builder()
                      .pathStyleAccessEnabled(pathStyle).build());
+            checksumsSoloObligatorios(b);
         }
         return b.build();
+    }
+
+    /**
+     * Desde el SDK 2.30 el cliente manda checksums en cada subida por defecto y hay
+     * almacenamientos S3-compatibles que los rechazan. Solo se usa con endpoint propio.
+     */
+    static void checksumsSoloObligatorios(S3ClientBuilder builder) {
+        builder.requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+               .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED);
     }
 
     public static S3Presigner presigner(String region, String endpoint, String pathStyleFlag,

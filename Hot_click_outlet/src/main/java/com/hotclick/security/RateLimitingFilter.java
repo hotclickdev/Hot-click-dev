@@ -181,9 +181,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         Map.entry("/api/auth/reenviar-verificacion", new Limit(3, 300)),
         Map.entry("/api/auth/refresh",            new Limit(30,   60)),
         Map.entry("/api/auth/change-password",    new Limit(5,   300)),
-        // Códigos de verificación de correo y sync de Clerk: públicas
+        // Códigos de verificación de correo, elección de empresa y sync de Clerk: públicas
         Map.entry("/api/auth/verificar-correo-negocio", new Limit(5,  60)),
         Map.entry("/api/auth/verify-registration",      new Limit(5,  60)),
+        Map.entry("/api/auth/seleccionar-empresa",      new Limit(10, 60)),
         Map.entry("/api/auth/clerk-sync",               new Limit(10, 60)),
         // Invitar al equipo (envía un correo con enlace): frena el bombardeo de una dirección, como forgot-password
         Map.entry("/api/empresa/equipo",          new Limit(5,    60)),
@@ -351,7 +352,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             // funcionando si la BD está caída (con tryAcquire fail-open cada request lograba "turno" y logueaba).
             if (logRutaInvalida.asMap().putIfAbsent(ipInvalida, Boolean.TRUE) == null) {
                 log.warn("[RATE-LIMIT] ruta no canónica rechazada ip={} (se muestrea: un log por IP cada {}s)",
-                    ipInvalida, RUTA_INVALIDA_VENTANA);
+                    com.hotclick.utils.IpEnmascarada.enmascarar(ipInvalida), RUTA_INVALIDA_VENTANA);
             }
             response.setStatus(dentroDelCupo ? 400 : 429);
             response.setCharacterEncoding("UTF-8");
@@ -422,7 +423,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                             String ip, String path, String metodo, String mensaje) throws IOException {
         if (rateLimiter.tryAcquire(key, limit.maxRequests(), limit.windowSeconds())) return true;
         String ruta = RutaLogSegura.enmascarar(path);
-        log.warn("[RATE-LIMIT] {}ip={} path={}", metodo, ip, ruta);
+        log.warn("[RATE-LIMIT] {}ip={} path={}", metodo, com.hotclick.utils.IpEnmascarada.enmascarar(ip), ruta);
         try { auditService.logRateLimitTriggered(ip, ruta); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
         response.setStatus(429);
         response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»

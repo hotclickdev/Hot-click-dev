@@ -45,6 +45,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -73,7 +75,7 @@ jobs:
       # Para volver a serie: quitar -DforkCount/-DreuseForks.
       - name: Run tests
         shell: bash   # pipefail: un mvn en rojo no queda tapado por el tee.
-        run: mvn test --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}" | tee "$RUNNER_TEMP/mvn-tanda.log"
+        run: mvn test -Pcoverage --no-transfer-progress -f Hot_click_outlet/pom.xml -DforkCount=2 -DreuseForks=true "-D${{ matrix.propiedad }}=$GITHUB_WORKSPACE/${{ matrix.lista }}" | tee "$RUNNER_TEMP/mvn-tanda.log"
         env:
           DB_URL: jdbc:h2:mem:testdb
           DB_USERNAME: sa
@@ -93,6 +95,18 @@ jobs:
         if: always()
         run: python3 scripts/ci/java-tandas-surefire.py ${{ matrix.tanda }} Hot_click_outlet/target/surefire-reports "$RUNNER_TEMP/mvn-tanda.log"
 
+      # Cobertura en modo aviso: cada tanda publica su parte y el job «cobertura-java» las suma.
+      - name: Reporte de cobertura Java de la tanda
+        continue-on-error: true
+        run: mvn -Pcoverage org.jacoco:jacoco-maven-plugin:0.8.12:report --no-transfer-progress -f Hot_click_outlet/pom.xml
+
+      - name: Guardar cobertura Java de la tanda
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cobertura-java-${{ matrix.tanda }}
+          path: Hot_click_outlet/target/site/jacoco/jacoco.xml
+
       - name: "Autotest gate Flyway base vacía"
         if: always() && matrix.tanda == 'resto'
         run: python3 -m unittest scripts/ci/test_flyway_base_vacia_pg_surefire.py
@@ -103,7 +117,7 @@ jobs:
 
       - name: Reporte Surefire Flyway base vacía (sin secretos)
         if: always() && matrix.tanda == 'resto'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flyway-base-vacia-surefire
           path: |
@@ -161,6 +175,38 @@ jobs:
             echo "| **total** | $((C_INT + C_RES)) | $((P_INT + P_RES)) | $((O_INT + O_RES)) |"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Suma la cobertura de las dos tandas (una línea cubierta en cualquiera cuenta). Solo avisa.
+  cobertura-java:
+    name: Cobertura Java (aviso)
+    needs: [backend-tandas]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2   # HEAD^1 para medir la cobertura solo del código nuevo
+
+      - name: Bajar la cobertura de la tanda de integración
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: cobertura-java-integracion
+          path: cobertura/integracion
+
+      - name: Bajar la cobertura del resto
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: cobertura-java-resto
+          path: cobertura/resto
+
+      - name: Cobertura del código nuevo
+        run: |
+          node scripts/eng-gates/cobertura-nuevo.mjs \
+            --jacoco cobertura/integracion/jacoco.xml \
+            --jacoco cobertura/resto/jacoco.xml
+
   qa-alta-pg:
     name: QA alta Postgres (tx abortada)
     runs-on: ubuntu-latest
@@ -182,6 +228,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -214,7 +262,7 @@ jobs:
 
       - name: Reporte Surefire (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qa-alta-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.QaAltaPymeTestPostgresTest.xml
@@ -241,6 +289,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -275,7 +325,7 @@ jobs:
 
       - name: Reporte Surefire (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: onvo-alta-pg-surefire
           path: |
@@ -309,7 +359,7 @@ jobs:
 
       - name: Reporte Surefire fix2 PG (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fix2-pg-surefire
           path: |
@@ -338,7 +388,7 @@ jobs:
 
       - name: Reporte Surefire PIN cert (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pincert-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.security.PinCertReservaConcurrentePostgresTest.xml
@@ -368,7 +418,7 @@ jobs:
 
       - name: Reporte Surefire invitacion (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: invitacion-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest.xml
@@ -398,7 +448,7 @@ jobs:
 
       - name: Reporte Surefire telegram canje (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: telegram-canje-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.TelegramVinculacionCanjeConcurrentePostgresTest.xml
@@ -429,7 +479,7 @@ jobs:
 
       - name: Reporte Surefire cupo emprendedor (sin secretos)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cupo-emprendedor-pg-surefire
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.CupoEmprendedorPostgresTest.xml
@@ -497,6 +547,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -515,8 +568,21 @@ jobs:
         working-directory: Hot_click_outlet/frontend
 
       - name: Unit tests (Vitest)
-        run: pnpm test
+        run: pnpm test:cobertura
         working-directory: Hot_click_outlet/frontend
+
+      - name: Cobertura del código nuevo del sitio
+        continue-on-error: true
+        run: |
+          node --test scripts/eng-gates/cobertura-nuevo.test.mjs
+          node scripts/eng-gates/cobertura-nuevo.mjs --lcov Hot_click_outlet/frontend/coverage/lcov.info
+
+      - name: Guardar cobertura del sitio
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cobertura-sitio
+          path: Hot_click_outlet/frontend/coverage/lcov.info
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium --with-deps

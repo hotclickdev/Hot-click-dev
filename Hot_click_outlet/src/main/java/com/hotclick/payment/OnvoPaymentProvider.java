@@ -319,8 +319,8 @@ public class OnvoPaymentProvider implements PaymentProvider {
      *   <li>error, timeout, respuesta vacía, otro id/modo, estado intermedio, o sesión 404 sin intent conocido →
      *       {@code EN_DUDA}: nadie cancela ni libera.</li>
      * </ul>
-     * Solo GET: no escribe en ONVO. LÍMITE: el último GET no es atómico contra una captura posterior (ver
-     * docs/security/onvo-gate-cancelacion-limite.md); la compensación es el webhook / el respaldo de cerrados, que
+     * Solo GET: no escribe en ONVO. LÍMITE: el último GET no es atómico contra una captura posterior
+     * (documento privado); la compensación es el webhook / el respaldo de cerrados, que
      * capturan sobre un pedido cancelado y lo dejan REEMBOLSO_PENDIENTE con aviso al admin.
      */
     public CobroIntent revisarCobroAntesDeCancelar(String checkoutSessionId, String origen) {
@@ -691,11 +691,17 @@ public class OnvoPaymentProvider implements PaymentProvider {
         }
         Map<?, ?> intent = onvoService.obtenerPaymentIntent(intentId);
         if (!"failed".equalsIgnoreCase(String.valueOf(intent.get("status")))) {
-            log.warn("[onvo] payment-intent.failed no confirmado por ONVO: intent={}", intentId);
+            log.warn("[onvo] payment-intent.failed no confirmado por ONVO: intent={}", OnvoService.enmascarar(intentId));
             return false;
         }
-        onvoCapturaService.registrar(intentId, EVENTO_INTENT_FALLIDO, "{\"verificado\":\"GET ONVO\"}", origen);
-        log.warn("[onvo] Intento de cobro rechazado por ONVO: intent={}", intentId);
+        try {
+            onvoCapturaService.registrar(intentId, EVENTO_INTENT_FALLIDO, "{\"verificado\":\"GET ONVO\"}", origen);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // C6: dos entregas paralelas del mismo intent chocan en el UNIQUE: el otro ya lo registró, no 500.
+            log.info("[onvo] Intento de cobro rechazado ya registrado por otra entrega: intent={}", OnvoService.enmascarar(intentId));
+            return false;
+        }
+        log.warn("[onvo] Intento de cobro rechazado por ONVO: intent={}", OnvoService.enmascarar(intentId));
         return true;
     }
 }
