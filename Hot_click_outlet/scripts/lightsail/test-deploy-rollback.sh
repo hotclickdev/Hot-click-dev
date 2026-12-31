@@ -39,12 +39,12 @@ reset() { rm -f "$LOG" "$T/pulled" "$T/dirty" "$T/noimg" "$T/unhealthy"; rm -rf 
 
 # 1) deploy feliz: backup antes del pull, imagen etiquetada con el commit nuevo
 reset; out="$(bash "$DIR/deploy.sh" 2>&1)" && ok "deploy exit 0" || ko "deploy exit 0"
-grep -q "docker tag hot_click_outlet-app:latest hot_click_outlet-app:prev-aaaaaaaaaaaa" "$LOG" && ok "tag de backup" || ko "tag de backup"
-[ "$(grep -n 'prev-aaaa' "$LOG" | cut -d: -f1)" -lt "$(grep -n 'git pull' "$LOG" | cut -d: -f1)" ] && ok "backup antes del pull" || ko "backup antes del pull"
+grep -Eq "docker tag hot_click_outlet-app:latest hot_click_outlet-app:rollback-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-aaaaaaaaaaaa$" "$LOG" && ok "tag de backup" || ko "tag de backup"
+[ "$(grep -n 'docker tag .*:rollback-' "$LOG" | cut -d: -f1)" -lt "$(grep -n 'git pull' "$LOG" | cut -d: -f1)" ] && ok "backup antes del pull" || ko "backup antes del pull"
 grep -q "git pull --ff-only origin master" "$LOG" && ok "pull ff-only" || ko "pull ff-only"
 grep -q "compose -f docker-compose.lightsail.yml build --pull app" "$LOG" && ok "build con imagen base vigente" || ko "build con imagen base vigente"
 grep -q "docker tag hot_click_outlet-app:latest hot_click_outlet-app:bbbbbbbbbbbb" "$LOG" && ok "imagen con commit" || ko "imagen con commit"
-grep -q "compose -f docker-compose.lightsail.yml up -d --no-build app" "$LOG" && ok "up servicio app" || ko "up servicio app"
+grep -q "compose -f docker-compose.lightsail.yml up -d --no-deps --no-build app" "$LOG" && ok "up servicio app" || ko "up servicio app"
 [ "$(cat "$T/app/.deploy/prev-commit")" = aaaaaaaaaaaa ] && ok "prev-commit guardado" || ko "prev-commit guardado"
 echo "$out" | grep -q SECRETO && ko "no imprime .env" || ok "no imprime .env"
 grep -Eq "push|login" "$LOG" && ko "no publica imágenes" || ok "no publica imágenes"
@@ -61,11 +61,21 @@ if bash "$DIR/deploy.sh" >/dev/null 2>&1; then ko "health falla -> exit!=0"; els
 # 4) rollback usa la imagen previa guardada
 reset; bash "$DIR/deploy.sh" >/dev/null 2>&1; : > "$LOG"
 bash "$DIR/rollback.sh" >/dev/null 2>&1 && ok "rollback exit 0" || ko "rollback exit 0"
-grep -q "docker tag hot_click_outlet-app:prev-aaaaaaaaaaaa hot_click_outlet-app:latest" "$LOG" && ok "rollback retag" || ko "rollback retag"
-grep -q "up -d --no-build app" "$LOG" && ok "rollback sin build" || ko "rollback sin build"
+grep -Eq "docker tag hot_click_outlet-app:rollback-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-aaaaaaaaaaaa hot_click_outlet-app:latest" "$LOG" && ok "rollback retag" || ko "rollback retag"
+grep -q "up -d --no-deps --no-build app" "$LOG" && ok "rollback sin build" || ko "rollback sin build"
 
 # 5) rollback sin estado ni argumento: error
 reset
 if bash "$DIR/rollback.sh" >/dev/null 2>&1; then ko "rollback sin estado"; else ok "rollback sin estado"; fi
+
+# 6) compose adicionales: deploy y rollback pasan todos los archivos, en orden
+reset
+both="compose -f docker-compose.lightsail.yml -f /srv/extra.yml"
+COMPOSE_FILE=docker-compose.lightsail.yml:/srv/extra.yml bash "$DIR/deploy.sh" >/dev/null 2>&1 || ko "deploy con adicional"
+grep -q "$both build --pull app" "$LOG" && ok "build con adicional" || ko "build con adicional"
+grep -q "$both up -d --no-deps --no-build app" "$LOG" && ok "up con adicional" || ko "up con adicional"
+: > "$LOG"
+COMPOSE_FILE=docker-compose.lightsail.yml:/srv/extra.yml bash "$DIR/rollback.sh" >/dev/null 2>&1 || ko "rollback con adicional"
+grep -q "$both up -d --no-deps --no-build app" "$LOG" && ok "rollback con adicional" || ko "rollback con adicional"
 
 exit $fail

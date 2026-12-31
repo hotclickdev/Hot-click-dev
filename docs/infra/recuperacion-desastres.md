@@ -50,9 +50,20 @@ El RTO real se mide en cada simulacro: el script de prueba imprime la duración.
 2. Instalar Docker, Nginx, certbot, age, rclone y git.
 3. Bajar de Drive el último `config` y `secretos`; descifrarlos en la PC y copiar al servidor: compose, Nginx, cron, units y el `.env` (permisos 600).
 4. `git clone` del repo (o del `bundle` de la capa 5 si GitHub no está disponible) en `/opt/hotclick/app`.
-5. `docker compose ... up -d postgres` y restaurar la base como en B.4, pero directo a `hotclick` (la base está vacía).
+5. Levantar la base **con pgvector**. `docker-compose.lightsail.yml` solo usa `postgres:18-alpine`, que no trae la extensión `vector`; el servidor la agrega con un compose adicional (`/opt/hotclick/docker-compose.pgvector.yml`, incluido en la capa `config`). Restaurarlo en esa ruta. Si no está en el respaldo, crearlo con este contenido:
+   ```yaml
+   services:
+     postgres:
+       image: pgvector/pgvector:pg18
+   ```
+   Desde `Hot_click_outlet`, levantar solo la base, crear la extensión y confirmar que aparece en la lista:
+   ```bash
+   docker compose -f docker-compose.lightsail.yml -f /opt/hotclick/docker-compose.pgvector.yml up -d postgres
+   docker exec hotclick-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE EXTENSION IF NOT EXISTS vector" -c "\dx vector"'
+   ```
+   Después, restaurar la base como en B.4, pero directo a `hotclick` (la base no tiene tablas). Ver [`prerrequisitos-bd.md`](prerrequisitos-bd.md).
 6. Archivos: si el almacenamiento S3/OCI sigue vivo, no hay que hacer nada. Si también se perdió: crear buckets nuevos y `rclone copy hccifrado:actual/<bucket> <nuevo>:<bucket>`; actualizar las variables `AWS_S3_*`.
-7. Construir y levantar la app; `certbot` para el certificado; apuntar el DNS a la IP nueva (TTL bajo ayuda).
+7. Construir y levantar la app, con los mismos `-f` del paso 5 (`up -d --no-deps app`); `certbot` para el certificado; apuntar el DNS a la IP nueva (TTL bajo ayuda).
 8. Verificar health, humo, un pedido de prueba con ONVO en modo prueba, webhooks de ONVO apuntando bien.
 9. Reinstalar el respaldo (`respaldo-drive.md`, sección 4) y el monitor.
 
