@@ -10,16 +10,19 @@ import java.util.Map;
 
 /**
  * Métricas HTTP / circuit breakers del dashboard de observabilidad.
- * Extraído bit-idéntico de ObservabilityMetricsHandler — no cambia comportamiento.
  */
 @Component
 class ObservabilityHttpMetrics {
+
+    /** Mismos nombres que usan las anotaciones {@code @CircuitBreaker}. */
+    private static final List<String> NOMBRES = List.of(
+        "onvo", "hacienda", "hacienda-contribuyente", "claude", "s3", "scraping");
 
     @Autowired private CircuitBreakerRegistry circuitBreakerRegistry;
 
     Map<String, Object> circuitBreakers() {
         Map<String, Object> circuitBreakers = new LinkedHashMap<>();
-        for (String cbName : List.of("hacienda", "claude", "supabase")) {
+        for (String cbName : NOMBRES) {
             try {
                 var cb = circuitBreakerRegistry.circuitBreaker(cbName);
                 var m  = cb.getMetrics();
