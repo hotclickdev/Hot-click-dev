@@ -55,6 +55,13 @@ describe('Opciones PyME / Negocio Plus', () => {
     expect(encendidas).toEqual(expect.arrayContaining(['consultas', 'etiquetas']))
   })
 
+  it('con el Asesor encendido, «Consultas con Hot» no se repite; el resto queda igual', () => {
+    const sin = filasOpciones([], ENCENDIDAS).map((f) => f.seg)
+    const con = filasOpciones([], { ...ENCENDIDAS, asesor: true }).map((f) => f.seg)
+    expect(con).toEqual(sin.filter((s) => s !== 'consultas'))
+    expect(filasOpciones([], { ...ENCENDIDAS, asesor: false }).map((f) => f.seg)).toEqual(sin)
+  })
+
   it.each(planes)('cada fila resuelve a una ruta registrada ($base)', ({ plan }) => {
     for (const f of filasOpciones(extrasPlan(plan), ENCENDIDAS)) {
       expect(ruteoSeller, f.seg).toContain(`path="${f.seg}"`)

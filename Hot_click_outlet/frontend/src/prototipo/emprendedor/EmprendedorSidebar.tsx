@@ -24,6 +24,7 @@ import { useEncargosPendientesCount } from '@/features/encargos/useEncargos'
 import { RUTA_EMPRENDEDOR } from './constants'
 import { usePuedeRutaEmprendedor } from './capacidadEmprendedor'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
+import { useItemAsesor } from '@/features/asesor/useAsesor'
 
 function gruposNav(
   pendientesEncargos: number,
@@ -31,6 +32,7 @@ function gruposNav(
   etiquetaEquipo: string,
   etiquetaInicio = 'Inicio',
   etiquetaOpciones = 'Opciones',
+  asesor: ItemNav | null = null,
 ): readonly GrupoNav[] {
   return [
   {
@@ -64,6 +66,7 @@ function gruposNav(
   {
     titulo: 'Negocio',
     items: [
+      ...(asesor ? [asesor] : []),
       { to: `${RUTA_EMPRENDEDOR}/dinero-y-plan`, etiqueta: 'Mi dinero y plan', Icono: CreditCardIcon, end: true },
       { to: `${RUTA_EMPRENDEDOR}/opciones/equipo`, etiqueta: etiquetaEquipo, Icono: UserGroupIcon, end: true },
       // Entrada a la pantalla Opciones (Etiquetas, guía y cerrar sesión); las filas repetidas del lateral no se vuelven a listar allí en escritorio.
@@ -88,9 +91,10 @@ export default function EmprendedorSidebar() {
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
   const etiquetaContenido = t('contenido.menu')
   const etiquetaEquipo = t('admin.vendedor.opciones.filas.equipo')
+  const asesor = useItemAsesor()
   const todos = useMemo(
-    () => gruposNav(pendientesEncargos, etiquetaContenido, etiquetaEquipo, t('nav.inicio'), t('nav.opciones')),
-    [pendientesEncargos, etiquetaContenido, etiquetaEquipo, t],
+    () => gruposNav(pendientesEncargos, etiquetaContenido, etiquetaEquipo, t('nav.inicio'), t('nav.opciones'), asesor),
+    [pendientesEncargos, etiquetaContenido, etiquetaEquipo, t, asesor],
   )
   const puedeRuta = usePuedeRutaEmprendedor()
   const grupos = todos

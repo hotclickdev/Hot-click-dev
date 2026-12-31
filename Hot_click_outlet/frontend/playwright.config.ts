@@ -52,6 +52,8 @@ export default defineConfig({
           VITE_FF_FICHA_V2: process.env.E2E_FF_FICHA_V2 ?? 'true',
           // Compra rápida: apagada por defecto; `E2E_FF_COMPRA_RAPIDA=true` para tests/compra-rapida.spec.ts.
           VITE_FF_COMPRA_RAPIDA: process.env.E2E_FF_COMPRA_RAPIDA ?? 'false',
+          // Asesor: apagado por defecto; `E2E_FF_ASESOR=true` para tests/asesor.spec.ts.
+          VITE_FF_ASESOR: process.env.E2E_FF_ASESOR ?? 'false',
           VITE_FF_ENCONTRAR_V3: process.env.E2E_FF_ENCONTRAR_V3 ?? 'false',
           // «Entregas» (pedidos por etapa, un botón por pedido): apagado por defecto; `E2E_FF_ENTREGAS_PASOS=true` para tests/entregas-pasos.spec.ts.
           VITE_FF_ENTREGAS_PASOS: process.env.E2E_FF_ENTREGAS_PASOS ?? 'false',

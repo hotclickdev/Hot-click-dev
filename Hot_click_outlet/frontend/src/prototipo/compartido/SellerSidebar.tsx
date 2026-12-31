@@ -10,6 +10,7 @@ import { gruposSeller } from './sellerGrupos'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { useCerrarSesion } from '@/hooks/useCerrarSesion'
 import { puedeSegmento } from '@/utils/capacidades'
+import { useItemAsesor } from '@/features/asesor/useAsesor'
 
 /**
  * Sidebar desktop PYME / Negocio Plus. Misma descubribilidad base que Emp
@@ -25,9 +26,10 @@ export default function SellerSidebar() {
   const etiquetaContenido = t('contenido.menu')
   const etiquetaInicio = t('nav.inicio')
   const capacidades = useAuthStore((s) => s.capacidades)
+  const asesor = useItemAsesor()
   const grupos = useMemo(
-    () => gruposSeller(ruta, plan, pendientesEncargos, etiquetaContenido, (seg) => puedeSegmento(capacidades, seg), etiquetaInicio),
-    [ruta, plan, pendientesEncargos, etiquetaContenido, capacidades, etiquetaInicio],
+    () => gruposSeller(ruta, plan, pendientesEncargos, etiquetaContenido, (seg) => puedeSegmento(capacidades, seg), etiquetaInicio, asesor),
+    [ruta, plan, pendientesEncargos, etiquetaContenido, capacidades, etiquetaInicio, asesor],
   )
 
   function cerrarSesion() {

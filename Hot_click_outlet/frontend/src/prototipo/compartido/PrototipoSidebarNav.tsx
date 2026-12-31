@@ -12,6 +12,10 @@ export type ItemNav = {
   badge?: number
   /** Rutas extra donde el ítem también se marca activo (p. ej. «Tienda» apunta a Apariencia y sigue activo en /tienda). */
   activoEn?: readonly string[]
+  /** Si está, el ítem es un botón que abre un panel (p. ej. «Asesor») en vez de un enlace; `to` solo lo identifica. */
+  accion?: () => void
+  /** Con `accion`: el panel está abierto. */
+  abierto?: boolean
 }
 
 export type GrupoNav = {
@@ -37,6 +41,14 @@ function clasesItem(activo: boolean) {
 
 function ItemNavLink({ item }: { item: ItemNav }) {
   const { pathname } = useLocation()
+  if (item.accion) {
+    const abierto = item.abierto === true
+    return (
+      <button type="button" onClick={item.accion} aria-haspopup="dialog" aria-expanded={abierto} className={`${clasesItem(abierto)} w-full text-left`}>
+        <ContenidoItem item={item} activo={abierto} />
+      </button>
+    )
+  }
   if (item.activoEn && item.activoEn.length > 0) {
     const activo = itemActivo(pathname, item)
     return (

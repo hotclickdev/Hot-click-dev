@@ -1178,6 +1178,17 @@ html.hc-volando .hc-rebote { animation-delay: 0.62s; }
 .hc-hoja-velo { animation: hc-fade-in var(--hc-mo-dur) var(--hc-mo-ease-io) both; }
 .hc-hoja-panel { animation: hc-hoja-sube var(--hc-mo-dur-slow) var(--hc-mo-ease) both; }
 
+/* Asesor: hoja que sube en móvil, cajón que entra desde la derecha en PC, y puntos de «pensando» con latido suave. */
+@keyframes hc-asesor-entra { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes hc-asesor-latido { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+.hc-asesor-panel { animation: hc-hoja-sube var(--hc-mo-dur-slow) var(--hc-mo-ease) backwards; }
+@media (min-width: 768px) {
+  .hc-asesor-panel { animation: hc-asesor-entra 260ms var(--hc-mo-ease) backwards; }
+}
+.hc-asesor-punto { animation: hc-asesor-latido 1.4s var(--hc-mo-ease-io) infinite both; }
+@media (prefers-reduced-motion: reduce) { .hc-asesor-punto { animation: none; } }
+html.reduce-motion .hc-asesor-punto { animation: none; }
+
 /* Esqueletos: mismo brillo que `.hc-skeleton`, pero en tarjetas de la tienda. */
 @media (prefers-reduced-motion: reduce) {
   .hc-skeleton::after { animation: none; }

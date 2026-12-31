@@ -23,6 +23,8 @@ interface ImportMetaEnv {
   readonly VITE_FF_COMPRA_RAPIDA?: string
   /** Copiloto de IA de negocios (Consultas con Hot): solo el valor exacto 'true' lo enciende. */
   readonly VITE_FF_COPILOTO_NEGOCIO?: string
+  /** «Asesor» del negocio (menú, botón flotante y cajón): solo el valor exacto 'true' lo enciende. */
+  readonly VITE_FF_ASESOR?: string
   /** «Encontrar» (buscador fijo, atajos, Tiendas, marca y listado único): solo el valor exacto 'true' lo enciende. */
   readonly VITE_FF_ENCONTRAR_V3?: string
   /** Etiquetas de producto con código de barras (panel del negocio): solo el valor exacto 'true' las enciende. */

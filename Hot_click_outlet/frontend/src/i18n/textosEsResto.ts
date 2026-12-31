@@ -4,7 +4,7 @@
  */
 export {
   abrirNegocioCuenta, aparienciaTienda, admin, adminBilletera, adminClientes, adminConfig, adminFinanzas, adminOfertas, adminOrders,
-  ayudaPage, bnav, cerrarTodasSesiones, checkoutStepper, comisionEfectivo, completaNegocio, contacto, contenido,
+  asesor, ayudaPage, bnav, cerrarTodasSesiones, checkoutStepper, comisionEfectivo, completaNegocio, contacto, contenido,
   cuenta, cuentaElevadaGoogle, cuentaPlan, descubri, despacho, emprende, encargoFoto, encargoPublico, encargosVendedor,
   entregaNegocio, entregas, equipoPanel, equipoRoles, facturaElectronica, facturaPedidosPanel, favoritos, footer, forgot,
   garantiaSolicitudes, hero, impagoAdmin, importExport, importarProductos, informacion, login,

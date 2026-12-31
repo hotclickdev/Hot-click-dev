@@ -42,6 +42,73 @@
     "servicios": "Services",
     "principal": "Products, services and grow"
   },
+  "asesor": {
+    "nombre": "Advisor",
+    "abrir": "Open the Advisor",
+    "cerrar": "Close the Advisor",
+    "subtitulo": "Hot helps you with your business",
+    "conversacion": "Conversation with Hot",
+    "vos": "You:",
+    "hot": "Hot:",
+    "cargando": "Opening your conversation…",
+    "pensando": "Hot is checking…",
+    "vacio": {
+      "saludo": "Hi, I'm Hot, your HotClick advisor",
+      "saludoNombre": "Hi, {{nombre}}. I'm Hot, your HotClick advisor",
+      "texto": "Ask me about your sales, inventory or orders, or get help using the app."
+    },
+    "chips": {
+      "agota": {
+        "titulo": "What's running out",
+        "pregunta": "Which of my products are running out?"
+      },
+      "ventas": {
+        "titulo": "How are my sales",
+        "pregunta": "How are my sales this week?"
+      },
+      "promocion": {
+        "titulo": "Promotion idea",
+        "pregunta": "Give me a promotion idea for my slowest-selling products"
+      }
+    },
+    "campo": "Type your question",
+    "enviar": "Send question",
+    "parar": "Stop the answer",
+    "soloTemas": "HotClick topics only. Hot can make mistakes: double-check important data.",
+    "verMas": "See more",
+    "verMenos": "See less",
+    "noAyudo": "That didn't help",
+    "noAyudoDetalle": "Tell me a bit more and I'll try again.",
+    "detenida": "You stopped the answer.",
+    "reintentar": "Try again",
+    "sinConexion": "You're offline. Your question will still be here when you're back.",
+    "error": {
+      "general": "Oops, I couldn't do that. Please try again.",
+      "conexion": "The connection with Hot was lost. Please try again.",
+      "rafaga": "Wait a moment before asking again.",
+      "permiso": "I couldn't open the Advisor with your account. Sign in again and retry."
+    },
+    "cuota": {
+      "agotada": "You've used all your questions this month. They renew on the 1st, or you can upgrade your plan.",
+      "sinPlan": "Your plan doesn't include Advisor questions yet.",
+      "mejorar": "See plans"
+    },
+    "soporte": {
+      "titulo": "I couldn't solve it. Do you want me to send your question to support?",
+      "previa": "This is what will be sent:",
+      "contanos": "Tell us what you need",
+      "ocultamos": "We hid sensitive data before sending it.",
+      "privacidad": "Don't include passwords, cards or your customers' data.",
+      "cancelar": "Cancel",
+      "editar": "Edit",
+      "verPrevia": "See preview",
+      "enviar": "Send to support",
+      "enviando": "Sending…",
+      "error": "We couldn't send your question. Your text is still here; try again.",
+      "enviado": "Done. Your case is #{{numero}}. We'll reply by email.",
+      "enviadoSinNumero": "Done. Support received your question. We'll reply by email."
+    }
+  },
   "footer": {
     "tagline": "Costa Rican marketplace: buy and sell in one place.",
     "tagline2": "HOT Service — electronics and technology in Costa Rica.",
