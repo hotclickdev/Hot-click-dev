@@ -5,7 +5,7 @@
 No abras un issue ni un pull request público con los detalles.
 
 1. Si en la pestaña **Security** de este repositorio aparece el botón **Report a vulnerability**, usalo: el reporte es privado.
-2. Si no aparece, escribí por el chat de soporte de [hotclick.lat](https://hotclick.lat) y pedí un canal privado. No pongas los detalles en ese primer mensaje.
+2. Si no aparece, escribí al correo publicado en [hotclick.lat/contacto](https://hotclick.lat/contacto) y pedí un canal privado. No pongas los detalles en ese primer mensaje. No uses el chat de la tienda para esto: lo atiende un asistente automático.
 
 ## Qué incluir en el reporte privado
 
