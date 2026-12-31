@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-Cr3_kcJe.js";function t(){return e()}export{t};
