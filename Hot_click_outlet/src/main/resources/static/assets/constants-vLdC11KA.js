@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-7PW-Mynf.js";var t=e;export{t};
