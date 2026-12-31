@@ -53,7 +53,7 @@
     {
       "name": "rag.indexer.cron",
       "type": "java.lang.String",
-      "description": "Cron expression para el job de reindexado de embeddings. Default: '0 0 4 * * *' (4:00 AM)."
+      "description": "Cron expression para el job de reindexado de embeddings. Default: '0 0 5 * * *' (5:00 AM, hora de Costa Rica)."
     },
     {
       "name": "rag.indexer.batch-delay-ms",

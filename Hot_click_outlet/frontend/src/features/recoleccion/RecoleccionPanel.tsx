@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToast } from '@/components/ui/Toast'
-import useAuthStore from '@/store/authStore'
+import { usePuede } from '@/utils/capacidades'
 import { recoleccionService } from '@/services/recoleccionService'
 import RecoleccionFormulario from './RecoleccionFormulario'
 import RecoleccionLista from './RecoleccionLista'
@@ -20,8 +20,9 @@ export default function RecoleccionPanel({ idPedido }: Props) {
   const toast = useToast()
   const qc = useQueryClient()
   const { data: solicitudes = [], isLoading } = useRecolecciones()
-  // LECTOR es solo visualización: sin crear ni cancelar (el backend igual responde 403).
-  const soloLectura = useAuthStore((s) => s.userRole) === 'LECTOR'
+  // El lector del equipo llega con rol EMPRENDEDOR: lo que dice si puede escribir son sus capacidades
+  // (el backend igual responde 403).
+  const soloLectura = !usePuede('editar')
   const [enviando, setEnviando] = useState(false)
   const [cancelandoId, setCancelandoId] = useState<number | null>(null)
 

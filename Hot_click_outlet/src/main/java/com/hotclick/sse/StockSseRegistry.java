@@ -33,6 +33,12 @@ public class StockSseRegistry {
 
     private final AtomicInteger activeConnections = new AtomicInteger(0);
 
+    /*
+     * Alta y baja van bajo este candado: el tope total, el tope por producto y el contador se
+     * revisan y cambian juntos, y una baja no puede borrar un conjunto al que se está agregando.
+     * Los envíos (broadcast y latido) no lo toman: recorren el conjunto copy-on-write, así un
+     * cliente lento no frena las altas.
+     */
     private final Object registerLock = new Object();
 
     public static class LimiteConexionesException extends RuntimeException {
@@ -48,6 +54,7 @@ public class StockSseRegistry {
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
         AtomicBoolean closed = new AtomicBoolean(false);
 
+        // Un mismo emisor puede avisar cierre, plazo y error: solo la primera vez descuenta.
         Runnable cleanup = () -> {
             if (!closed.compareAndSet(false, true)) return;
             synchronized (registerLock) {
@@ -102,7 +109,11 @@ public class StockSseRegistry {
         log.debug("SSE broadcast — key={} suscriptores={} stockActual={}", key, emitters.size(), stockActual);
     }
 
-    /** Comentario SSE cada 25s — evita que proxies cierren la conexión por inactividad. */
+    /**
+     * Comentario SSE cada 25s — evita que proxies cierren la conexión por inactividad.
+     * Pendiente antes de tener varias instancias: las conexiones viven en la memoria de cada una,
+     * pero el candado deja latir solo a una por turno y los avisos de stock no cruzan entre ellas.
+     */
     @Scheduled(fixedDelay = 25_000)
     @SchedulerLock(name = "sse-heartbeat", lockAtMostFor = "PT20S", lockAtLeastFor = "PT10S")
     public void heartbeat() {

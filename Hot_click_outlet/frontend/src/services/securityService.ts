@@ -31,6 +31,9 @@ export const securityService = {
   getEventosPorUsuario: (email: string) =>
     api.get(`/security/usuarios/${encodeURIComponent(email)}/eventos`),
 
+  // Respaldo de la base y revisión de dependencias
+  getEstado: () => api.get('/security/estado'),
+
   // Sesiones activas
   getSesionesActivas: () => api.get('/security/sesiones-activas'),
 

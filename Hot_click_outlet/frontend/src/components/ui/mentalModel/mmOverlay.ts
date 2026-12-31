@@ -58,33 +58,48 @@ export function estiloHueco(rect: MmRect | null): CSSProperties {
   }
 }
 
+const MARGEN = 16
+const SEPARACION = 12
+const ANCHO_TOOLTIP = 320
+/** Alto que se supone mientras no se ha medido la tarjeta. */
+export const ALTO_TOOLTIP_ESTIMADO = 160
+
+export type PosicionTooltip = { left: number; top: number }
+
 /**
- * Posición del tooltip: debajo del target si hay espacio, si no arriba.
+ * Dónde poner la tarjeta de la guía sin tapar el ancla (QA P2-17: tapaba botones).
+ * Orden: debajo, arriba, y si el ancla ocupa casi toda la pantalla, la franja libre más grande
+ * (nunca encima del ancla si existe una franja donde quepa). Sin ancla, arriba al centro.
  */
-export function estiloTooltip(rect: MmRect | null): CSSProperties {
-  const maxW = 320
-  if (!rect) {
-    return {
-      position: 'fixed',
-      left: '50%',
-      top: '50%',
-      transform: 'translate(-50%, -50%)',
-      width: `min(${maxW}px, calc(100vw - 2rem))`,
-      zIndex: 101,
-    }
-  }
-  const espacioAbajo = window.innerHeight - (rect.top + rect.height)
-  const ponerAbajo = espacioAbajo > 160
-  const left = Math.min(
-    Math.max(16, rect.left + rect.width / 2 - maxW / 2),
-    window.innerWidth - maxW - 16,
-  )
+export function posicionTooltip(
+  rect: MmRect | null,
+  anchoVentana: number,
+  altoVentana: number,
+  altoTooltip: number = ALTO_TOOLTIP_ESTIMADO,
+): PosicionTooltip {
+  const ancho = Math.min(ANCHO_TOOLTIP, anchoVentana - MARGEN * 2)
+  const centrado = (x: number) => Math.min(Math.max(MARGEN, x - ancho / 2), Math.max(MARGEN, anchoVentana - ancho - MARGEN))
+  const maxTop = Math.max(MARGEN, altoVentana - altoTooltip - MARGEN)
+  if (!rect) return { left: centrado(anchoVentana / 2), top: MARGEN }
+  const left = centrado(rect.left + rect.width / 2)
+  const finAncla = rect.top + rect.height
+  const abajo = finAncla + SEPARACION
+  if (abajo + altoTooltip + MARGEN <= altoVentana) return { left, top: abajo }
+  const arriba = rect.top - SEPARACION - altoTooltip
+  if (arriba >= MARGEN) return { left, top: arriba }
+  // No cabe pegada al ancla: la franja libre más grande, arriba o abajo.
+  const libreArriba = rect.top
+  const libreAbajo = altoVentana - finAncla
+  return { left, top: libreAbajo >= libreArriba ? maxTop : MARGEN }
+}
+
+export function estiloTooltip(rect: MmRect | null, altoTooltip: number = ALTO_TOOLTIP_ESTIMADO): CSSProperties {
+  const { left, top } = posicionTooltip(rect, window.innerWidth, window.innerHeight, altoTooltip)
   return {
     position: 'fixed',
     left,
-    top: ponerAbajo ? rect.top + rect.height + 12 : Math.max(16, rect.top - 12),
-    transform: ponerAbajo ? undefined : 'translateY(-100%)',
-    width: `min(${maxW}px, calc(100vw - 2rem))`,
+    top,
+    width: `min(${ANCHO_TOOLTIP}px, calc(100vw - 2rem))`,
     zIndex: 101,
   }
 }

@@ -1,5 +1,6 @@
 package com.hotclick.service.payment;
 
+import com.hotclick.service.hacienda.MontoExacto;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.PaymentCheckoutResponse;
 import com.hotclick.model.Bodega;
@@ -99,7 +100,7 @@ public class CheckoutGrupoFactory {
             pedido.setClienteNombre(req.getGuestName());
             checkoutOrderFactory.addItemSnapshots(pedido, paquete.items(), reservation.productosMap());
             subpedidos.add(new Subpedido(pedido, pricing));
-            totalCobro += pricing.total();
+            totalCobro = MontoExacto.aInt((long) totalCobro + pricing.total());
         }
         return new Grupo(subpedidos, totalCobro);
     }

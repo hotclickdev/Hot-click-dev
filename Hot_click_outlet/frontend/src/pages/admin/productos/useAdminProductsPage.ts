@@ -104,7 +104,7 @@ export function useAdminProductsPage() {
     setShowDiscardModal,
   })
 
-  useEffect(() => { load(prodPage) }, [prodPage]) // eslint-disable-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- carga paginada
+  useEffect(() => { load(prodPage) }, [prodPage]) // eslint-disable-line react-hooks/exhaustive-deps -- carga paginada
 
   useEffect(() => {
     if (!seoAutoTitle || !modalOpen) return

@@ -29,7 +29,7 @@ class AiCopilotCatalogoQueries {
             SELECT nombre_producto, descripcion_corta, precio_venta, precio_oferta, en_oferta,
                    stock_actual, tags
             FROM hot_click_producto_tb
-            WHERE """ + FILTROS + """
+            WHERE\s""" + FILTROS + """
             ORDER BY id_producto DESC LIMIT 20
             """;
         var prods = jdbc.queryForList(sql, empresaId);

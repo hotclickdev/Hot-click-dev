@@ -14,11 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
  * - Usa UPDATE atómico en tabla dedicada (no advisory locks — incompatibles con PgBouncer).
  * - La transacción que actualiza el consecutivo es CORTA e INDEPENDIENTE.
  * - NO hay I/O externo (llamadas HTTP a Hacienda) dentro de esta transacción.
- * - Propagation.REQUIRES_NEW: garantiza que el número se confirma en BD antes de
- *   intentar enviar a Hacienda. Si el envío falla, el número queda como ANULADO
- *   en el comprobante (gap documentado, no número duplicado).
+ * - Propagation.REQUIRES_NEW: el número se confirma en BD aparte de la transacción
+ *   que lo pide. Si esa transacción se revierte, queda un salto en la numeración,
+ *   nunca un número repetido. Un envío a Hacienda que falla no lo cambia: el
+ *   comprobante conserva su consecutivo.
  *
- * PgBouncer transaction mode: cada transacción obtiene una conexión fresca del pool.
+ * PgBouncer transaction mode: la conexión vuelve al pool al cerrar cada transacción.
  * El UPDATE atómico garantiza exclusión mutua sin necesidad de advisory locks.
  */
 @Service

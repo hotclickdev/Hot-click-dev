@@ -42,6 +42,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     @Query("SELECT p.empresa.id FROM Producto p WHERE p.id = :id")
     Optional<Long> findEmpresaIdByProductoId(@Param("id") Long id);
 
+    /**
+     * Bloquea el producto hasta el commit, para leer y cambiar su stock sin que otro lo cambie en medio.
+     * Con varios productos usar {@link #findAllByIdsForUpdate}, que los bloquea en orden de id.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Producto p WHERE p.id = :id")
     Optional<Producto> findByIdForUpdate(@Param("id") Long id);
