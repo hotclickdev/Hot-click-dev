@@ -5,7 +5,8 @@ import type { PedidoEmprendedor } from '@/prototipo/emprendedor/types'
 import { aPedidoEmprendedor } from './pedidosVendedorApi'
 
 /** `GET /pedidos/:id` devuelve la entidad: el comprador y los productos vienen anidados, no como en el listado. */
-type PedidoEntidad = Omit<Pedido, 'items'> & {
+type PedidoEntidad = Omit<Pedido, 'items' | 'estado'> & {
+  estado?: number
   clienteNombre?: string | null
   usuarioFinal?: { nombre?: string | null; correo?: string | null; telefono?: string | null } | null
   items?: Array<{
