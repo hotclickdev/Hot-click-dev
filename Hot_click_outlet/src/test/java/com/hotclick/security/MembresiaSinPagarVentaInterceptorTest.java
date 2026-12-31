@@ -49,6 +49,15 @@ class MembresiaSinPagarVentaInterceptorTest {
         assertTrue(cuerpo.contains("Activa tu membres"));
     }
 
+    @ParameterizedTest(name = "la ruta se compara ya normalizada: {0}")
+    @ValueSource(strings = {"/api/%76entas", "/api/ventas;x=1", "/api//ventas", "/api/pos/%76enta"})
+    void rutaNormalizada_mismaRegla(String ruta) throws Exception {
+        negocioEnEstado("REQUIERE_MEMBRESIA");
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        assertFalse(pasa("POST", ruta, res));
+        assertEquals(403, res.getStatus());
+    }
+
     @ParameterizedTest(name = "sin pagar: preparar {0} {1} pasa")
     @CsvSource({
         "POST,/api/productos", "PUT,/api/productos/5", "POST,/api/bodegas", "GET,/api/pedidos",
