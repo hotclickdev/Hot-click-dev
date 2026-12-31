@@ -7,7 +7,7 @@ Costo del plan: ~USD 20/mes. Compose de la app: `docker-compose.lightsail.yml`.
 
 Producción es Lightsail. No desplegar en la EC2 ni apuntar la app viva a RDS.
 
-> Repo público: `<IP_SERVIDOR>`, `<IP_EC2_RESPALDO>`, `<USUARIO_SSH>` y `<LLAVE_SSH>` son marcadores. Los valores reales están en el gestor de contraseñas del dueño.
+> Repo público: `<IP_SERVIDOR>`, `<IP_EC2_RESPALDO>`, `<USUARIO_SSH>`, `<LLAVE_SSH>`, `<HOST_EC2>` y `<CUENTA_AWS>` son marcadores. Los valores reales están en el gestor de contraseñas del dueño.
 
 | Pieza | Estado |
 | --- | --- |
@@ -15,13 +15,13 @@ Producción es Lightsail. No desplegar en la EC2 ni apuntar la app viva a RDS.
 | App | Contenedor `hotclick`. `https://hotclick.lat/api/health` respondió 200 después de apagar la EC2. |
 | Base viva | Contenedor `hotclick-postgres` (sano). `DB_URL` del `.env` en Lightsail usa el host `postgres`, no RDS. |
 | Guardrails | El contenedor `hotclick-guardrails` estaba corriendo en Lightsail. No forma parte de `docker-compose.lightsail.yml`. |
-| EC2 `hotclick-app` | **Stopped** el 24 sep 2026 (~20:31, hora de Costa Rica), con `sudo shutdown -h now` en `<IP_EC2_RESPALDO>` (hostname `ip-172-31-37-118`). No es Terminate: el disco queda. Tras el apagado, 22/80/443/8080 de esa IP no respondían. |
+| EC2 `hotclick-app` | **Stopped** el 24 sep 2026 (~20:31, hora de Costa Rica), con `sudo shutdown -h now` en `<IP_EC2_RESPALDO>` (hostname `<HOST_EC2>`). No es Terminate: el disco queda. Tras el apagado, 22/80/443/8080 de esa IP no respondían. |
 | Elastic IP `<IP_EC2_RESPALDO>` | Sigue asignada. Con la instancia apagada, AWS la cobra. Dejarla mientras exista chance de rollback. |
 | RDS `hotclick-db` | **Pendiente.** Sigue existiendo. La EC2 apuntaba a ese host; el sitio no. No se pudo parar: el rol de Lightsail no tiene `rds:*` y en la PC no había credenciales de AWS. |
 
 ### Pendiente, en este orden
 
-1. Consola RDS, región us-east-2, cuenta `343781770975`, instancia `hotclick-db`.
+1. Consola RDS, región us-east-2, cuenta `<CUENTA_AWS>`, instancia `hotclick-db`.
 2. Snapshot manual `hotclick-db-prestop-2026-09-24`. Esperar a que quede available.
 3. **Stop**. No borrar la instancia el mismo día.
 4. Un Stop de RDS dura como máximo 7 días: AWS la enciende sola. El disco y el snapshot se siguen cobrando; las horas de la instancia, no.

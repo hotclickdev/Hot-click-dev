@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { usePuede } from '@/utils/capacidades'
 import PinBodegaLista from './PinBodegaLista'
 import EnvioPropioBodegaLista from './EnvioPropioBodegaLista'
 import { Boton } from './ui'
@@ -44,13 +45,14 @@ export default function BodegasListaVista({
   variante = 'seller',
   ctaNueva,
 }: Props) {
+  const puedeEditar = usePuede('editar')
   useTenantPlanListo()
   const loaded = useTenantStore((s) => s.loaded)
   const loadError = useTenantStore((s) => s.loadError)
   const planNombre = useTenantStore((s) => s.planNombre)
   const maxBodegas = useTenantStore((s) => s.maxBodegas)
   const aviso = avisoTopeBodegas({ loaded, loadError, planNombre, maxBodegas }, bodegas.length)
-  const cta = aviso ? (
+  const ctaSegunTope = aviso ? (
     <div>
       <Boton disabled>+ Nueva bodega</Boton>
       <p className="mt-2 text-[13px] text-hc-muted" role="status">{aviso}</p>
@@ -58,6 +60,7 @@ export default function BodegasListaVista({
   ) : (
     ctaNueva ?? <Boton to={rutaNueva}>+ Nueva bodega</Boton>
   )
+  const cta = puedeEditar ? ctaSegunTope : null
   const emp = variante === 'emp'
 
   return (
