@@ -7,8 +7,8 @@ name: Security — Trivy (imagen Docker)
 # - Solo reporta, no bloquea (exit-code 0). El detalle va únicamente a
 #   Security → Code scanning (SARIF, categoría trivy-imagen). El repo es público:
 #   en el "Job summary" solo van conteos y el listado de CVE no se sube como artefacto.
-# - También revisa la configuración del Dockerfile (trivy config) y deja el SBOM
-#   CycloneDX de la imagen como artefacto.
+# - También revisa la configuración del Dockerfile (trivy config). No publica el SBOM
+#   de la imagen: el repo es público y ese inventario facilita buscar qué atacar.
 # - El binario de Trivy se descarga del release oficial y se verifica por sha256
 #   en vez de usar aquasecurity/trivy-action (menos código de terceros con el token).
 # Sin secretos: la imagen no se sube a ningún registro.
@@ -43,7 +43,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -102,11 +102,6 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: SBOM CycloneDX de la imagen
-        run: |
-          trivy image --quiet --skip-db-update --skip-java-db-update \
-            --format cyclonedx --output sbom-imagen.cdx.json "$IMAGE"
-
       - name: Subir SARIF a Code scanning
         if: always() && hashFiles('trivy-imagen.sarif') != ''
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
@@ -119,8 +114,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: trivy-imagen-${{ github.run_number }}
-          path: |
-            trivy-dockerfile.txt
-            sbom-imagen.cdx.json
+          path: trivy-dockerfile.txt
           if-no-files-found: ignore
           retention-days: 30
