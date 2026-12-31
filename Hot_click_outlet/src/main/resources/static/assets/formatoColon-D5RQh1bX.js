@@ -1,1 +1,0 @@
-import{Dr as e}from"./arranque-BUzJg_bo.js";function t(t){return e(Math.round(t??0))}export{t};
