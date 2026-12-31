@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 import { Boton } from '@/prototipo/compartido/ui'
 import CabeceraAtras from '../ui/CabeceraAtras'
 import { RUTA_EMPRENDEDOR } from '../constants'
@@ -66,6 +67,10 @@ export default function EditarProductoPage() {
     stockCargado.current = original.ocultaExistencias ? null : original.stock
     setIniciado(true)
   }, [original, iniciado, cargarDesde])
+
+  // El wizard no tiene modo lectura: sin permiso de edición no entra.
+  const puedeEditar = usePuede('editar')
+  if (!puedeEditar) return <Navigate to={`${RUTA_EMPRENDEDOR}/productos`} replace />
 
   const estado = estadoEditor(cargando, error, Boolean(original))
 

@@ -14,6 +14,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,7 +34,19 @@ class PosQrCancelarEstadoTest {
         PosQrSesion s = PosQrMetodosTest.sesion("SINPE", "SINPE");
         s.setEstado(estado);
         when(posQrRepo.findByToken(QR_CAJA)).thenReturn(Optional.of(s));
+        lenient().when(posQrRepo.cancelarSiPendiente(s.getId())).thenReturn(1);
         return s;
+    }
+
+    @Test
+    @DisplayName("Un pago la cerró entre la lectura y el cambio: no se guarda CANCELADO ni se suelta stock")
+    void pagoSimultaneoNoSePisa() {
+        PosQrSesion s = sesionEn("PENDIENTE");
+        s.setStockReservado(true);
+        when(posQrRepo.cancelarSiPendiente(s.getId())).thenReturn(0);
+        assertThatThrownBy(() -> service.cancelar(QR_CAJA, 9L)).hasMessage(PosQrSessionService.MSG_NO_CANCELABLE);
+        verify(posQrRepo, never()).save(any());
+        verify(stockReserva, never()).liberar(any(), any());
     }
 
     @Test

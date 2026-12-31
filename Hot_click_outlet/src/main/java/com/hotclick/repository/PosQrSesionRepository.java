@@ -38,6 +38,14 @@ public interface PosQrSesionRepository extends JpaRepository<PosQrSesion, Long> 
     @Query("UPDATE PosQrSesion s SET s.estado = 'PAGADO' WHERE s.id = :id AND s.estado = 'PENDIENTE'")
     int reclamarParaCompletar(@Param("id") Long id);
 
+    /**
+     * La caja cancela solo si la sesión sigue PENDIENTE en la base. Devuelve 0 si un pago la cerró después de
+     * leerla; la fila queda bloqueada hasta el final de la transacción, así que un pago posterior ya la ve cerrada.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE PosQrSesion s SET s.estado = 'CANCELADO' WHERE s.id = :id AND s.estado = 'PENDIENTE'")
+    int cancelarSiPendiente(@Param("id") Long id);
+
     boolean existsByOnvoEventoId(String onvoEventoId);
 
     /** Registra el eventId del webhook ONVO que cerró la sesión (una sola vez). */

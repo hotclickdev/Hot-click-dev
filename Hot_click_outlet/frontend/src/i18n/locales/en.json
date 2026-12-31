@@ -3116,6 +3116,8 @@
       "pestanaFotos": "Photos",
       "pestana": "Content in review",
       "pestanas": "Moderation view",
+      "cargando": "Loading content in review…",
+      "verMas": "See more",
       "vacio": "There is no content in review.",
       "errorCarga": "Could not load the content in review.",
       "negocio": "Business {{id}}",
@@ -5643,7 +5645,12 @@
     "motivoMin": "At least {{min}} characters. For example, the ticket number and what you will fix.",
     "confirmarEscritura": "Enable changes",
     "habilitando": "Enabling…",
-    "errorEscritura": "Write mode could not be enabled."
+    "errorEscritura": "Write mode could not be enabled.",
+    "verComoTitulo": "View as the business",
+    "entrar": "Enter the business",
+    "entrando": "Entering…",
+    "errorEntrar": "Could not enter as that business.",
+    "cajaSoloLectura": "Read-only mode: enable write mode to open the register."
   },
   "negocioRapido": {
     "aceptar": {

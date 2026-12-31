@@ -175,7 +175,7 @@ class OnvoCapturaServiceTest {
     }
 
     @Test
-    @DisplayName("fix2: registrarCobroSobreCancelacionExplicita es MANDATORY (nunca abre REQUIRES_NEW) y guardarIntentId es REQUIRED")
+    @DisplayName("fix2: registrarCobroSobreCancelacionExplicita es MANDATORY (nunca abre REQUIRES_NEW), guardarIntentId es REQUIRED y registrar REQUIRES_NEW")
     void propagaciones() throws Exception {
         var m1 = OnvoCapturaService.class.getMethod("registrarCobroSobreCancelacionExplicita", Pago.class, String.class);
         assertThat(m1.getAnnotation(org.springframework.transaction.annotation.Transactional.class).propagation())
@@ -183,6 +183,9 @@ class OnvoCapturaServiceTest {
         var m2 = OnvoCapturaService.class.getMethod("guardarIntentId", String.class, String.class);
         assertThat(m2.getAnnotation(org.springframework.transaction.annotation.Transactional.class).propagation())
             .isEqualTo(org.springframework.transaction.annotation.Propagation.REQUIRED);
+        var m3 = OnvoCapturaService.class.getDeclaredMethod("registrar", String.class, String.class, String.class, String.class);
+        assertThat(m3.getAnnotation(org.springframework.transaction.annotation.Transactional.class).propagation())
+            .isEqualTo(org.springframework.transaction.annotation.Propagation.REQUIRES_NEW);
     }
 
     @Test

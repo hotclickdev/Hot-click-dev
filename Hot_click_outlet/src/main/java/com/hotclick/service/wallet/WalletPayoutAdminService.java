@@ -51,6 +51,7 @@ public class WalletPayoutAdminService {
         }
         exigirCuentaAprobada(pr.getEmpresaId());
 
+        walletRepo.bloquearFila(pr.getEmpresaId());
         int filas = walletRepo.confirmarPayout(pr.getEmpresaId(), pr.getMonto());
         if (filas == 0) {
             throw new IllegalStateException(
