@@ -1,0 +1,1 @@
+import{I as e}from"./arranque-COC8rTVm.js";var t=e;export{t};
