@@ -60,7 +60,7 @@ class ProductoBulkImportRobustoTest {
         when(repo.findClavesPorSkus(anyLong(), anyCollection())).thenReturn(List.of());
         servicio = new ProductoBulkOperationsService(repo, alta, mock(AuditoriaAdminRegistroService.class),
             tenant, empresas, guard, bodegaGuard,
-            Validation.buildDefaultValidatorFactory().getValidator());
+            Validation.buildDefaultValidatorFactory().getValidator(), mock(ProductoCacheEvictor.class));
     }
 
     private static ProductoRequestDTO fila(String nombre, String sku, String barcode) {
