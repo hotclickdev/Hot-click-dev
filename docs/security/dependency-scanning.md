@@ -37,6 +37,19 @@ Dependabot abre PRs de bumps pero **no bloquea** merge. Este workflow sí falla 
 
 Ejemplo típico: `xlsx@0.18.5` en `pnpm-lock.yaml` aunque `package.json` ya apunte a 0.20.3 — el escáner ve el lockfile.
 
+## Plazos para corregir (propuesta)
+
+Se cuentan desde que el aviso aparece en el check o en la pestaña de seguridad de GitHub. Aplican cuando hay versión corregida publicada.
+
+| Severidad | Plazo |
+|---|---|
+| Crítica | 7 días |
+| Alta | 30 días |
+| Media | 90 días |
+| Baja | En la siguiente actualización de dependencias |
+
+Si no se puede cumplir (no hay arreglo o exige un salto de versión mayor), se anota en la allowlist con motivo y `expiresOn`. Unir este cambio equivale a aprobar los plazos.
+
 ## Cómo suprimir (allowlist)
 
 Solo cuando el hallazgo **no aplica** a nuestro uso o no hay fix todavía. El archivo versionado es:
@@ -115,14 +128,14 @@ Corrida local contra los lockfiles actuales: **40 HIGH/CRITICAL** (bloquean) y *
 
 ## Excepciones vigentes sin arreglo publicado (revisión 2026-12-01)
 
-El gate pasa en `master` solo porque estas 4 entradas están en la allowlist. Se revisó si hay versión corregida. No la hay dentro de la rama actual.
+Estas son las cuatro entradas revisadas el 2026-12-01. La allowlist tiene más; la lista completa y sus vencimientos vigentes están en el archivo JSON.
 
 | Paquete | Aviso | Qué dice osv.dev | Versión corregida publicada | Vence en allowlist |
 |---|---|---|---|---|
 | `spring-webmvc@6.2.19` | GHSA-pc63-qcmh-9cmg (CVE-2026-47884, crítica) | 6.2.x afectada hasta 6.2.19 (`last_affected`) | Solo 7.0.9 (Spring Boot 4). No hay 6.2.20 en Maven Central | 2027-03-31 |
 | `spring-webmvc@6.2.19` | GHSA-j9f9-w8pj-32f8 (CVE-2026-47890, crítica) | Igual: 6.2.x hasta 6.2.19 | Solo 7.0.9 (Spring Boot 4) | 2027-03-31 |
-| `xlsx@0.20.3` | GHSA-4r6h-8v6p-xvw6 (CVE-2023-30533, alta) | Rango npm `introduced: 0` sin `fixed` | Ninguna en npm. SheetJS lo corrigió en 0.19.3 (CDN) | **2026-12-31** |
-| `xlsx@0.20.3` | GHSA-5pgg-2g8v-p4x9 (CVE-2024-22363, alta) | Rango npm `introduced: 0` sin `fixed` | Ninguna en npm. SheetJS lo corrigió en 0.20.2 (CDN) | **2026-12-31** |
+| `xlsx@0.20.3` | GHSA-4r6h-8v6p-xvw6 (CVE-2023-30533, alta) | Rango npm `introduced: 0` sin `fixed` | Ninguna en npm. SheetJS lo corrigió en 0.19.3 (CDN) | 2027-06-30 |
+| `xlsx@0.20.3` | GHSA-5pgg-2g8v-p4x9 (CVE-2024-22363, alta) | Rango npm `introduced: 0` sin `fixed` | Ninguna en npm. SheetJS lo corrigió en 0.20.2 (CDN) | 2027-06-30 |
 
 Datos verificados:
 
@@ -131,9 +144,9 @@ Datos verificados:
 - `xlsx` se instala desde `cdn.sheetjs.com`. La última publicada ahí es 0.20.3 (`xlsx-latest` apunta a 0.20.3). Ya incluye los dos arreglos.
 - osv-scanner no puede saber que el tarball del CDN está corregido. El aviso en npm no tiene versión `fixed`, así que marcará cualquier versión.
 
-Decisiones pendientes del dueño:
+Pendiente:
 
-1. **xlsx (vence 2026-12-31):** al vencer, el gate vuelve a fallar en todos los PR. Opciones: renovar la excepción (es un falso positivo del escáner) o cambiar `xlsx` por otra librería que sí publique en npm.
+1. **xlsx (vence 2027-06-30):** la excepción se renovó (es un falso positivo del escáner). Al vencer, renovarla o cambiar `xlsx` por otra librería que publique en npm.
 2. **Spring (vence 2027-03-31):** planificar la migración a Spring Boot 4 antes de esa fecha. La rama 6.2 ya no recibe parches OSS.
 
 ## Archivos
