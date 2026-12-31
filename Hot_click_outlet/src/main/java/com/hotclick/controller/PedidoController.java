@@ -24,12 +24,16 @@ import com.hotclick.service.NotificacionEmailService;
 import com.hotclick.service.PedidoService;
 import com.hotclick.service.pedido.PedidoManualFactory;
 import com.hotclick.service.pedido.PedidoPagoManualService;
+import com.hotclick.service.telegram.TelegramTexto;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.InputSanitizer;
 
 import static com.hotclick.service.pedido.PedidoManualFactory.MSG_CLIENTE;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +56,8 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/pedidos")
 public class PedidoController {
+
+    private static final Logger log = LoggerFactory.getLogger(PedidoController.class);
 
     @Autowired private PedidoService pedidoService;
     @Autowired private NotificacionEmailService notificacionEmailService;
@@ -120,6 +126,10 @@ public class PedidoController {
             return ResponseEntity.status(404).body(ResponseDTO.error(e.getMessage()));
         } catch (ArithmeticException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error("Total del pedido fuera de rango"));
+        } catch (DataAccessException e) {
+            // El mensaje de la base trae la fila rechazada (nombre, teléfono, dirección): al log va saneado.
+            log.warn("No se pudo crear el pedido: {}", e.getClass().getSimpleName(), TelegramTexto.paraLog(e));
+            return ResponseEntity.badRequest().body(ResponseDTO.error("No se pudo crear el pedido."));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }

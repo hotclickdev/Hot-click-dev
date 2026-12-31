@@ -146,4 +146,16 @@ class PedidoControllerCrearPedidoTopeOrigenTest {
         assertEquals("Total del pedido fuera de rango", r.getBody().getMessage());
         verify(pedidoService, org.mockito.Mockito.never()).crearPedido(any());
     }
+
+    @Test
+    void errorDeBaseNoDevuelveLaFilaRechazada() {
+        stubProductos();
+        when(pedidoService.crearPedido(any())).thenThrow(
+            new org.springframework.dao.DataIntegrityViolationException("Failing row contains (Ana, 8888-0000)"));
+
+        ResponseEntity<ResponseDTO> r = controller.crearPedido(pedidoConItems(1));
+
+        assertEquals(400, r.getStatusCode().value());
+        assertEquals("No se pudo crear el pedido.", r.getBody().getMessage());
+    }
 }
