@@ -170,8 +170,9 @@ class ReembolsoStockServiceTest {
         try {
             assertThat(servicio.reponerPorCancelacion(this, pedido(item(copiaVieja, 2)), "op")).isTrue();
 
-            inOrder(em, productos).verify(em).detach(copiaVieja);
-            inOrder(em, productos).verify(productos).findAllByIdsAndEmpresaForUpdate(List.of(5L), EMPRESA);
+            var orden = inOrder(em, productos);
+            orden.verify(em).detach(copiaVieja);
+            orden.verify(productos).findAllByIdsAndEmpresaForUpdate(List.of(5L), EMPRESA);
             verify(em, never()).refresh(any());
             assertThat(fresco.getStockActual()).isEqualTo(2);
             assertThat(copiaVieja.getStockActual()).isZero();
