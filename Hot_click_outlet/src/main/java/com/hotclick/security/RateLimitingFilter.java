@@ -352,7 +352,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             // funcionando si la BD está caída (con tryAcquire fail-open cada request lograba "turno" y logueaba).
             if (logRutaInvalida.asMap().putIfAbsent(ipInvalida, Boolean.TRUE) == null) {
                 log.warn("[RATE-LIMIT] ruta no canónica rechazada ip={} (se muestrea: un log por IP cada {}s)",
-                    ipInvalida, RUTA_INVALIDA_VENTANA);
+                    com.hotclick.utils.IpEnmascarada.enmascarar(ipInvalida), RUTA_INVALIDA_VENTANA);
             }
             response.setStatus(dentroDelCupo ? 400 : 429);
             response.setCharacterEncoding("UTF-8");
@@ -423,7 +423,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                             String ip, String path, String metodo, String mensaje) throws IOException {
         if (rateLimiter.tryAcquire(key, limit.maxRequests(), limit.windowSeconds())) return true;
         String ruta = RutaLogSegura.enmascarar(path);
-        log.warn("[RATE-LIMIT] {}ip={} path={}", metodo, ip, ruta);
+        log.warn("[RATE-LIMIT] {}ip={} path={}", metodo, com.hotclick.utils.IpEnmascarada.enmascarar(ip), ruta);
         try { auditService.logRateLimitTriggered(ip, ruta); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
         response.setStatus(429);
         response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»

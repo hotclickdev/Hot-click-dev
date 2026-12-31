@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Dxp1etme.js";function t(){return e()}export{t};

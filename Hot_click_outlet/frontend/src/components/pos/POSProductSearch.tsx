@@ -85,7 +85,7 @@ export default function POSProductSearch({
       {!query && (
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1">
           <AdminFilterChip activo={!catSel} onClick={() => cargarTodos(categorias)}>
-            Todos
+            {t('pos.venta.todasCategorias')}
           </AdminFilterChip>
           {categorias.map((cat) => (
             <AdminFilterChip
@@ -93,7 +93,7 @@ export default function POSProductSearch({
               activo={catSel?.id === cat.id}
               onClick={() => cargarPorCategoria(cat)}
             >
-              {cat.nombreCategoria ?? 'Categoría'}
+              {cat.nombreCategoria ?? t('pos.venta.categoriaSinNombre')}
             </AdminFilterChip>
           ))}
         </div>

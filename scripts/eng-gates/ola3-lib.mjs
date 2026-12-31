@@ -11,7 +11,11 @@ import { fileURLToPath } from 'node:url';
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const MIGRATION_DIR = 'Hot_click_outlet/src/main/resources/db/migration';
 export const MODEL_DIR = 'Hot_click_outlet/src/main/java/com/hotclick/model';
-export const ACTUALIZADO = 'Hot_click_outlet/Actualizado.sql';
+// Esquema de partida de una base vacía: las migraciones se aplican encima.
+export const BASE_SQL_FILES = [
+  'Hot_click_outlet/src/main/resources/db/base-vacia/V1__esquema_base_vacia.sql',
+  'Hot_click_outlet/src/main/resources/db/base-vacia/hooks/V2__antes_de_V71.sql',
+];
 export const FRONTEND_SRC = 'Hot_click_outlet/frontend/src';
 export const STATIC_DIR = 'Hot_click_outlet/src/main/resources/static';
 // INF-05: sin fallback a un host fijo. Sin HEALTH_URL el pager se saltea (verde).

@@ -7,7 +7,6 @@ on:
       - 'Hot_click_outlet/src/main/java/**/model/**/*.java'
       - 'Hot_click_outlet/src/main/java/**/entity/**/*.java'
       - 'Hot_click_outlet/src/main/resources/db/migration/**'
-      - 'Hot_click_outlet/Actualizado.sql'
       - 'scripts/eng-gates/**'
       - '.github/workflows/gate-flyway.yml'
 
@@ -28,6 +27,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Node 22

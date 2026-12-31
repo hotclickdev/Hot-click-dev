@@ -29,14 +29,6 @@ class TrialEmprendedorMigrationTest {
     }
 
     @Test
-    @DisplayName("Actualizado.sql lleva el mismo bloque V206")
-    void actualizadoLlevaV206() throws IOException {
-        String sql = leer("Actualizado.sql");
-        assertThat(sql).contains("V206 Trial del plan Emprendedor");
-        assertThat(sql).contains("trial_emprendedor_pos");
-    }
-
-    @Test
     @DisplayName("V207: columnas NULL, UNIQUE de titular y trigger de liberación; nada destructivo sobre datos")
     void v207Aditiva() throws IOException {
         String sql = leer("src/main/resources/db/migration/V207__cupo_emprendedor_un_puesto_por_persona.sql").lines()
@@ -51,15 +43,6 @@ class TrialEmprendedorMigrationTest {
             .doesNotContain("BIGINT NOT NULL").doesNotContain("VARCHAR(160) NOT NULL");
         // Solo se toca el contador (liberación); ninguna fila de empresa se reescribe.
         assertThat(sql).doesNotContain("UPDATE HOT_CLICK_EMPRESA_TB");
-    }
-
-    @Test
-    @DisplayName("Actualizado.sql lleva el mismo bloque V207")
-    void actualizadoLlevaV207() throws IOException {
-        String sql = leer("Actualizado.sql");
-        assertThat(sql).contains("V207");
-        assertThat(sql).contains("trial_emprendedor_titular_usuario");
-        assertThat(sql).contains("fn_cupo_emprendedor_liberar_al_borrar");
     }
 
     @Test
