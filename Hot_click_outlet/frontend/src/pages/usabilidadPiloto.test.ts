@@ -57,6 +57,11 @@ vi.mock('react-i18next', () => ({
 }))
 vi.mock('react-router-dom', () => ({ useParams: () => ({ token: 'enlace' }), useNavigate: () => () => {}, Link: () => null }))
 vi.mock('@/services/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
+// Quien puede editar: el mini-montaje no ejecuta hooks del store. El lector se prueba en pedidoDetalleLector.
+vi.mock('@/utils/capacidades', async (original) => ({
+  ...(await original<typeof import('@/utils/capacidades')>()),
+  usePuede: () => true,
+}))
 
 import CartItem from './admin/pos/CartItem'
 import ConfirmarAccionPedido from '@/prototipo/compartido/ConfirmarAccionPedido'
