@@ -275,6 +275,15 @@ public class InventarioPaqueteService {
         }
         Empresa empresa = empresaRepo.findById(empresaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
+        List<String> barcodes = paquete.getLineas().stream()
+                .filter(l -> PaqueteLinea.ESTADO_LISTO.equals(l.getEstado()))
+                .map(PaqueteLinea::getBarcode)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
+        if (!barcodes.isEmpty()) {
+            productoRepo.findAllByEmpresaIdAndBarcodesForUpdate(empresa.getId(), barcodes);
+        }
         for (PaqueteLinea linea : paquete.getLineas()) {
             if (PaqueteLinea.ESTADO_LISTO.equals(linea.getEstado())) {
                 materializarLinea(linea, empresa, correoAdmin, paquete.getCodigo());
@@ -358,13 +367,13 @@ public class InventarioPaqueteService {
 
     private void materializarLinea(PaqueteLinea linea, Empresa empresa, String correoAdmin, String codigoPkg) {
         if (StringUtils.hasText(linea.getBarcode())) {
-            Optional<Producto> activo = productoRepo.findByEmpresaIdAndBarcode(
+            Optional<Producto> activo = productoRepo.findByEmpresaIdAndBarcodeForUpdate(
                     empresa.getId(), linea.getBarcode());
             if (activo.isPresent()) {
                 reusarProducto(linea, activo.get(), correoAdmin, codigoPkg);
                 return;
             }
-            Optional<Producto> inactivo = productoRepo.findAnyByEmpresaIdAndBarcode(
+            Optional<Producto> inactivo = productoRepo.findAnyByEmpresaIdAndBarcodeForUpdate(
                     empresa.getId(), linea.getBarcode());
             if (inactivo.isPresent()) {
                 Producto producto = inactivo.get();
