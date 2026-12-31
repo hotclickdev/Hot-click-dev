@@ -4317,7 +4317,11 @@
       "csvCliente": "Cliente",
       "csvItems": "Items",
       "csvMetodo": "Método",
-      "csvTotal": "Total"
+      "csvTotal": "Total",
+      "fueraCierreTitulo": "Cobros QR recibidos con la caja cerrada",
+      "fueraCierreDetalle": "Se pagaron después del cierre de su turno, así que no entraron en ese cuadre. Revisalos al conciliar.",
+      "fueraCierreCerrado": "turno cerrado {{fecha}}",
+      "fueraCierreError": "No se pudo revisar si hay cobros fuera de cierre."
     },
     "cierreModal": {
       "title": "Cerrar turno",

@@ -4317,7 +4317,11 @@
       "csvCliente": "Cliente",
       "csvItems": "Itens",
       "csvMetodo": "Método",
-      "csvTotal": "Total"
+      "csvTotal": "Total",
+      "fueraCierreTitulo": "Cobranças QR recebidas com o caixa fechado",
+      "fueraCierreDetalle": "Foram pagas depois do fechamento do turno, por isso não entraram nesse fechamento. Confira ao conciliar.",
+      "fueraCierreCerrado": "turno fechado {{fecha}}",
+      "fueraCierreError": "Não foi possível verificar cobranças fora do fechamento."
     },
     "cierreModal": {
       "title": "Fechar turno",
