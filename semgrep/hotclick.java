@@ -42,6 +42,22 @@ class CasosHotClick {
         }
     }
 
+    // ruleid: hotclick-lector-escribe
+    @com.hotclick.security.PermiteLector
+    @PostMapping("/cosas")
+    Object escrituraConNombreCompleto() {
+        return null;
+    }
+
+    @com.hotclick.security.PermiteLector
+    static class TodaDeLecturaConNombreCompleto {
+        // ruleid: hotclick-lector-escribe
+        @PatchMapping("/cosas")
+        Object cambiar() {
+            return null;
+        }
+    }
+
     @GetMapping("/varios")
     Object getQueBorraTodo() {
         // ruleid: hotclick-get-que-escribe

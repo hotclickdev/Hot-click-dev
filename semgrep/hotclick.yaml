@@ -49,12 +49,19 @@ rules:
               @DeleteMapping(...)
               $RET $METODO(...) { ... }
       # @PermiteLector vale en el método o en la clase, en cualquier orden.
+      # El repo la escribe con nombre completo y sin import: hay que listar las dos formas.
       - pattern-either:
           - pattern: |
               @PermiteLector
               $RET $METODO(...) { ... }
           - pattern-inside: |
               @PermiteLector
+              class $CLASE { ... }
+          - pattern: |
+              @com.hotclick.security.PermiteLector
+              $RET $METODO(...) { ... }
+          - pattern-inside: |
+              @com.hotclick.security.PermiteLector
               class $CLASE { ... }
 
   - id: hotclick-get-que-escribe
