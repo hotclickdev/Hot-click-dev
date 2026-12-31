@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx'
 import { sanitizarFilaImportada } from './sanitizarFilaImportada'
 import { empiezaComoFormula, neutralizarFormula } from './neutralizarFormula'
 
@@ -28,13 +27,14 @@ export function exportCSV(rows: FilaExport[], filename: string, columns?: string
 /**
  * Descarga datos como archivo Excel (.xlsx).
  */
-export function exportExcel(
+export async function exportExcel(
   rows: FilaExport[],
   filename: string,
   columns?: string[],
   sheetName = 'Datos',
 ) {
   if (!rows?.length) return
+  const XLSX = await import('xlsx')
   const cols = columns ?? Object.keys(rows[0])
   const data  = rows.map((r) => {
     const obj: FilaExport = {}
@@ -63,14 +63,14 @@ export function quitarApostrofoExport(v: unknown): unknown {
 export function parseFile(file: File): Promise<FilaExport[]> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
+      const result = e.target?.result
+      if (!(result instanceof ArrayBuffer)) {
+        reject(new Error('Error leyendo el archivo'))
+        return
+      }
       try {
-        const result = e.target?.result
-        if (!(result instanceof ArrayBuffer)) {
-          reject(new Error('Error leyendo el archivo'))
-          return
-        }
-        resolve(leerFilasDelLibro(new Uint8Array(result)))
+        resolve(await leerFilasDelLibro(new Uint8Array(result)))
       } catch (err) {
         reject(err)
       }
@@ -81,7 +81,8 @@ export function parseFile(file: File): Promise<FilaExport[]> {
 }
 
 /** Parsea la primera hoja del libro. Los encabezados vienen del archivo subido. */
-function leerFilasDelLibro(data: Uint8Array): FilaExport[] {
+async function leerFilasDelLibro(data: Uint8Array): Promise<FilaExport[]> {
+  const XLSX = await import('xlsx')
   const wb = XLSX.read(data, { type: 'array' })
   const nombreHoja = wb.SheetNames[0]
   if (!nombreHoja) throw new Error('El archivo no contiene ninguna hoja')
@@ -96,7 +97,8 @@ function leerFilasDelLibro(data: Uint8Array): FilaExport[] {
 /**
  * Genera y descarga un archivo Excel de plantilla vacío con las columnas dadas.
  */
-export function downloadTemplate(columns: string[], filename: string) {
+export async function downloadTemplate(columns: string[], filename: string) {
+  const XLSX = await import('xlsx')
   const ws = XLSX.utils.aoa_to_sheet([columns])
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, 'Plantilla')

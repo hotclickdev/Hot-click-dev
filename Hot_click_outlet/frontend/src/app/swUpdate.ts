@@ -47,7 +47,8 @@ const PREFIJOS_SOLO_PROMPT = [
 /** Rutas de visitante con formulario o pago en curso: tampoco se recargan solas (el visitante perdería lo escrito). */
 const PREFIJOS_VISITANTE_EN_CURSO = [
   '/checkout', '/pago', '/carrito', '/contacto', '/encargo', '/cotizacion', '/login', '/registro', '/recuperar',
-  '/servicios', '/buscar/foto',
+  '/recuperar-contrasena', '/recuperar-carrito', '/sso-callback', '/sso-complete', '/equipo/invitacion',
+  '/repartidor', '/seguimiento', '/tienda-rapida', '/servicios', '/buscar/foto',
 ] as const
 
 function empiezaCon(ruta: string, prefijo: string): boolean {

@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -40,6 +41,9 @@ public class SolicitudGarantiaController {
 
     static final String MSG_PEDIDO_NO_ENCONTRADO = "Pedido no encontrado";
 
+    /** Tope de los textos que el cliente manda (descripción) y el negocio (nota). */
+    static final int MAX_CARACTERES_TEXTO = 2000;
+
     /** Estados que el negocio puede poner; el frontend usa la misma lista. */
     static final Set<String> ESTADOS_VALIDOS = Set.of("PENDIENTE", "EN_REVISION", "APROBADA", "RECHAZADA", "RESUELTA");
 
@@ -47,7 +51,12 @@ public class SolicitudGarantiaController {
     @Value("${hotclick.garantia.dias:" + GarantiaPlazo.DIAS_GARANTIA_DEFAULT + "}")
     private int diasGarantia = GarantiaPlazo.DIAS_GARANTIA_DEFAULT;
 
-    /** Cliente: crea una solicitud de garantía sobre un producto que compró */
+    /**
+     * Cliente: crea una solicitud de garantía sobre un producto que compró.
+     * Transaccional con bloqueo de la fila del producto: cierra el doble toque (dos peticiones
+     * simultáneas que pasan la validación y crean duplicados), mismo patrón que OcasionService.
+     */
+    @Transactional
     @com.hotclick.security.PermiteLector // acción personal / de comprador
     @PostMapping
     public ResponseEntity<ResponseDTO> crear(
@@ -61,16 +70,23 @@ public class SolicitudGarantiaController {
         if (usuarioOpt.isEmpty())
             return ResponseEntity.status(404).body(ResponseDTO.error("Usuario no encontrado"));
 
-        String descripcion = (String) body.get("descripcion");
-        if (descripcion == null || descripcion.isBlank())
+        if (!(body.get("descripcion") instanceof String descripcionRaw) || descripcionRaw.isBlank())
             return ResponseEntity.badRequest().body(ResponseDTO.error("La descripción es requerida"));
+        String descripcion = descripcionRaw.trim();
+        if (descripcion.length() > MAX_CARACTERES_TEXTO)
+            return ResponseEntity.badRequest().body(ResponseDTO.error(
+                "La descripción no puede pasar de " + MAX_CARACTERES_TEXTO + " caracteres"));
 
-        Long productoId = body.get("productoId") != null
-            ? ((Number) body.get("productoId")).longValue() : null;
-        if (productoId == null)
+        Object productoIdRaw = body.get("productoId");
+        if (productoIdRaw == null)
             return ResponseEntity.badRequest().body(ResponseDTO.error("productoId requerido"));
+        if (!(productoIdRaw instanceof Number productoNum))
+            return ResponseEntity.badRequest().body(ResponseDTO.error("productoId inválido"));
+        Long productoId = productoNum.longValue();
 
-        var productoOpt = productoRepo.findById(productoId);
+        // Bloqueo pesimista de la fila del producto: serializa el check-then-save de abajo
+        // (sin unique en BD ni advisory locks — ambos fuera de alcance en este repo).
+        var productoOpt = productoRepo.findByIdForUpdate(productoId);
         if (productoOpt.isEmpty())
             return ResponseEntity.badRequest().body(ResponseDTO.error("Producto no encontrado"));
 
@@ -79,6 +95,7 @@ public class SolicitudGarantiaController {
         solicitud.setProducto(productoOpt.get());
         solicitud.setDescripcion(descripcion.trim());
 
+        Long pedidoResueltoId = null;
         Object pedidoIdRaw = body.get("pedidoId");
         if (pedidoIdRaw != null) {
             if (!(pedidoIdRaw instanceof Number num))
@@ -94,7 +111,15 @@ public class SolicitudGarantiaController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error(
                     "El plazo de garantía de " + plazo + " días desde la entrega ya venció"));
             solicitud.setPedido(pedido);
+            pedidoResueltoId = pedido.getId();
         }
+
+        // Doble toque: si ya hay una abierta (PENDIENTE o EN_REVISION) del mismo producto y pedido, no se guarda ni se avisa.
+        // Con la fila del producto bloqueada, la segunda petición concurrente espera el commit de la
+        // primera y aquí ya ve la solicitud recién creada.
+        if (solicitudRepo.existeAbierta(usuarioOpt.get().getId(), productoId, pedidoResueltoId))
+            return ResponseEntity.badRequest().body(ResponseDTO.error(
+                "Ya tienes una solicitud abierta para este producto"));
 
         solicitudRepo.save(solicitud);
         avisarNegocio(solicitud);
@@ -167,7 +192,13 @@ public class SolicitudGarantiaController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Estado de garantía inválido"));
             s.setEstado(estado);
         }
-        if (notas  != null) s.setNotasAdmin(notas.isBlank() ? null : notas.trim());
+        if (notas  != null) {
+            String notasTrim = notas.trim();
+            if (notasTrim.length() > MAX_CARACTERES_TEXTO)
+                return ResponseEntity.badRequest().body(ResponseDTO.error(
+                    "La nota no puede pasar de " + MAX_CARACTERES_TEXTO + " caracteres"));
+            s.setNotasAdmin(notasTrim.isEmpty() ? null : notasTrim);
+        }
         solicitudRepo.save(s);
         return ResponseEntity.ok(ResponseDTO.success("Solicitud actualizada", s));
     }

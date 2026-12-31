@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 
 type Props = Readonly<{
   baseNuevo: string
@@ -9,6 +10,8 @@ type Props = Readonly<{
  * Accesos directos a catálogo o personalizado (sin paso intermedio).
  */
 export default function BotonesAgregarProducto({ baseNuevo, layout = 'stack' }: Props) {
+  const puedeEditar = usePuede('editar')
+  if (!puedeEditar) return null
   const contenedor = layout === 'row' ? 'flex flex-col gap-2 sm:flex-row sm:flex-wrap' : 'flex flex-col gap-2'
   return (
     <div className={contenedor}>

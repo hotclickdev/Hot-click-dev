@@ -45,6 +45,24 @@ public class PropietarioGuard {
     }
 
     /**
+     * Sesión de soporte («Ver como el negocio») en MODO ESCRITURA sobre ESE negocio: la emite solo un ADMIN de
+     * plataforma, con motivo, y JwtRequestFilter audita cada escritura. Otro negocio o solo lectura: false.
+     */
+    public boolean esSoporteConEscritura(Long empresaId) {
+        return empresaId != null && companyScope.isImpersonationWriteMode()
+            && empresaId.equals(companyScope.getCurrentEmpresaId());
+    }
+
+    /**
+     * Cambios del panel que no son dinero (perfil, apariencia, equipo, sucursales, borrar un pedido): el PROPIETARIO,
+     * el ADMIN de plataforma o soporte con escritura. Retiros, datos de cobro, plan y datos fiscales NO usan esta
+     * regla: siguen con {@link #puedeGestionarEmpresa} o {@link #exigirPropietario}, que niegan a soporte.
+     */
+    public boolean puedeEditarNegocio(Long empresaId) {
+        return puedeGestionarEmpresa(empresaId) || esSoporteConEscritura(empresaId);
+    }
+
+    /**
      * N-029: lecturas de datos solo-dueño (situación fiscal, factura a HotClick, comisión). Pasa el PROPIETARIO, el
      * ADMIN de plataforma y la sesión de soporte "ver como el negocio" (la emite solo un ADMIN); EDITOR, LECTOR,
      * CAJERO y ADMIN de equipo, no. Solo lectura: las escrituras siguen con {@link #puedeGestionarEmpresa}.
@@ -55,22 +73,22 @@ public class PropietarioGuard {
 
     /**
      * Visibilidad pública de la tienda: además del PROPIETARIO y del ADMIN de plataforma, la puede cambiar el
-     * ADMIN de equipo activo (sin sesión de soporte). EDITOR, LECTOR y CAJERO, no.
+     * ADMIN de equipo activo y soporte con escritura. EDITOR, LECTOR y CAJERO, no.
      */
     public boolean puedeCambiarVisibilidad(Long empresaId) {
-        return puedeGestionarEmpresa(empresaId) || esAdminEquipo(empresaId);
+        return puedeEditarNegocio(empresaId) || esAdminEquipo(empresaId);
     }
 
     /**
      * Rol CAJERO asignable. Miembro nuevo ({@code usuarioObjetivoId == null}, invitación): PROPIETARIO (o ADMIN de
      * plataforma) o ADMIN de equipo activo sin sesión de soporte. Miembro existente (cambio de rol): solo el
-     * PROPIETARIO, y nunca sobre sí mismo; el ADMIN de equipo no se asigna CAJERO ni convierte a EDITOR/LECTOR.
+     * PROPIETARIO o soporte con escritura, y nunca sobre sí mismo; el ADMIN de equipo no se asigna CAJERO ni convierte a EDITOR/LECTOR.
      */
     public boolean puedeAsignarCajero(Long empresaId, Long usuarioObjetivoId) {
         if (usuarioObjetivoId == null) return puedeGestionarEmpresa(empresaId) || esAdminEquipo(empresaId);
         Usuario u = companyScope.getCurrentUser();
         if (u != null && usuarioObjetivoId.equals(u.getId())) return false;
-        return puedeGestionarEmpresa(empresaId);
+        return puedeEditarNegocio(empresaId);
     }
 
     /** ADMIN de equipo activo en esa empresa, sin sesión de soporte (no es el ADMIN de plataforma). */
