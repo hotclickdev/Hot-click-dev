@@ -36,15 +36,15 @@ export default function CartItem({ item, onSetCantidad, onRemove }: {
 
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => onSetCantidad(item.id, item.cantidad - 1)} disabled={item.cantidad <= 1}
+            <button type="button" onClick={() => onSetCantidad(item.id, item.cantidad - 1)} disabled={item.cantidad <= 1} aria-label={t('cart.menosUno', { nombre: item.nombre })}
               className="w-6 h-6 rounded-md font-bold text-sm flex items-center justify-center disabled:opacity-30"
               style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-text)' }}>−</button>
-            <input type="number" min={1} value={item.cantidad}
+            <input type="number" min={1} value={item.cantidad} aria-label={item.nombre}
               data-pos-qty
               onChange={e => onSetCantidad(item.id, e.target.value)}
               className="w-10 text-center text-xs font-bold rounded-md outline-none"
               style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)', padding: '3px 0' }}/>
-            <button type="button" onClick={() => onSetCantidad(item.id, item.cantidad + 1)} disabled={item.cantidad >= item.stockActual}
+            <button type="button" onClick={() => onSetCantidad(item.id, item.cantidad + 1)} disabled={item.cantidad >= item.stockActual} aria-label={t('cart.masUno', { nombre: item.nombre })}
               className="w-6 h-6 rounded-md font-bold text-sm flex items-center justify-center disabled:opacity-30"
               style={{ backgroundColor: 'var(--hc-surface-2)', color: 'var(--hc-text)' }}>+</button>
           </div>
