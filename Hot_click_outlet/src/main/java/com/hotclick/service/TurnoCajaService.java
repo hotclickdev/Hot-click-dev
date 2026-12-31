@@ -35,8 +35,9 @@ public class TurnoCajaService {
      * A3: turno bloqueado FOR UPDATE y con valores frescos. Si el turno ya estaba en el contexto de persistencia
      * (p. ej. crearVenta lo leyó con getTurnoActivo), la consulta con bloqueo devolvería la instancia vieja:
      * se refresca bajo PESSIMISTIC_WRITE para no pisar una anulación concurrente.
-     * Orden de bloqueos: las ventas (caja y cobro QR) bloquean productos y después el turno; la anulación
-     * bloquea venta → turno. El turno se toma siempre al final para no cruzarse con los productos.
+     * Orden de bloqueos: las ventas (caja y cobro QR) bloquean productos y después el turno. La anulación
+     * bloquea venta → turno → productos: al revés que la venta, así que ambas sobre el mismo producto pueden
+     * terminar en un interbloqueo que PostgreSQL resuelve abortando una (pendiente aparte).
      */
     private TurnoCaja bloquearTurno(Long turnoId) {
         TurnoCaja turno = turnoCajaRepository.findByIdForUpdate(turnoId)
