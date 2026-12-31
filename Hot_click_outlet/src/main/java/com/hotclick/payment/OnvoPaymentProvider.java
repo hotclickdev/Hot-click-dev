@@ -319,8 +319,8 @@ public class OnvoPaymentProvider implements PaymentProvider {
      *   <li>error, timeout, respuesta vacía, otro id/modo, estado intermedio, o sesión 404 sin intent conocido →
      *       {@code EN_DUDA}: nadie cancela ni libera.</li>
      * </ul>
-     * Solo GET: no escribe en ONVO. LÍMITE: el último GET no es atómico contra una captura posterior (ver
-     * docs/security/onvo-gate-cancelacion-limite.md); la compensación es el webhook / el respaldo de cerrados, que
+     * Solo GET: no escribe en ONVO. LÍMITE: el último GET no es atómico contra una captura posterior
+     * (documento privado); la compensación es el webhook / el respaldo de cerrados, que
      * capturan sobre un pedido cancelado y lo dejan REEMBOLSO_PENDIENTE con aviso al admin.
      */
     public CobroIntent revisarCobroAntesDeCancelar(String checkoutSessionId, String origen) {
