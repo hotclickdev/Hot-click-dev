@@ -51,6 +51,12 @@ class WalletPayoutAprobarCandadoTest {
 
         svc.aprobarPayout(7L, "ok");
 
+        org.junit.jupiter.api.Assertions.assertEquals(PayoutRequest.PAGADO, retiro.getEstado());
+        org.mockito.Mockito.verify(txRepo).save(org.mockito.ArgumentMatchers.argThat(tx ->
+            WalletTransaccion.DEBITO_PAYOUT.equals(tx.getTipo())
+                && Long.valueOf(-1000L).equals(tx.getMonto())
+                && Long.valueOf(500L).equals(tx.getSaldoTrasMovimiento())));
+
         InOrder orden = inOrder(walletRepo);
         orden.verify(walletRepo).bloquearFila(16L);
         orden.verify(walletRepo).confirmarPayout(16L, 1000L);
