@@ -492,16 +492,7 @@ Sistema para cargar productos desde una foto y publicarlos automáticamente en F
 
 ### Extensión Chrome
 
-Carpeta: `Hot_click_outlet/chrome-extension/`
-
-Instalación (sin publicar en Chrome Web Store):
-
-1. Abrir `chrome://extensions`
-2. Activar "Modo desarrollador"
-3. Click "Cargar sin empaquetar"
-4. Seleccionar la carpeta `chrome-extension/`
-
-La extensión se conecta al backend de Render usando el mismo JWT del admin. La URL del backend se configura una vez en el popup de la extensión.
+Retirada del repositorio: se conectaba a un servidor que ya no usamos y enviaba allí la sesión del administrador. Si quedó instalada en algún navegador, hay que quitarla desde `chrome://extensions`. El código sigue en el historial de git.
 
 ### Limitaciones conocidas
 
@@ -509,7 +500,6 @@ La extensión se conecta al backend de Render usando el mismo JWT del admin. La 
 |---|---|---|
 | Google Vision puede no identificar productos muy genéricos | La imagen es de baja calidad o el producto no tiene presencia web | El admin completa los datos manualmente |
 | Jsoup bloqueado por algunos sitios | Anti-bot del sitio | Reintenta hasta 3 veces con headers distintos; marca error y permite ingreso manual |
-| FB Marketplace cambia su DOM frecuentemente | Meta actualiza la UI | La extensión se actualiza cuando sea necesario (código abierto, fácil de editar) |
 
 ---
 

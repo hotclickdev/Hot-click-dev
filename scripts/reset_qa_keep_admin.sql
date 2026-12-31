@@ -6,6 +6,16 @@
 
 BEGIN;
 
+-- Freno: solo corre en la base de desarrollo. El error aborta la transacción,
+-- así que ninguna de las sentencias siguientes llega a aplicarse.
+DO $$
+BEGIN
+    IF current_database() <> 'hotclick_dev' THEN
+        RAISE EXCEPTION 'reset_qa_keep_admin solo corre en hotclick_dev (base actual: %)', current_database();
+    END IF;
+END
+$$;
+
 CREATE TEMP TABLE keep_correo (correo TEXT PRIMARY KEY);
 INSERT INTO keep_correo (correo) VALUES
     ('admin@hotclick.lat'),

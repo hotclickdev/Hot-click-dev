@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 import { Boton, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import { useCatalogoVendedor } from './useCatalogoVendedor'
@@ -49,6 +50,7 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
   const pasos = useMemo(() => pasosProducto(esPersonalizado, editar), [esPersonalizado, editar])
   const idPaso = pasos[form.paso]?.id
   const volverA = editar ? ruta('productos') : ruta('productos/nuevo')
+  const puedeEditar = usePuede('editar')
 
   function irAProductos() {
     navegarConTransicion(() => navigate(ruta('productos')))
@@ -82,6 +84,9 @@ export default function ProductoFormPage({ personalizado = false }: Props) {
     stockCargado.current = existente.ocultaExistencias ? null : existente.stock
     setIniciado(true)
   }, [existente, iniciado, cargarDesde])
+
+  // El wizard no tiene modo lectura: sin permiso no entra (ni a crear ni a editar).
+  if (!puedeEditar) return <Navigate to={ruta('productos')} replace />
 
   if (editar && cargando && !existente) {
     return (
