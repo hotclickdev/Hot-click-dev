@@ -39,6 +39,7 @@ class TurnoCajaServiceCerrarTenantTest {
     @Mock private EmpresaRepository empresaRepository;
     @Mock private CompanyScope companyScope;
     @Mock private PropietarioGuard propietarioGuard;
+    @Mock private AuditoriaAdminRegistroService auditoriaAdmin;
 
     @InjectMocks private TurnoCajaService service;
 
@@ -87,7 +88,9 @@ class TurnoCajaServiceCerrarTenantTest {
         TurnoCaja cerrado = service.cerrarTurno(1L, 1000, "ok");
 
         assertThat(cerrado.getEstado()).isEqualTo("CERRADO");
+        assertThat(cerrado.getNotas()).isEqualTo("ok");
         verify(turnoCajaRepository).save(turno);
+        verifyNoInteractions(auditoriaAdmin);
     }
 
     @Test
@@ -113,6 +116,20 @@ class TurnoCajaServiceCerrarTenantTest {
 
         assertThat(cerrado.getEstado()).isEqualTo("CERRADO");
         assertThat(cerrado.getUsuario()).isSameAs(cajero);
+        assertThat(cerrado.getNotas()).isEqualTo("Cerrado por el propietario (usuario #99)");
+        verify(auditoriaAdmin).registrar("TURNO_CERRADO_PROPIETARIO", "TurnoCaja", 1L, 10L,
+            "Cerrado por el propietario (usuario #99)");
+    }
+
+    @Test
+    @DisplayName("propietario de otro negocio → rechaza y no deja constancia")
+    void propietarioDeOtroNegocio_rechaza() {
+        doThrow(new TenantAccessDeniedException("denegado"))
+            .when(companyScope).assertCanAccessNullable(10L);
+
+        assertThatThrownBy(() -> service.cerrarTurno(1L, 0, null))
+            .isInstanceOf(TenantAccessDeniedException.class);
+        verifyNoInteractions(propietarioGuard, auditoriaAdmin);
     }
 
     @Test

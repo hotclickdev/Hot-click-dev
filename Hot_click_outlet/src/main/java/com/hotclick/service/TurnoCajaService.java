@@ -30,6 +30,7 @@ public class TurnoCajaService {
     @Autowired private CompanyScope        companyScope;
     @Autowired private TenantLimitChecker  limitChecker;
     @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
+    @Autowired private AuditoriaAdminRegistroService auditoriaAdmin;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
     /**
@@ -83,9 +84,12 @@ public class TurnoCajaService {
         // A3: FOR UPDATE — una anulación en curso termina (o espera) antes de que se calcule el cierre.
         montoDeclarado = com.hotclick.service.pos.PosEntradas.montoDeclarado(montoDeclarado);
         TurnoCaja turno = bloquearTurno(turnoId);
-        assertPuedeOperarTurno(turno);
+        boolean cierreDelPropietario = assertPuedeOperarTurno(turno);
         if (!"ABIERTO".equals(turno.getEstado())) {
             throw new IllegalStateException("El turno ya está cerrado");
+        }
+        if (cierreDelPropietario) {
+            notas = registrarCierreAjeno(turno, notas);
         }
 
         // F2-11: el cuadre es de lo que hay físicamente en la caja: fondo inicial + efectivo. SINPE, tarjeta y
@@ -168,22 +172,35 @@ public class TurnoCajaService {
     /**
      * Tenant + quién cierra: el cajero del turno, el propietario del negocio con su propia sesión (p. ej. si el
      * cajero ya no está en el equipo) o ADMIN_IT. Soporte y el resto del equipo no.
+     *
+     * @return {@code true} si quien opera es el propietario sobre un turno de otra persona.
      */
-    private void assertPuedeOperarTurno(TurnoCaja turno) {
+    private boolean assertPuedeOperarTurno(TurnoCaja turno) {
         Long empresaId = turno.getEmpresa() != null ? turno.getEmpresa().getId() : null;
         companyScope.assertCanAccessNullable(empresaId);
         if (companyScope.isAdminIT()) {
-            return;
+            return false;
         }
         Long uid = companyScope.getCurrentUserId();
         if (uid != null && turno.getUsuario() != null && uid.equals(turno.getUsuario().getId())) {
-            return;
+            return false;
         }
         if (propietarioGuard.esPropietarioSinSoporte(empresaId)) {
-            log.info("[POS] El propietario cierra un turno ajeno: turnoId={}, usuarioId={}", turno.getId(), uid);
-            return;
+            return true;
         }
         throw new SecurityException("Solo el cajero del turno o el propietario del negocio puede operar este turno");
+    }
+
+    /**
+     * El turno sigue a nombre del cajero: queda constancia de quién contó la caja, en la auditoría (misma
+     * transacción que el cierre) y en las notas del turno, que no se purgan.
+     */
+    private String registrarCierreAjeno(TurnoCaja turno, String notas) {
+        Long uid = companyScope.getCurrentUserId();
+        Long empresaId = turno.getEmpresa() != null ? turno.getEmpresa().getId() : null;
+        String constancia = "Cerrado por el propietario (usuario #" + uid + ")";
+        auditoriaAdmin.registrar("TURNO_CERRADO_PROPIETARIO", "TurnoCaja", turno.getId(), empresaId, constancia);
+        return notas == null || notas.isBlank() ? constancia : constancia + ". " + notas;
     }
 
     @Transactional(readOnly = true)
