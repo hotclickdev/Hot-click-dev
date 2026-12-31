@@ -30,6 +30,8 @@ class SecurityEndpointsTest extends BaseIntegrationTest {
         mockMvc.perform(get("/api/health/db"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.db").value("UP"));
+        // Muchos monitores externos preguntan con HEAD.
+        mockMvc.perform(head("/api/health/db")).andExpect(status().isOk());
     }
 
     @Test
