@@ -10,7 +10,10 @@ const MARCA = '[token]'
 /** Segmentos fijos de las APIs nuevas (sin token): no se tocan. */
 const FIJOS_AUTH = new Set(['consultar', 'aceptar-cuenta-nueva'])
 
-/** Ruta (solo path, sin query ni hash) con el token de invitación enmascarado. */
+/** Cobro por QR (caja y autoservicio), igual que `RutaLogSegura` en el servidor. `pago` solo es un segmento fijo. */
+const TOKEN_COBRO_QR = /(\/pos\/qr\/(?:pago\/)?|\/pos\/pago\/|\/checkout\/qr\/|\/api\/qr\/)(?!pago(?:[/?#]|$))[^/?#]+/g
+
+/** Ruta (solo path, sin query ni hash) con el token de invitación o de cobro QR enmascarado. */
 export function sanitizarPath(path: string): string {
   return path
     // SPA vieja: /equipo/invitacion/<token>
@@ -19,6 +22,7 @@ export function sanitizarPath(path: string): string {
     .replace(/(\/equipo-invitacion\/)([^/?#]+)/g, (m, pre: string, seg: string) => (FIJOS_AUTH.has(seg) ? m : pre + MARCA))
     // API vieja: /api/equipo-invitaciones/<token>/aceptar
     .replace(/(\/equipo-invitaciones\/)([^/?#]+)/g, (m, pre: string, seg: string) => (seg === 'aceptar' ? m : pre + MARCA))
+    .replace(TOKEN_COBRO_QR, `$1${MARCA}`)
 }
 
 function esRutaInvitacion(path: string): boolean {
@@ -46,7 +50,7 @@ export function ubicacionSegura(loc: Pick<Location, 'pathname' | 'search' | 'hre
   return { page_path: sanitizarUrl(`${loc.pathname}${loc.search}`), page_location: sanitizarUrl(loc.href) }
 }
 
-/** true si la URL todavía lleva un token de invitación (path viejo, `?t=`/`?token=` o `#t=`). */
+/** true si la URL todavía lleva un token de invitación (path viejo, `?t=`/`?token=` o `#t=`) o de cobro QR. */
 export function llevaTokenInvitacion(url: string): boolean {
   if (/[#?&](?:t|token)=/.test(url) && /invitacion/.test(url)) return true
   return sanitizarPath(url.split(/[?#]/)[0]) !== url.split(/[?#]/)[0]
