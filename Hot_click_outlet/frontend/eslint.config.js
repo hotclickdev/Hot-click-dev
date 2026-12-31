@@ -33,6 +33,10 @@ export default defineConfig([
       parser: tseslint.parser,
       globals: globals.browser,
     },
+    // El prefijo `_` marca lo que se recibe o desestructura a propósito sin usarlo.
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
   },
   // Análisis de seguridad en modo aviso (punto 30): todas las reglas del plugin llegan como `warn`.
   {

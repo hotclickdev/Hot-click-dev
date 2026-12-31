@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -277,5 +278,23 @@ class CheckoutTotalesSinCuponesTest {
 
         Pedido trad = historicoConCupon(empresa(98L, null, "TRADICIONAL"), 0);
         assertThat(PosVentaIvaRegimenTest.totalXml(trad, ComprobanteFiscal.TIPO_TIQUETE)).isEqualTo(9_000);
+    }
+
+    @Test
+    @DisplayName("la suma de los paquetes que no cabe en int se rechaza")
+    void totalDelGrupoFueraDeRango() {
+        for (long id : new long[] {71L, 72L}) {
+            Empresa e = empresa(id, null, "TRADICIONAL");
+            producto(e, bodega(id * 10, e), 1_500_000_000, 1);
+        }
+        assertThatThrownBy(() -> crear(req("ONVO", "RETIRO_EN_TIENDA"))).hasMessage("Monto fuera de rango");
+    }
+
+    @Test
+    @DisplayName("subtotal más envío que no cabe en int se rechaza")
+    void subtotalMasEnvioFueraDeRango() {
+        Empresa a = empresa(73L, null, "TRADICIONAL");
+        producto(a, bodega(731L, a), Integer.MAX_VALUE - 100, 1);
+        assertThatThrownBy(() -> crear(req("ONVO", GAM))).hasMessage("Monto fuera de rango");
     }
 }

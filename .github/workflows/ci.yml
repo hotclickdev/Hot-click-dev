@@ -102,7 +102,7 @@ jobs:
 
       - name: Guardar cobertura Java de la tanda
         continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cobertura-java-${{ matrix.tanda }}
           path: Hot_click_outlet/target/site/jacoco/jacoco.xml
@@ -539,6 +539,16 @@ jobs:
         env:
           HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
 
+      # Punto 72: consecutivo fiscal y billetera con varios hilos. Mismo criterio: skipped="0" en cada reporte.
+      - name: Consecutivo fiscal y billetera con varios hilos (PostgreSQL)
+        if: always()
+        run: |
+          mvn -f Hot_click_outlet/pom.xml -Dtest=ConsecutivoFiscalConcurrentePostgresTest,WalletUpsertPostgresTest test --no-transfer-progress
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ConsecutivoFiscalConcurrentePostgresTest.xml
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.WalletUpsertPostgresTest.xml
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest
@@ -579,7 +589,7 @@ jobs:
 
       - name: Guardar cobertura del sitio
         continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cobertura-sitio
           path: Hot_click_outlet/frontend/coverage/lcov.info

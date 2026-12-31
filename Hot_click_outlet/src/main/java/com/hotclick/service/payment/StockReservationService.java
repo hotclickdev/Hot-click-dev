@@ -1,5 +1,6 @@
 package com.hotclick.service.payment;
 
+import com.hotclick.service.hacienda.MontoExacto;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.exception.StockInsuficienteException;
@@ -98,8 +99,8 @@ public class StockReservationService {
             int precioUnitario = item.getPrecioUnitarioOverride() != null
                 ? item.getPrecioUnitarioOverride()
                 : OrderPricingService.precioEfectivo(p);
-            subtotal   += precioUnitario * item.getCantidad();
-            costoTotal += p.getPrecioCompra() * item.getCantidad();
+            subtotal   = MontoExacto.aInt(subtotal + (long) precioUnitario * item.getCantidad());
+            costoTotal = MontoExacto.aInt(costoTotal + (long) p.getPrecioCompra() * item.getCantidad());
         }
         return new StockReservationResult(subtotal, costoTotal, productosMap);
     }

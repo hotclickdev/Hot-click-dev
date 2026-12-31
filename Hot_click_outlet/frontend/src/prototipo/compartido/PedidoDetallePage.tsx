@@ -17,6 +17,7 @@ import CampoGuiaCorreos from './CampoGuiaCorreos'
 import PasoSiguientePedido from './PasoSiguientePedido'
 import { etapaEntrega, modoEntrega, puedePedirHotclick } from './entregasPasos'
 import { entregasPasosActivo } from '@/config/featureFlags'
+import { usePuede } from '@/utils/capacidades'
 import type { PlanConfig } from './plan'
 import type { PedidoMock } from './mock'
 import EntradaPagina from './motion/EntradaPagina'
@@ -216,6 +217,8 @@ export function DetallePedidoContenido({
   const { t } = useTranslation()
   const entregar = entregaEnTienda(pedido.estado, pedido)
   const pasos = entregasPasosActivo()
+  // El lector del equipo solo mira: sin botones de entrega (el backend responde 403).
+  const puedeEditar = usePuede('editar')
   const [porConfirmar, setPorConfirmar] = useState<'pago' | 'entrega' | null>(null)
   const volver = () => setPorConfirmar(null)
   const confirmar = (accion: () => void) => { setPorConfirmar(null); accion() }
@@ -278,7 +281,7 @@ export function DetallePedidoContenido({
             )}
           </div>
         ) : null}
-        {pasos ? (
+        {pasos && puedeEditar ? (
           <div className="mt-6">
             <PasoSiguientePedido
               key={pedido.id}
@@ -288,7 +291,7 @@ export function DetallePedidoContenido({
             />
           </div>
         ) : null}
-        {pasos ? null : entregar ? (
+        {!pasos && puedeEditar && entregar ? (
           <div className="mt-6">
             {errorMarca ? <p role="alert" className="mb-3 text-sm text-hc-danger">{errorMarca}</p> : null}
             {porConfirmar === 'entrega' ? (
@@ -306,14 +309,14 @@ export function DetallePedidoContenido({
             )}
           </div>
         ) : null}
-        {!pasos && puedeDespachar(pedido.estado) && !entregar ? (
+        {!pasos && puedeEditar && puedeDespachar(pedido.estado) && !entregar ? (
           <div className="mt-6">
             <CtaEnvio variante="primario" onClick={onConfirmarEnvio}>
               {t('despacho.marcar')}
             </CtaEnvio>
           </div>
         ) : null}
-        {!pasos && !entregar && puedeMarcarEntregado(pedido) ? (
+        {!pasos && puedeEditar && !entregar && puedeMarcarEntregado(pedido) ? (
           <div className="mt-3">
             <MarcarEntregadoNegocio pedidoId={pedido.id} onListo={onEntregado} />
           </div>
