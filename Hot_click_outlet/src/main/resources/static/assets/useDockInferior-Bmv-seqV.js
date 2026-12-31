@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/useDockInferior-Bmv-seqV.js
 import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ji as t}from"./arranque-eWL2oYiW.js";var n=e(t(),1),r=`--hc-dock-alto`;function i(){let e=(0,n.useRef)(null);return(0,n.useEffect)(()=>{let t=e.current;if(!t)return;let n=document.documentElement,i=()=>n.style.setProperty(r,`${Math.ceil(t.getBoundingClientRect().height)}px`);i();let a=typeof ResizeObserver>`u`?null:new ResizeObserver(i);return a?.observe(t),()=>{a?.disconnect(),n.style.removeProperty(r)}},[]),e}export{i as t};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ji as t}from"./arranque-Dv_btzlJ.js";var n=e(t(),1),r=`--hc-dock-alto`;function i(){let e=(0,n.useRef)(null);return(0,n.useEffect)(()=>{let t=e.current;if(!t)return;let n=document.documentElement,i=()=>n.style.setProperty(r,`${Math.ceil(t.getBoundingClientRect().height)}px`);i();let a=typeof ResizeObserver>`u`?null:new ResizeObserver(i);return a?.observe(t),()=>{a?.disconnect(),n.style.removeProperty(r)}},[]),e}export{i as t};
+>>>>>>>> 6e6bcaf:Hot_click_outlet/src/main/resources/static/assets/useDockInferior-B6QQKnZ_.js

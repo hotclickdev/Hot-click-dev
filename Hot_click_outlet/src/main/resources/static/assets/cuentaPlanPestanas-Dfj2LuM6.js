@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/cuentaPlanPestanas-Deq5qUMs.js
+import{Y as e}from"./arranque-eWL2oYiW.js";var t=[`cobro`,`factura`,`pedidos`,`plan`];function n(e){return t.filter(t=>t===`plan`?e.plan:e.dinero)}function r(e,t){return t.find(t=>t===e)??t[0]??`cobro`}function i(t,n,r){let i=new URLSearchParams(r);return i.set(`tab`,n),`${t.replace(/\/+$/,``)}/${e}?${i.toString()}`}function a(e,t){if(e===`plan`)return`plan`;let n=t.get(`tab`);return n===`factura`||n===`pedidos`?n:`cobro`}export{i,r as n,n as r,a as t};
+========
+import{Y as e}from"./arranque-Dv_btzlJ.js";var t=[`cobro`,`factura`,`pedidos`,`plan`];function n(e){return t.filter(t=>t===`plan`?e.plan:e.dinero)}function r(e,t){return t.find(t=>t===e)??t[0]??`cobro`}function i(t,n,r){let i=new URLSearchParams(r);return i.set(`tab`,n),`${t.replace(/\/+$/,``)}/${e}?${i.toString()}`}function a(e,t){if(e===`plan`)return`plan`;let n=t.get(`tab`);return n===`factura`||n===`pedidos`?n:`cobro`}export{i,r as n,n as r,a as t};
+>>>>>>>> 6e6bcaf:Hot_click_outlet/src/main/resources/static/assets/cuentaPlanPestanas-Dfj2LuM6.js

@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/identidadComerciante-_HdPGLKe.js
+import{F as e,I as t}from"./arranque-eWL2oYiW.js";var n={nombreComercial:`HotClick`,razonSocial:null,cedula:null,domicilio:null,canton:null,telefono:e,telefonoWa:t,correo:`hotclick.cr@gmail.com`,dominio:`hotclick.lat`,sitio:`https://hotclick.lat`},r=`22 de diciembre de 2026`,i=`2026-12-22`;function a(e){return e.startsWith(`es`)?r:new Intl.DateTimeFormat(e,{day:`numeric`,month:`long`,year:`numeric`,timeZone:`UTC`}).format(new Date(`${i}T00:00:00Z`))}export{i as n,a as r,n as t};
+========
+import{F as e,I as t}from"./arranque-Dv_btzlJ.js";var n={nombreComercial:`HotClick`,razonSocial:null,cedula:null,domicilio:null,canton:null,telefono:e,telefonoWa:t,correo:`hotclick.cr@gmail.com`,dominio:`hotclick.lat`,sitio:`https://hotclick.lat`},r=`22 de diciembre de 2026`,i=`2026-12-22`;function a(e){return e.startsWith(`es`)?r:new Intl.DateTimeFormat(e,{day:`numeric`,month:`long`,year:`numeric`,timeZone:`UTC`}).format(new Date(`${i}T00:00:00Z`))}export{i as n,a as r,n as t};
+>>>>>>>> 6e6bcaf:Hot_click_outlet/src/main/resources/static/assets/identidadComerciante-BSw5T7fZ.js

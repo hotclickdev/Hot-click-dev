@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/auditoriaAdminService-DUKndJeo.js
+import{yt as e}from"./arranque-eWL2oYiW.js";function t(e){let t={page:e.page??0,size:e.size??20};return e.accion&&(t.accion=e.accion),e.adminEmail&&(t.adminEmail=e.adminEmail),e.empresaId!=null&&(t.empresaId=e.empresaId),e.desde&&(t.desde=e.desde),e.hasta&&(t.hasta=e.hasta),t}var n={listar:(n={})=>e.get(`/admin/auditorias`,{params:t(n)}),tipos:()=>e.get(`/admin/auditorias/tipos`)};export{n as t};
+========
+import{yt as e}from"./arranque-Dv_btzlJ.js";function t(e){let t={page:e.page??0,size:e.size??20};return e.accion&&(t.accion=e.accion),e.adminEmail&&(t.adminEmail=e.adminEmail),e.empresaId!=null&&(t.empresaId=e.empresaId),e.desde&&(t.desde=e.desde),e.hasta&&(t.hasta=e.hasta),t}var n={listar:(n={})=>e.get(`/admin/auditorias`,{params:t(n)}),tipos:()=>e.get(`/admin/auditorias/tipos`)};export{n as t};
+>>>>>>>> 6e6bcaf:Hot_click_outlet/src/main/resources/static/assets/auditoriaAdminService-4gDIuzfI.js
