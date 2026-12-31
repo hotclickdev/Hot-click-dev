@@ -255,6 +255,7 @@ public class OnvoCapturaService {
         return pagoRepository.marcarSinReferencia(checkoutSessionId, LocalDateTime.now(Constants.ZONA_CR)) > 0;
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     WebhookEvent registrar(String token, String tipo, String resumen, String origen) {
         WebhookEvent evento = new WebhookEvent();
         evento.setMerchantToken(token);
