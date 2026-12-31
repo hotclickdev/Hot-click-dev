@@ -79,7 +79,7 @@ class AuthRegistroEmpresaOtpLogEnmascaradoTest {
     }
 
     @Test
-    @DisplayName("Fallo al enviar OTP: solo el correo enmascarado y el otpError pasa al cliente")
+    @DisplayName("Fallo al enviar OTP: solo el correo enmascarado y el cliente recibe un mensaje genérico")
     void otpFallidoEnmascaraCorreo() {
         RegistroEmpresaDTO dto = new RegistroEmpresaDTO();
         dto.setTurnstileToken("token-ficticio");
@@ -92,6 +92,6 @@ class AuthRegistroEmpresaOtpLogEnmascaradoTest {
             .doesNotContain("juan.ficticio");
         assertThat(resp.getBody().getData()).isInstanceOf(java.util.Map.class)
             .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)
-            .containsEntry("otpError", "fallo simulado");
+            .containsEntry("otpError", AuthRegistroEmpresaHandler.MSG_OTP_NO_ENVIADO);
     }
 }

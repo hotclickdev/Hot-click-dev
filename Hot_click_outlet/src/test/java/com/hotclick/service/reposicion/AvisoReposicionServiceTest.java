@@ -31,7 +31,8 @@ class AvisoReposicionServiceTest {
         p.setStockActual(3);
         p.setStockReservado(0);
         when(productos.findById(7L)).thenReturn(Optional.of(p));
-        sus = new SuscripcionReposicion();
+        when(productos.esPublicable(7L)).thenReturn(true);
+        sus =new SuscripcionReposicion();
         sus.setId(1L);
         sus.setCorreo("ana@test.cr");
         when(suscripciones.findByProducto_IdAndNotificadoFalse(7L)).thenReturn(List.of(sus));

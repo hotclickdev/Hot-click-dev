@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
+import { listaPrecarga, type ChunkPrecarga } from './precargaRutas'
 import { NAVIGATE_FALLBACK_DENYLIST } from './src/config/pwaNavigateFallback'
 
 const directorioFrontend = path.dirname(fileURLToPath(import.meta.url))
@@ -40,6 +41,22 @@ function injectSiteVerification() {
         '    <link rel="alternate" type="application/rss+xml" title="Google Merchant Center" href="https://hotclick.lat/api/public/feed/shopping.xml" />',
       ].filter(Boolean).join('\n')
       return html.replace('    <!-- HC_SEO_BLOCK_END -->', `${tags}\n    <!-- HC_SEO_BLOCK_END -->`)
+    },
+  }
+}
+
+/** Deja en el index.html qué archivos pide cada ruta de entrada; `/js/arranque.js` los precarga (LCP, N-014). */
+function precargaDeRutas() {
+  return {
+    name: 'precarga-de-rutas',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string, ctx: { bundle?: Record<string, { type: string }> }) {
+        if (!ctx.bundle) return html
+        const chunks = Object.values(ctx.bundle).filter((c) => c.type === 'chunk') as unknown as ChunkPrecarga[]
+        const datos = JSON.stringify(listaPrecarga(chunks, html))
+        return html.replace('<script async src="/js/arranque.js">', `<script type="application/json" id="hc-precarga">${datos}</script>\n    $&`)
+      },
     },
   }
 }
@@ -220,6 +237,7 @@ export default defineConfig({
     aliasNsfwjs(),
     textosEsResto(),
     injectSiteVerification(),
+    precargaDeRutas(),
     react(),
     tailwindcss(),
     VitePWA({
