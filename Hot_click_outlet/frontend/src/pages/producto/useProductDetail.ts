@@ -77,6 +77,8 @@ export function useProductDetail(id: string | undefined, t: TFunction) {
           return
         }
         setProduct(p)
+        // La foto principal ya viene en la ficha: se pinta sin esperar la petición de la galería (LCP, N-014).
+        setGaleria(p.imagenUrl ? [p.imagenUrl] : [])
         setTallaSeleccionada(parseTallas(p.talla)[0] ?? null)
         setTallaElegida(false)
         addRecentlyViewed(p)

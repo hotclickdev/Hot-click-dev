@@ -95,7 +95,7 @@ La validación de stock distingue dos rutas dentro de la misma transacción bloq
 
 Si la cantidad solicitada excede lo disponible, se lanza `StockInsuficienteException` — el cliente recibe un único motivo de fallo de negocio claro, no un error genérico de base de datos.
 
-**Comportamiento auditado bajo contención extrema:** el script `loadtest/k6-pos-checkout.js` incluye un escenario dedicado (`contencion_extrema`) que dispara hasta 30 VUs simultáneos — mezclando ventas POS y pedidos web — contra un único producto con stock crítico (por defecto, 3 unidades), durante una ráfaga continua de 15 segundos sin `sleep` relevante entre iteraciones, para forzar el peor caso real: un cajero de feria y decenas de compradores web compitiendo por el mismo segundo. El script valida tres invariantes:
+**Comportamiento auditado bajo contención extrema:** el script `performance/k6/k6-pos-checkout.js` incluye un escenario dedicado (`contencion_extrema`) que dispara hasta 30 VUs simultáneos — mezclando ventas POS y pedidos web — contra un único producto con stock crítico (por defecto, 3 unidades), durante una ráfaga continua de 15 segundos sin `sleep` relevante entre iteraciones, para forzar el peor caso real: un cajero de feria y decenas de compradores web compitiendo por el mismo segundo. El script valida tres invariantes:
 
 | Invariante | Mecanismo de verificación | Umbral |
 |---|---|---|
@@ -121,7 +121,7 @@ emitter.onError(ex -> cleanup.run());
 
 `cleanup` remueve el emitter del `CopyOnWriteArraySet` correspondiente y, si el set queda vacío, remueve la entrada completa del `ConcurrentHashMap` (evitando que claves de productos sin suscriptores activos queden acumulando memoria indefinidamente) y decrementa un `AtomicInteger activeConnections` usado para observabilidad.
 
-**Simulación de falla de red real:** el script `loadtest/sse-stress.mjs` abre hasta 150 conexiones SSE concurrentes contra `/api/marketplace/productos/{id}/stock-stream` y, para una fracción configurable de ellas (`SSE_ABRUPT_KILL_RATIO`, 15% por defecto), fuerza un corte de socket sin handshake de cierre mediante `req.destroy()` — simulando con precisión el caso real de un comprador con wifi inestable o que cierra la app de golpe en un celular, en contraposición a un `res.destroy()` de cierre limpio (cliente que navega a otra página). El script reporta cada 10 segundos `activas`, `cierres_normales`, `cortes_abruptos`, `errores` y memoria RSS del proceso cliente — permitiendo correlacionar visualmente que el conteo de conexiones activas del lado del registry decrece de forma consistente con los cierres (graceful o abruptos) y que no queda memoria residual acumulada tras una corrida sostenida, bajo el mismo tráfico generado por `k6-pos-checkout.js`.
+**Simulación de falla de red real:** el script `performance/sse-stress.mjs` abre hasta 150 conexiones SSE concurrentes contra `/api/marketplace/productos/{id}/stock-stream` y, para una fracción configurable de ellas (`SSE_ABRUPT_KILL_RATIO`, 15% por defecto), fuerza un corte de socket sin handshake de cierre mediante `req.destroy()` — simulando con precisión el caso real de un comprador con wifi inestable o que cierra la app de golpe en un celular, en contraposición a un `res.destroy()` de cierre limpio (cliente que navega a otra página). El script reporta cada 10 segundos `activas`, `cierres_normales`, `cortes_abruptos`, `errores` y memoria RSS del proceso cliente — permitiendo correlacionar visualmente que el conteo de conexiones activas del lado del registry decrece de forma consistente con los cierres (graceful o abruptos) y que no queda memoria residual acumulada tras una corrida sostenida, bajo el mismo tráfico generado por `k6-pos-checkout.js`.
 
 ---
 
@@ -148,8 +148,8 @@ emitter.onError(ex -> cleanup.run());
 | `BodegaSelectorModal.jsx` | `frontend/src/components/pos/` | Pantalla bloqueante de selección de bodega operativa al abrir el POS; auto-selección si el plan solo tiene una bodega habilitada |
 | `finanzasReporteService.js` | `frontend/src/services/` | Cliente del reporte de IVA/finanzas para contador (`/admin/finanzas/reporte-iva`), incluye descarga CSV |
 | `PaymentService.java` | `src/main/java/com/hotclick/service/` | Orquestación de pagos (Stripe/PayXpert) y su intersección con el bloqueo de stock durante el checkout |
-| `loadtest/k6-pos-checkout.js` | `loadtest/` | Suite k6 de 3 escenarios (POS, checkout web, contención extrema) para auditar concurrencia real de stock entre canales |
-| `loadtest/sse-stress.mjs` | `loadtest/` | Script Node sin dependencias para estresar `StockSseRegistry` con conexiones SSE y desconexiones abruptas simuladas (`req.destroy()`) |
+| `performance/k6/k6-pos-checkout.js` | `performance/k6/` | Suite k6 de 3 escenarios (POS, checkout web, contención extrema) para auditar concurrencia real de stock entre canales |
+| `performance/sse-stress.mjs` | `performance/` | Script Node sin dependencias para estresar `StockSseRegistry` con conexiones SSE y desconexiones abruptas simuladas (`req.destroy()`) |
 
 ---
 
@@ -167,7 +167,7 @@ emitter.onError(ex -> cleanup.run());
 ### 5.2 Escenario base — contención realista (POS + checkout web)
 
 ```bash
-k6 run loadtest/k6-pos-checkout.js \
+k6 run performance/k6/k6-pos-checkout.js \
   -e BASE_URL=https://staging.hotclick.example \
   -e JWT_TOKEN=<token_del_usuario_pos> \
   -e TIENDA_SLUG=hotclick \
@@ -192,7 +192,7 @@ UPDATE hot_click_producto_tb SET stock_actual = 3 WHERE id_producto = <ID_PRODUC
 Luego ejecutar:
 
 ```bash
-k6 run loadtest/k6-pos-checkout.js \
+k6 run performance/k6/k6-pos-checkout.js \
   -e BASE_URL=https://staging.hotclick.example \
   -e JWT_TOKEN=<token_del_usuario_pos> \
   -e TIENDA_SLUG=hotclick \
@@ -215,7 +215,7 @@ SSE_CONNECTIONS=150 \
 SSE_DURATION_SECONDS=300 \
 SSE_ABRUPT_KILL_RATIO=0.15 \
 SSE_RAMP_UP_MS=8000 \
-node loadtest/sse-stress.mjs
+node performance/sse-stress.mjs
 ```
 
 Correr este script en paralelo al escenario de k6 (apuntando al mismo `BASE_URL` y a los mismos `PRODUCT_IDS`) reproduce el patrón de tráfico real: ventas que disparan broadcasts de stock mientras cientos de clientes abren y cortan conexiones SSE de forma errática. El reporte cada 10 segundos (`activas`, `abiertas_total`, `cierres_normales`, `cortes_abruptos`, `errores`, `eventos_stock`, `rss_cliente_mb`) permite confirmar visualmente que no hay fuga de memoria ni del lado del cliente de prueba ni — revisando logs/métricas del backend en simultáneo — del `ConcurrentHashMap` de `StockSseRegistry`.

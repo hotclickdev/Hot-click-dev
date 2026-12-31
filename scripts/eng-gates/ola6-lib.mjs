@@ -27,7 +27,7 @@ export const I18N_DIR = join(FRONTEND_SRC, 'i18n', 'locales');
 export const K6_BASELINE_REL = 'scripts/eng-gates/baselines/k6-hikari.json';
 export const K6_SMOKE_REL = 'scripts/eng-gates/fixtures/k6-smoke.js';
 export const LOADTEST_SCRIPTS = [
-  'loadtest/k6-pos-checkout.js',
+  'performance/k6/k6-pos-checkout.js',
   'performance/k6/checkout-concurrente.js',
   'performance/k6/pos-concurrente.js',
   'performance/k6/billing-concurrente.js',
@@ -296,7 +296,7 @@ export function defaultBaseline() {
     error_rate: 0.02,
     hikari_awaiting_max: 0,
     chunk_warn_bytes: CHUNK_WARN_BYTES,
-    source: 'loadtest/k6-pos-checkout.js (p95<1500, rate<0.02). F29 checkout-concurrente es más estricto (500ms / 1%).',
+    source: 'performance/k6/k6-pos-checkout.js (p95<1500, rate<0.02). F29 checkout-concurrente es más estricto (500ms / 1%).',
   };
 }
 

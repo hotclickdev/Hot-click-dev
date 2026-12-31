@@ -9,6 +9,7 @@ import {
 } from './provinciasHelpers'
 import { NumeroBloque } from './NumeroBloque'
 import { FilaProductos } from './FilaProductos'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 type Props = { provincias: Provincia[]; catalogo: Producto[] }
 
@@ -68,7 +69,7 @@ function TarjetaTiendaProvincia({ tienda, catalogo }: Readonly<{ tienda: TiendaP
     <li className="flex flex-col gap-3 rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-3">
       <div className="flex items-center gap-3">
         {tienda.logoUrl ? (
-          <img src={tienda.logoUrl} alt="" loading="lazy" decoding="async" className="size-12 shrink-0 rounded-[12px] border border-hc-n-200 object-cover" />
+          <ImagenLiviana src={tienda.logoUrl} anchos={[80, 160]} sizes="48px" conTransparencia alt="" className="size-12 shrink-0 rounded-[12px] border border-hc-n-200 object-cover" />
         ) : (
           <AvatarTienda nombre={tienda.nombre} logoUrl={null} />
         )}

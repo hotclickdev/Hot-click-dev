@@ -37,6 +37,10 @@ export function buildDiagnosis({
   sha,
   conclusion,
 }) {
+  const log = redactSecrets(logTail || '(sin log)');
+  // La cerca es más larga que cualquier tira de comillas del log: así el log no puede cerrar el bloque.
+  const masLarga = Math.max(2, ...(log.match(/`+/g) || []).map((tira) => tira.length));
+  const cerca = '`'.repeat(masLarga + 1);
   return [
     '## E7 — CI red diagnosis',
     '',
@@ -49,9 +53,9 @@ export function buildDiagnosis({
     '',
     '### Últimas ~30 líneas del log fallido',
     '',
-    '```',
-    redactSecrets(logTail || '(sin log)'),
-    '```',
+    cerca,
+    log,
+    cerca,
     '',
     'Comentario sticky (dedup `hotclick-e7-ci-red`). No re-corre tests. No toca pago/auth.',
   ].filter((line) => line !== '').join('\n');

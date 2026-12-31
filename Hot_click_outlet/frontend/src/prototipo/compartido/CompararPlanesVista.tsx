@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Boton } from './ui'
+import { AvisoComisionReal } from './AvisoComisionReal'
 import { NOTA_UNA_VEZ_POR_NEGOCIO } from '@/config/planesPrecios'
 import { useDiasPrimerMes } from '@/pages/planes/useOfertaPrimerMes'
 import { billingService } from '@/services/billingService'
@@ -169,6 +170,7 @@ export default function CompararPlanesVista({
         ) : null}
         {/* Trial Emprendedor: días que quedan + «Agregar tarjeta» (solo se pinta en TRIAL / PENDIENTE_CUPO del propietario). */}
         <TarjetaTrialCard />
+        <AvisoComisionReal />
         {cargando ? (
           <p className="text-sm text-hc-muted">Cargando planes…</p>
         ) : (

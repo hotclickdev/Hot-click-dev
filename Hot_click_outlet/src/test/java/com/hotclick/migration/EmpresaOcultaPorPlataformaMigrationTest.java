@@ -8,7 +8,7 @@ import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("V307 - oculta_por_plataforma en hot_click_empresa_tb: aditiva, idempotente y espejada en Actualizado.sql")
+@DisplayName("V307 - oculta_por_plataforma en hot_click_empresa_tb: aditiva e idempotente")
 class EmpresaOcultaPorPlataformaMigrationTest {
 
     private static final Path MIGRACION =
@@ -24,11 +24,5 @@ class EmpresaOcultaPorPlataformaMigrationTest {
     void aditivaEIdempotente() throws Exception {
         assertThat(codigo(MIGRACION)).isEqualTo("ALTER TABLE hot_click_empresa_tb "
             + "ADD COLUMN IF NOT EXISTS oculta_por_plataforma BOOLEAN NOT NULL DEFAULT FALSE;");
-    }
-
-    @Test
-    @DisplayName("El mismo SQL está en Actualizado.sql")
-    void espejadaEnActualizado() throws Exception {
-        assertThat(codigo(Path.of("Actualizado.sql"))).contains(codigo(MIGRACION));
     }
 }

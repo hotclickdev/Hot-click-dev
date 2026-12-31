@@ -13,40 +13,42 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://nkevwfcjhjaawtdqquns.supabase.co" crossorigin />
-    <link rel="dns-prefetch" href="https://nkevwfcjhjaawtdqquns.supabase.co" />
     <!-- Clerk CDN preconnect — saves ~300 ms on LCP per PageSpeed -->
 
     <!-- Fuentes de marca (Brand Book cap. 4): Sora display · Public Sans texto · IBM Plex Mono datos -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <link rel="preload" as="style" data-hc-fuentes href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <script async src="/js/fuentes.js"></script>
+    <!-- Precarga de la página de entrada: el build pone la lista justo antes (vite.config.ts). -->
+    <script async src="/js/arranque.js"></script>
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" /></noscript>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <!-- HC_SEO_BLOCK_START -->
-    <title>HOTCLICK — Tienda en línea para comprar en Costa Rica</title>
+    <title>HotClick — Tienda en línea para comprar en Costa Rica</title>
     <meta name="description" content="Comprá en línea en Costa Rica a emprendedores, pymes y negocios. Envío a todo el país, pago con SINPE Móvil o tarjeta y soporte local por WhatsApp." />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://hotclick.lat/" />
     <!-- hreflang: solo locales reales (la UI en/pt no tiene URLs propias). Dentro del bloque para que el servidor ponga la ruta. -->
     <link rel="alternate" hreflang="es-CR" href="https://hotclick.lat/" />
     <link rel="alternate" hreflang="x-default" href="https://hotclick.lat/" />
-    <meta property="og:title" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta property="og:title" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta property="og:description" content="Productos de emprendedores, pymes y negocios de Costa Rica en un solo lugar. Envío a todo el país, SINPE Móvil o tarjeta." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://hotclick.lat/" />
     <meta property="og:image" content="https://hotclick.lat/og-image.png" />
-    <meta property="og:image:alt" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta property="og:image:alt" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="es_CR" />
-    <meta property="og:site_name" content="HOTCLICK" />
+    <meta property="og:site_name" content="HotClick" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@hotclickcr" />
-    <meta name="twitter:title" content="HOTCLICK — Tienda en línea para comprar en Costa Rica" />
+    <meta name="twitter:title" content="HotClick — Tienda en línea para comprar en Costa Rica" />
     <meta name="twitter:description" content="Productos de emprendedores, pymes y negocios de Costa Rica. Envío a todo el país." />
     <meta name="twitter:image" content="https://hotclick.lat/og-image.png" />
-    <meta name="twitter:image:alt" content="HOTCLICK — Tienda en línea en Costa Rica" />
+    <meta name="twitter:image:alt" content="HotClick — Tienda en línea en Costa Rica" />
     <!-- HC_SEO_BLOCK_END -->
     <meta name="keywords" content="tienda en línea Costa Rica, comprar en línea Costa Rica, marketplace Costa Rica, compras online CR, emprendedores costarricenses, pymes Costa Rica, envío Costa Rica, inventario digital" />
     <meta name="author" content="HOTCLICK" />
