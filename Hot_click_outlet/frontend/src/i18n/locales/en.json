@@ -2124,6 +2124,30 @@
       "referenciasLista": "Directions: {{texto}}"
     },
     "vendedor": {
+      "barra": {
+        "productos": "Products",
+        "tienda": "Store",
+        "menu": "Main menu",
+        "reportes": "Reports",
+        "opciones": "Options",
+        "aria": "Seller navigation"
+      },
+      "bodegas": {
+        "titulo": "My warehouses",
+        "subtitulo": "Where you keep your inventory",
+        "nueva": "+ New warehouse",
+        "cargando": "Loading warehouses",
+        "vacioTitulo": "You have no warehouses yet",
+        "vacioMensaje": "Create the first one to keep track of where your inventory is.",
+        "sinUbicacion": "No location",
+        "principal": "Main",
+        "detalle": "{{ubicacion}} · {{total}} products",
+        "marcarMapa": "Mark on the map",
+        "cambiarPin": "Change pin",
+        "errorPin": "The pin could not be saved. Try again.",
+        "mapaDe": "Map of {{nombre}}",
+        "abrirMapa": "Open in Google Maps"
+      },
       "metodoCobro": {
         "tipoAria": "Method type",
         "cargando": "Loading payout methods…",
@@ -4064,6 +4088,8 @@
       "primerProducto": "Add my first product",
       "buscarPlaceholder": "Search for a product or scan a code",
       "sinProductosCategoria": "No products in this category",
+      "todasCategorias": "All",
+      "categoriaSinNombre": "Category",
       "lectura": {
         "ninguno": "We couldn't find “{{texto}}”. Nothing was added.",
         "varios": "Several products match “{{texto}}”. None was added: search for it and tap the right one.",

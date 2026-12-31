@@ -197,15 +197,6 @@ export const reglasRuntimeCaching: ReglaCache[] = [
     },
   },
   {
-    urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
-    handler: 'CacheFirst',
-    options: {
-      cacheName: 'supabase-images',
-      expiration: { maxAgeSeconds: 7 * 24 * 60 * 60, maxEntries: 200 },
-      cacheableResponse: { statuses: [0, 200] },
-    },
-  },
-  {
     urlPattern: ({ url }) => url.pathname.startsWith('/api/img'),
     handler: 'CacheFirst',
     options: {
