@@ -45,12 +45,12 @@ import { REPO_ROOT } from './ola6-lib.mjs';
 
 describe('S6 k6 / Hikari', () => {
   it('parsea p95 y error_rate de loadtest sin secretos', () => {
-    const src = readFileSync(`${REPO_ROOT}/loadtest/k6-pos-checkout.js`, 'utf8');
+    const src = readFileSync(`${REPO_ROOT}/performance/k6/k6-pos-checkout.js`, 'utf8');
     const parsed = parseK6Thresholds(src);
     assert.equal(parsed.p95, 1000);
     assert.equal(parsed.errorRate, 0.02);
     const merged = collectScriptThresholds();
-    assert.ok(merged.scripts.includes('loadtest/k6-pos-checkout.js'));
+    assert.ok(merged.scripts.includes('performance/k6/k6-pos-checkout.js'));
     assert.ok(merged.p95 <= 1500);
   });
 

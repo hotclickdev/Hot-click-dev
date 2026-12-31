@@ -23,13 +23,19 @@ public class TenantAwareTaskDecorator implements TaskDecorator {
     public Runnable decorate(@NonNull Runnable runnable) {
         Long empresaId = TenantContext.get();
         return () -> {
+            // Con la cola llena (CallerRunsPolicy) esto corre en el hilo que encoló: se le devuelve su valor.
+            Long previo = TenantContext.get();
             try {
                 if (empresaId != null) {
                     TenantContext.set(empresaId);
                 }
                 runnable.run();
             } finally {
-                TenantContext.clear();
+                if (previo != null) {
+                    TenantContext.set(previo);
+                } else {
+                    TenantContext.clear();
+                }
             }
         };
     }

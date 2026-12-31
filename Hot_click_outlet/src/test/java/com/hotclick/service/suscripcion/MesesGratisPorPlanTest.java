@@ -342,13 +342,12 @@ class MesesGratisPorPlanTest {
     // ---------------------------------------------------------------- migracion
 
     @Test
-    @DisplayName("V266: backfill idempotente sin INSERT ni DDL destructivo; espejo en Actualizado.sql")
+    @DisplayName("V266: backfill idempotente sin INSERT ni DDL destructivo")
     void migracionV266() throws IOException {
         String sql = Files.readString(Path.of("src/main/resources/db/migration/V266__meses_gratis_backfill_emprendedor.sql")).lines()
             .filter(l -> !l.trim().startsWith("--")).reduce("", (a, b) -> a + b + "\n").toUpperCase();
         assertThat(sql).contains("UPDATE HOT_CLICK_EMPRESA_TB").contains("PRIMER_MES_GRATIS_USADO_EN IS NULL")
             .doesNotContain("INSERT").doesNotContain("DROP ").doesNotContain("DELETE ").doesNotContain("TRUNCATE");
-        assertThat(Files.readString(Path.of("Actualizado.sql"))).contains("V266").contains("p.nombre = 'EMPRENDEDOR'");
         assertThat(sql).doesNotContain("ONVO_SUBSCRIPTION_ID");
     }
 }

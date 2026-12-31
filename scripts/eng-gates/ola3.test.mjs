@@ -139,13 +139,11 @@ class Nueva {
 `,
       'Hot_click_outlet/src/main/resources/db/migration/V10__old.sql':
         'CREATE TABLE hot_click_otra_tb (id int);\n',
-      'Hot_click_outlet/Actualizado.sql': 'CREATE TABLE hot_click_otra_tb (id int);\n',
     };
     const result = runDrift({
       entityFiles: ['model/Nueva.java'],
       migrationFiles: ['Hot_click_outlet/src/main/resources/db/migration/V10__old.sql'],
       readFile: (rel) => files[rel] || '',
-      includeActualizado: true,
     });
     assert.equal(result.hasDrift, true);
     assert.ok(result.missingTables.some((t) => t.table === 'hot_click_nueva_tb'));

@@ -81,11 +81,6 @@ export function isMigrationPath(filePath) {
   return /\/db\/migration\/V[^/]+__.+\.sql$/i.test(normalized);
 }
 
-export function isActualizadoPath(filePath) {
-  return filePath.replaceAll('\\', '/').endsWith('/Actualizado.sql')
-    || filePath.replaceAll('\\', '/') === 'Actualizado.sql';
-}
-
 export function isFrontendSrcPath(filePath) {
   return filePath.replaceAll('\\', '/').includes('Hot_click_outlet/frontend/src/');
 }
@@ -235,14 +230,13 @@ export function addedAndRemovedTexts(diffFile) {
   return texts;
 }
 
-export function evaluateFlyway({ changedFiles, diffFiles, actualizadoExists, skip }) {
+export function evaluateFlyway({ changedFiles, diffFiles, skip }) {
   if (skip) {
     return { ok: true, skipped: true, reason: `Label ${SKIP_LABELS.flyway} presente` };
   }
 
   const entityFiles = changedFiles.filter(isEntityPath);
   const migrationFiles = changedFiles.filter(isMigrationPath);
-  const actualizadoChanged = changedFiles.some(isActualizadoPath);
 
   const schemaEntityFiles = [];
   for (const file of entityFiles) {
@@ -253,20 +247,12 @@ export function evaluateFlyway({ changedFiles, diffFiles, actualizadoExists, ski
     }
   }
 
-  const reminders = [];
-  if (migrationFiles.length > 0 && actualizadoExists && !actualizadoChanged) {
-    reminders.push(
-      'Hay cambios Flyway (`V*__.sql`) pero no se actualizó `Hot_click_outlet/Actualizado.sql`. Sincronizalo si ese archivo sigue siendo el schema de referencia.',
-    );
-  }
-
   if (schemaEntityFiles.length === 0) {
     return {
       ok: true,
       skipped: false,
       schemaEntityFiles,
       migrationFiles,
-      reminders,
       reason: entityFiles.length
         ? 'Cambios en model/ sin hints de esquema (@Column/@Table/…); no se exige migración.'
         : 'Sin cambios de entidades JPA.',
@@ -279,7 +265,6 @@ export function evaluateFlyway({ changedFiles, diffFiles, actualizadoExists, ski
       skipped: false,
       schemaEntityFiles,
       migrationFiles,
-      reminders,
       reason: 'Entidades JPA con cambio de esquema y ningún `V*__.sql` nuevo/actualizado en db/migration.',
     };
   }
@@ -289,7 +274,6 @@ export function evaluateFlyway({ changedFiles, diffFiles, actualizadoExists, ski
     skipped: false,
     schemaEntityFiles,
     migrationFiles,
-    reminders,
     reason: 'Entidades tocadas y hay migración Flyway en el mismo PR. No se aplica SQL a prod desde este gate.',
   };
 }
@@ -622,10 +606,6 @@ export function listFiles(root, predicate) {
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line && (!predicate || predicate(line)));
-}
-
-export function repoHasActualizado() {
-  return existsSync('Hot_click_outlet/Actualizado.sql');
 }
 
 export function appendGithubOutput(pairs) {
