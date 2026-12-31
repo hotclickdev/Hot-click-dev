@@ -35,6 +35,7 @@ export default function MenuPage() {
   const verPedidos = puedeSeg('pedidos')
 
   return (
+    <main>
     <EntradaPagina>
       <div className="px-6 pt-6 empty:hidden md:px-12">
         {puedeSeg('bodegas') && <AvisoFaltaUbicacion to={ruta('bodegas/nueva')} className="mb-3" />}
@@ -53,7 +54,7 @@ export default function MenuPage() {
                   to={ruta(accion.segmento)}
                   className="relative flex min-h-[52px] w-full items-center justify-center rounded-[10px] border border-hc-border bg-hc-surface px-5 text-[15px] font-bold text-hc-text"
                 >
-                  {accion.titulo}
+                  {t(`admin.vendedor.menu.acciones.${accion.segmento}.titulo`)}
                   {pendientesEncargos > 0 ? (
                     <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                       {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
@@ -66,7 +67,7 @@ export default function MenuPage() {
                   to={ruta(accion.segmento)}
                   dataMm={accion.segmento === 'productos' ? 'seller-menu-productos' : undefined}
                 >
-                  {accion.titulo}
+                  {t(`admin.vendedor.menu.acciones.${accion.segmento}.titulo`)}
                 </Boton>
               )}
             </ItemMenu>
@@ -74,14 +75,14 @@ export default function MenuPage() {
           {verPos && (
             <ItemMenu>
               <Boton variante="oscuro" to={ruta('pos')} dataMm="seller-menu-pos">
-                Abrí la caja (POS)
+                {t('admin.vendedor.menu.abrirCaja')}
               </Boton>
             </ItemMenu>
           )}
           {verPedidos && (
             <ItemMenu>
               <Boton variante="contorno" to={ruta('pedidos')} dataMm="seller-menu-pedidos">
-                Mirá los pedidos
+                {t('admin.vendedor.menu.verPedidos')}
               </Boton>
             </ItemMenu>
           )}
@@ -94,7 +95,7 @@ export default function MenuPage() {
             {plan.badge}
           </span>
         </div>
-        <h1 className="font-display text-[30px] font-bold">Hola, {userName}</h1>
+        <h1 className="font-display text-[30px] font-bold">{t('admin.vendedor.menu.hola', { nombre: userName })}</h1>
         <p className="mt-1 text-base text-hc-muted">{t('admin.vendedor.menu.asiVaTuTienda')}</p>
         <OnboardingPrimeraVez rol={plan.id} />
         {acciones.length > 0 && (
@@ -106,8 +107,8 @@ export default function MenuPage() {
                   data-mm={accion.segmento === 'productos' ? 'seller-menu-productos' : undefined}
                   className="relative block rounded-xl border border-hc-border bg-hc-surface p-6 transition-colors hover:border-hc-primary"
                 >
-                  <p className="text-base font-bold">{accion.titulo}</p>
-                  <p className="mt-2 text-[13px] text-hc-muted">{accion.detalle}</p>
+                  <p className="text-base font-bold">{t(`admin.vendedor.menu.acciones.${accion.segmento}.titulo`)}</p>
+                  <p className="mt-2 text-[13px] text-hc-muted">{t(`admin.vendedor.menu.acciones.${accion.segmento}.detalle`)}</p>
                   {accion.conBadge && pendientesEncargos > 0 ? (
                     <span className="absolute right-4 top-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                       {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
@@ -127,7 +128,7 @@ export default function MenuPage() {
                   data-mm="seller-menu-pos"
                   className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-5 text-[15px] font-bold text-white"
                 >
-                  Abrí la caja (POS)
+                  {t('admin.vendedor.menu.abrirCaja')}
                 </Link>
               </ItemMenu>
             )}
@@ -138,7 +139,7 @@ export default function MenuPage() {
                   data-mm="seller-menu-pedidos"
                   className="flex min-h-[52px] min-w-[280px] items-center justify-center rounded-[10px] border border-hc-border bg-hc-surface px-5 text-[15px] font-bold text-hc-text"
                 >
-                  Mirá los pedidos
+                  {t('admin.vendedor.menu.verPedidos')}
                 </Link>
               </ItemMenu>
             )}
@@ -146,6 +147,7 @@ export default function MenuPage() {
         )}
       </div>
     </EntradaPagina>
+    </main>
   )
 }
 

@@ -2124,6 +2124,35 @@
       "referenciasLista": "Referências: {{texto}}"
     },
     "vendedor": {
+      "catalogo": {
+        "titulo": "Meus produtos",
+        "todos": "Todos",
+        "recientes": "Adicionados recentemente",
+        "personalizados": "Personalizados",
+        "filtrarBodega": "Filtrar por depósito",
+        "todasBodegas": "Todos os depósitos",
+        "cargando": "Carregando catálogo",
+        "vacioTitulo": "Você ainda não enviou produtos",
+        "vacioMensaje": "Use os botões acima para publicar um produto de catálogo ou personalizado.",
+        "vacioMensajeEmprendedor": "Adicione seu primeiro produto para começar a vender",
+        "sinResultados": "Não há produtos neste filtro.",
+        "agregarCatalogo": "+ Produto de catálogo",
+        "agregarPersonalizado": "+ Produto personalizado",
+        "ayudaPersonalizado": "Personalizado: sublimação, arte ou outros trabalhos manuais sob encomenda."
+      },
+      "encargos": {
+        "corto": "Encomendas",
+        "titulo": "Encomendas personalizadas",
+        "vacioTitulo": "Não há encomendas neste filtro",
+        "vacioMensaje": "Quando um cliente pedir algo personalizado, aparece aqui para orçar."
+      },
+      "pedidos": {
+        "titulo": "Pedidos",
+        "subtitulo": "Suas vendas e o status de envio",
+        "ventas": "Vendas",
+        "tipoVenta": "Tipo de venda"
+      },
+      "tuNegocio": "Seu negócio",
       "barra": {
         "productos": "Produtos",
         "tienda": "Loja",
@@ -2292,7 +2321,36 @@
         "comoLleganDatos": "Como chegam os dados"
       },
       "menu": {
-        "asiVaTuTienda": "Veja como está sua loja hoje"
+        "asiVaTuTienda": "Veja como está sua loja hoje",
+        "acciones": {
+          "productos": {
+            "titulo": "PRODUTOS ENVIADOS",
+            "detalle": "Gerencie seu catálogo"
+          },
+          "encargos": {
+            "titulo": "ENCOMENDAS",
+            "detalle": "Faça orçamentos sob medida"
+          },
+          "recoleccion": {
+            "titulo": "A HOTCLICK LEVA",
+            "detalle": "A HotClick busca seu pacote e entrega"
+          },
+          "sucursales": {
+            "titulo": "MINHAS FILIAIS",
+            "detalle": "Vendas e estoque do grupo"
+          },
+          "reportes": {
+            "titulo": "VER RELATÓRIOS",
+            "detalle": "Vendas e desempenho"
+          },
+          "opciones": {
+            "titulo": "OPÇÕES",
+            "detalle": "Ajustes do seu negócio"
+          }
+        },
+        "abrirCaja": "Abrir o caixa (POS)",
+        "verPedidos": "Ver os pedidos",
+        "hola": "Olá, {{nombre}}"
       },
       "guias": {
         "titulo": "Guias ao entrar",
@@ -6157,6 +6215,11 @@
     "sinTexto": "Sem texto"
   },
   "pedidosVendedor": {
+    "sinPedidos": {
+      "titulo": "Você ainda não tem pedidos",
+      "mensaje": "Quando alguém comprar na sua loja, você verá o status aqui.",
+      "cargando": "Carregando pedidos"
+    },
     "filtro": {
       "todos": "Todos",
       "pendientes": "Pendentes",

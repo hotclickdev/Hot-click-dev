@@ -19,12 +19,12 @@ export default function MarcoVentas({ lado }: { lado: Lado }) {
   return (
     <div className="flex flex-col gap-4">
       <header>
-        <h1 className="font-display text-[22px] font-bold md:text-[28px]">Ventas</h1>
+        <h1 className="font-display text-[22px] font-bold md:text-[28px]">{t('admin.vendedor.pedidos.ventas')}</h1>
         <p className="mt-1 text-sm text-hc-muted">{bajada}</p>
       </header>
-      <nav className="flex rounded-[12px] bg-hc-n-100 p-1" aria-label="Tipo de venta">
-        <Pestana to={`${RUTA_EMPRENDEDOR}/pedidos`} activo={lado === 'pedidos'}>Pedidos</Pestana>
-        <Pestana to={`${RUTA_EMPRENDEDOR}/encargos`} activo={lado === 'encargos'}>Encargos</Pestana>
+      <nav className="flex rounded-[12px] bg-hc-n-100 p-1" aria-label={t('admin.vendedor.pedidos.tipoVenta')}>
+        <Pestana to={`${RUTA_EMPRENDEDOR}/pedidos`} activo={lado === 'pedidos'}>{t('admin.vendedor.pedidos.titulo')}</Pestana>
+        <Pestana to={`${RUTA_EMPRENDEDOR}/encargos`} activo={lado === 'encargos'}>{t('admin.vendedor.encargos.corto')}</Pestana>
       </nav>
       <section className="rounded-[14px] border border-hc-border bg-hc-surface p-3.5">
         <h2 className="font-display text-[15px] font-bold">{t('admin.vendedor.ventas.comoLleganDatos')}</h2>

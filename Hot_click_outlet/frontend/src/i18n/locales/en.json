@@ -2124,6 +2124,35 @@
       "referenciasLista": "Directions: {{texto}}"
     },
     "vendedor": {
+      "catalogo": {
+        "titulo": "My products",
+        "todos": "All",
+        "recientes": "Recently added",
+        "personalizados": "Custom",
+        "filtrarBodega": "Filter by warehouse",
+        "todasBodegas": "All warehouses",
+        "cargando": "Loading catalog",
+        "vacioTitulo": "You haven't uploaded products yet",
+        "vacioMensaje": "Use the buttons above to publish a catalog or custom product.",
+        "vacioMensajeEmprendedor": "Add your first product to start selling",
+        "sinResultados": "No products in this filter.",
+        "agregarCatalogo": "+ Catalog product",
+        "agregarPersonalizado": "+ Custom product",
+        "ayudaPersonalizado": "Custom: sublimation, art or other made-to-order crafts."
+      },
+      "encargos": {
+        "corto": "Custom orders",
+        "titulo": "Custom orders",
+        "vacioTitulo": "No custom orders in this filter",
+        "vacioMensaje": "When a customer asks for something custom, it shows up here to be quoted."
+      },
+      "pedidos": {
+        "titulo": "Orders",
+        "subtitulo": "Your sales and their shipping status",
+        "ventas": "Sales",
+        "tipoVenta": "Sale type"
+      },
+      "tuNegocio": "Your business",
       "barra": {
         "productos": "Products",
         "tienda": "Store",
@@ -2292,7 +2321,36 @@
         "comoLleganDatos": "How the details come in"
       },
       "menu": {
-        "asiVaTuTienda": "Here is how your store is doing today"
+        "asiVaTuTienda": "Here is how your store is doing today",
+        "acciones": {
+          "productos": {
+            "titulo": "UPLOADED PRODUCTS",
+            "detalle": "Manage your catalog"
+          },
+          "encargos": {
+            "titulo": "CUSTOM ORDERS",
+            "detalle": "Quote made-to-order requests"
+          },
+          "recoleccion": {
+            "titulo": "HOTCLICK DELIVERS IT",
+            "detalle": "HotClick picks up your package and delivers it"
+          },
+          "sucursales": {
+            "titulo": "MY BRANCHES",
+            "detalle": "Group sales and inventory"
+          },
+          "reportes": {
+            "titulo": "VIEW REPORTS",
+            "detalle": "Sales and performance"
+          },
+          "opciones": {
+            "titulo": "OPTIONS",
+            "detalle": "Your business settings"
+          }
+        },
+        "abrirCaja": "Open the register (POS)",
+        "verPedidos": "See orders",
+        "hola": "Hi, {{nombre}}"
       },
       "guias": {
         "titulo": "Guides on each screen",
@@ -6157,6 +6215,11 @@
     "sinTexto": "No text"
   },
   "pedidosVendedor": {
+    "sinPedidos": {
+      "titulo": "You have no orders yet",
+      "mensaje": "When someone buys from your store, you'll see the status here.",
+      "cargando": "Loading orders"
+    },
     "filtro": {
       "todos": "All",
       "pendientes": "Pending",

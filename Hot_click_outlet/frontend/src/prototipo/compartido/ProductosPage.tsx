@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import ProductosListaVista from './ProductosListaVista'
 import { EncabezadoPagina } from './ui'
 import useAuthStore from '@/store/authStore'
@@ -11,6 +12,7 @@ import AvisoFaltaUbicacion from '@/prototipo/emprendedor/ui/AvisoFaltaUbicacion'
  * Listado Mis Productos (Figma 61:142) — chrome Seller + vista compartida.
  */
 export default function ProductosPage() {
+  const { t } = useTranslation()
   const empresaNombre = useAuthStore((s) => s.empresaNombre)
   const ruta = useSellerRuta()
   const puedeSeg = usePuedeSegmento()
@@ -26,7 +28,7 @@ export default function ProductosPage() {
       variante="seller"
       encabezado={(
         <>
-          <EncabezadoPagina titulo="Mis Productos" subtitulo={subtituloMisProductos(empresaNombre)} />
+          <EncabezadoPagina titulo={t('admin.vendedor.catalogo.titulo')} subtitulo={subtituloMisProductos(empresaNombre)} />
           {puedeSeg('bodegas') && <AvisoFaltaUbicacion to={ruta('bodegas/nueva')} className="mb-3" />}
         </>
       )}

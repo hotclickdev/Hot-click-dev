@@ -93,7 +93,7 @@ describe('Sin callejones para quien solo lee', () => {
 describe('Acciones de edición según capacidades del equipo', () => {
   it('dueño sin capacidades (null) ve todo como hoy', () => {
     auth.capacidades = null
-    expect(pintarBotones()).toContain('Producto de catálogo')
+    expect(pintarBotones()).toContain('admin.vendedor.catalogo.agregarCatalogo')
     expect(pintarBodegas()).toContain('admin.vendedor.bodegas.nueva')
     expect(pintarBodegas(true)).toContain('Cta alternativa')
     expect(pintarEnvioPropio()).toContain('role="switch"')
@@ -101,7 +101,7 @@ describe('Acciones de edición según capacidades del equipo', () => {
 
   it('EDITOR ve los botones y los campos de envío propio', () => {
     auth.capacidades = EDITOR
-    expect(pintarBotones()).toContain('Producto de catálogo')
+    expect(pintarBotones()).toContain('admin.vendedor.catalogo.agregarCatalogo')
     expect(pintarBodegas()).toContain('admin.vendedor.bodegas.nueva')
     expect(pintarBodegas(true)).toContain('Cta alternativa')
     expect(pintarEnvioPropio()).toContain('role="switch"')
@@ -109,7 +109,7 @@ describe('Acciones de edición según capacidades del equipo', () => {
 
   it('LECTURA ve las listas sin botones de cambio ni campos', () => {
     auth.capacidades = LECTURA
-    expect(pintarBotones()).not.toContain('Producto de catálogo')
+    expect(pintarBotones()).not.toContain('admin.vendedor.catalogo.agregarCatalogo')
     const lista = pintarBodegas()
     expect(lista).toContain('Bodega Central')
     expect(lista).not.toContain('admin.vendedor.bodegas.nueva')

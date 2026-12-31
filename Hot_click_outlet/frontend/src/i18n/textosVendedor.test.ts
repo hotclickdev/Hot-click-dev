@@ -18,6 +18,12 @@ describe('textos del vendedor en en/pt', () => {
     ['admin.vendedor.barra.menu', 'Main menu', 'Menu principal'],
     ['admin.vendedor.bodegas.titulo', 'My warehouses', 'Meus depósitos'],
     ['admin.vendedor.bodegas.marcarMapa', 'Mark on the map', 'Marcar no mapa'],
+    ['admin.vendedor.menu.acciones.productos.titulo', 'UPLOADED PRODUCTS', 'PRODUTOS ENVIADOS'],
+    ['admin.vendedor.menu.abrirCaja', 'Open the register (POS)', 'Abrir o caixa (POS)'],
+    ['admin.vendedor.catalogo.titulo', 'My products', 'Meus produtos'],
+    ['admin.vendedor.catalogo.agregarCatalogo', '+ Catalog product', '+ Produto de catálogo'],
+    ['pedidosVendedor.sinPedidos.titulo', 'You have no orders yet', 'Você ainda não tem pedidos'],
+    ['admin.vendedor.encargos.titulo', 'Custom orders', 'Encomendas personalizadas'],
   ]
 
   it.each(casos)('%s existe en en y pt', (clave, en, pt) => {
@@ -38,6 +44,18 @@ describe('textos del vendedor en en/pt', () => {
     ['prototipo/compartido/BodegasPage.tsx', 'Dónde guardás tu inventario'],
     ['prototipo/compartido/BodegasListaVista.tsx', '+ Nueva bodega'],
     ['prototipo/compartido/PinBodegaLista.tsx', 'Marcar en el mapa\''],
+    ['prototipo/compartido/MenuPage.tsx', 'Mirá los pedidos'],
+    ['prototipo/emprendedor/pages/MenuPage.tsx', 'Mirá los pedidos'],
+    ['prototipo/compartido/ProductosListaVista.tsx', 'Todavía no subiste productos'],
+    ['prototipo/compartido/BotonesAgregarProducto.tsx', '+ Producto de catálogo'],
+    ['prototipo/compartido/ProductosPage.tsx', 'titulo="Mis Productos"'],
+    ['prototipo/emprendedor/pages/ProductosPage.tsx', '>Mis Productos<'],
+    ['prototipo/compartido/PedidosListaVista.tsx', 'Todavía no tenés pedidos'],
+    ['prototipo/compartido/EncargosPage.tsx', 'titulo="Encargos"'],
+    ['prototipo/compartido/PedidosPage.tsx', 'titulo="Pedidos"'],
+    ['prototipo/compartido/MarcoVentas.tsx', '>Encargos</Pestana>'],
+    ['prototipo/compartido/NegocioPertenenciaChip.tsx', '>Tu negocio</p>'],
+    ['features/encargos/EncargosPanel.tsx', 'No hay encargos en este filtro'],
   ]
 
   it.each(fuentes)('%s ya no tiene el texto fijo en español', (archivo, texto) => {

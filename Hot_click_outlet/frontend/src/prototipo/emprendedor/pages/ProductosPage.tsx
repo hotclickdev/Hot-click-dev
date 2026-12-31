@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import ProductosListaVista from '@/prototipo/compartido/ProductosListaVista'
 import { aProductoListaItem } from '@/prototipo/compartido/productosListaHelpers'
 import { RUTA_EMPRENDEDOR } from '../constants'
@@ -9,6 +10,7 @@ import AvisoFaltaUbicacion from '../ui/AvisoFaltaUbicacion'
  * Mis Productos — chrome Emp + vista compartida.
  */
 export default function ProductosPage() {
+  const { t } = useTranslation()
   const { productos, cargando, error } = useCatalogoEmprendedor()
   const { tienda } = useCuentaVendedor()
 
@@ -20,11 +22,11 @@ export default function ProductosPage() {
       baseNuevo={`${RUTA_EMPRENDEDOR}/productos/nuevo`}
       hrefProducto={(id) => `${RUTA_EMPRENDEDOR}/productos/${id}/editar`}
       variante="emp"
-      mensajeVacio="Agregá tu primer producto para empezar a vender"
+      mensajeVacio={t('admin.vendedor.catalogo.vacioMensajeEmprendedor')}
       encabezado={(
         <>
           <header>
-            <h1 className="font-display text-[22px] font-bold md:text-[28px]">Mis Productos</h1>
+            <h1 className="font-display text-[22px] font-bold md:text-[28px]">{t('admin.vendedor.catalogo.titulo')}</h1>
             {tienda && <p className="text-xs text-hc-muted md:hidden">{tienda}</p>}
           </header>
           <AvisoFaltaUbicacion />

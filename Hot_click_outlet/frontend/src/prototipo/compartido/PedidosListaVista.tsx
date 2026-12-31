@@ -159,12 +159,12 @@ export default function PedidosListaVista({
             error={error}
             cantidad={pedidos.length}
             skeletonVariante="tarjeta"
-            skeletonLabel="Cargando pedidos"
+            skeletonLabel={t('pedidosVendedor.sinPedidos.cargando')}
             className={listaClass}
             empty={(
               <EstadoVacioConversacional
-                titulo="Todavía no tenés pedidos"
-                mensaje="Cuando alguien compre en tu tienda, vas a ver el estado acá."
+                titulo={t('pedidosVendedor.sinPedidos.titulo')}
+                mensaje={t('pedidosVendedor.sinPedidos.mensaje')}
               />
             )}
           >

@@ -38,6 +38,7 @@ export default function EncargosPanel({
   mostrarKpis = true,
   apariencia,
 }: Props) {
+  const { t } = useTranslation()
   const venta = apariencia === 'venta'
   const toast = useToast()
   const qc = useQueryClient()
@@ -150,8 +151,8 @@ export default function EncargosPanel({
         <div className="flex justify-center py-16"><Spinner /></div>
       ) : lista.length === 0 ? (
         <EstadoVacioConversacional
-          titulo="No hay encargos en este filtro"
-          mensaje="Cuando un cliente pida algo personalizado, aparece acá para cotizar."
+          titulo={t('admin.vendedor.encargos.vacioTitulo')}
+          mensaje={t('admin.vendedor.encargos.vacioMensaje')}
         />
       ) : (
         <div data-mm="seller-encargos-lista">

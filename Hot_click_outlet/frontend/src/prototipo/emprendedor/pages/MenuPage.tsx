@@ -21,11 +21,11 @@ import { ListaStagger, ItemListaStagger } from '@/prototipo/compartido/motion/Li
 import { EASE_PREMIUM } from '@/prototipo/compartido/motion/formularioMotionTokens'
 
 const ACCIONES_BASE = [
-  { to: `${RUTA_EMPRENDEDOR}/productos`, etiqueta: 'PRODUCTOS SUBIDOS' },
-  { to: `${RUTA_EMPRENDEDOR}/encargos`, etiqueta: 'ENCARGOS', conBadge: true },
-  { to: `${RUTA_EMPRENDEDOR}/recoleccion`, etiqueta: 'HOTCLICK LO LLEVA' },
-  { to: `${RUTA_EMPRENDEDOR}/reportes`, etiqueta: 'VER REPORTES' },
-  { to: `${RUTA_EMPRENDEDOR}/opciones`, etiqueta: 'OPCIONES' },
+  { to: `${RUTA_EMPRENDEDOR}/productos`, segmento: 'productos' },
+  { to: `${RUTA_EMPRENDEDOR}/encargos`, segmento: 'encargos', conBadge: true },
+  { to: `${RUTA_EMPRENDEDOR}/recoleccion`, segmento: 'recoleccion' },
+  { to: `${RUTA_EMPRENDEDOR}/reportes`, segmento: 'reportes' },
+  { to: `${RUTA_EMPRENDEDOR}/opciones`, segmento: 'opciones' },
 ] as const
 
 /**
@@ -75,7 +75,7 @@ export default function MenuPage() {
                 data-mm={accion.to.includes('/productos') ? 'seller-menu-productos' : undefined}
                 className="relative flex h-[54px] w-full items-center justify-center rounded-[14px] border border-hc-border bg-hc-surface text-sm font-bold"
               >
-                {accion.etiqueta}
+                {t(`admin.vendedor.menu.acciones.${accion.segmento}.titulo`)}
                 {'conBadge' in accion && accion.conBadge && pendientesEncargos > 0 ? (
                   <span className="absolute right-4 flex size-6 items-center justify-center rounded-full bg-hc-primary-boton text-[11px] font-bold text-white">
                     {pendientesEncargos > 99 ? '99+' : pendientesEncargos}
@@ -87,7 +87,7 @@ export default function MenuPage() {
           {puedeRuta(`${RUTA_EMPRENDEDOR}/pos`) && (
             <ItemMenu>
               <EnlacePrimario to={`${RUTA_EMPRENDEDOR}/pos`} variante="oscuro" dataMm="seller-menu-pos">
-                Abrí la caja (POS)
+                {t('admin.vendedor.menu.abrirCaja')}
               </EnlacePrimario>
             </ItemMenu>
           )}
@@ -98,7 +98,7 @@ export default function MenuPage() {
                 data-mm="seller-menu-pedidos"
                 className="flex min-h-11 w-full items-center justify-center rounded-[14px] border border-hc-border py-4 text-sm font-bold"
               >
-                Mirá los pedidos
+                {t('admin.vendedor.menu.verPedidos')}
               </Link>
             </ItemMenu>
           )}

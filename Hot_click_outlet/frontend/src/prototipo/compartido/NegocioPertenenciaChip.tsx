@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
 import useTenantStore from '@/store/tenantStore'
 import { PLAN_LABELS } from '@/layouts/admin/adminSidebarTheme'
@@ -13,6 +14,7 @@ type Props = {
  * Chip visible: a qué negocio pertenece el vendedor autenticado.
  */
 export default function NegocioPertenenciaChip({ variante = 'compact', className = '' }: Props) {
+  const { t } = useTranslation()
   const empresaId = useAuthStore((s) => s.empresaId)
   const empresaNombre = useAuthStore((s) => s.empresaNombre)
   const empresaSlug = useAuthStore((s) => s.empresaSlug)
@@ -32,7 +34,7 @@ export default function NegocioPertenenciaChip({ variante = 'compact', className
         className={`rounded-xl border border-hc-border bg-hc-surface px-3 py-2.5 ${className}`.trim()}
         data-mm="negocio-pertenencia"
       >
-        <p className="text-[12px] font-semibold uppercase tracking-wider text-hc-muted">Tu negocio</p>
+        <p className="text-[12px] font-semibold uppercase tracking-wider text-hc-muted">{t('admin.vendedor.tuNegocio')}</p>
         <p className="truncate text-sm font-semibold text-hc-text">{empresaNombre}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-2">
           {empresaSlug ? (
@@ -56,7 +58,7 @@ export default function NegocioPertenenciaChip({ variante = 'compact', className
     >
       <p className="truncate text-[12px] font-semibold text-hc-text">{empresaNombre}</p>
       <p className="truncate text-[12px] text-hc-muted">
-        {empresaSlug ? `/${empresaSlug}` : 'Tu negocio'}
+        {empresaSlug ? `/${empresaSlug}` : t('admin.vendedor.tuNegocio')}
         {planNombre ? ` · ${planLabel}` : ''}
       </p>
     </div>
