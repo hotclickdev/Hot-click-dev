@@ -3683,7 +3683,6 @@
     "sysResetToast": "Database reset. All data has been deleted.",
     "sysResetError": "Error resetting data",
     "sysExternalTitle": "External panels",
-    "sysSupabaseDesc": "DB & Storage",
     "sysServerDesc": "Production server",
     "sysSendGridDesc": "Transactional email",
     "sysOnvoDesc": "ONVO",
