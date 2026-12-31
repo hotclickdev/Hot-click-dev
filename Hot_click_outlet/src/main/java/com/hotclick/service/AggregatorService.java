@@ -31,9 +31,10 @@ import java.util.Set;
  * acreditar y el índice único uq_wallet_tx_credito_por_pedido lo respalda.
  *
  * <p>{@link #acreditarVentaAsync} es la variante fuera de la transacción: trata el
- * duplicado del índice como benigno y deja cualquier otro fallo en
- * hot_click_wallet_dlq_tb (WalletDlqTxOps, REQUIRES_NEW), que reintenta
- * WalletReconciliacionScheduler.
+ * duplicado del índice como benigno y deja en hot_click_wallet_dlq_tb
+ * (WalletDlqTxOps, REQUIRES_NEW), que reintenta WalletReconciliacionScheduler, los
+ * demás fallos al escribir el crédito. Un fallo anterior (las revisiones previas o
+ * el cálculo de la liquidación) no queda en esa tabla.
  */
 @Service
 public class AggregatorService {

@@ -257,7 +257,11 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
     @Query("SELECT p.id FROM Pago p WHERE p.id IN :ids AND p.estadoPago = 'PENDIENTE'")
     List<Long> findIdsPendientesIn(@Param("ids") java.util.Collection<Long> ids);
 
-    /** Bloquea el pago hasta el commit, para que quien cambia su estado decida con el valor vigente. */
+    /**
+     * Bloquea el pago hasta el commit, para que quien cambia su estado decida con el valor vigente.
+     * Si el pago ya estaba cargado en la sesión, la consulta no refresca esa copia: hay que hacer
+     * {@code refresh} después de bloquear.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pago p WHERE p.id = :id")
     Optional<Pago> findByIdForUpdate(@Param("id") Long id);
