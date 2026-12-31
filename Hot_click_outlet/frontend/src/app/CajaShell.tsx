@@ -5,7 +5,7 @@ import AdminErrorBoundary from '@/app/AdminErrorBoundary'
 import useAuthStore from '@/store/authStore'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { useBaseCaja } from '@/pages/admin/pos/baseCaja'
-import { isTokenAlive } from '@/utils/authToken'
+import { useSesionViva } from '@/app/useSesionViva'
 import { puede } from '@/utils/capacidades'
 import { rutaPanelPorRol } from '@/utils/planPaths'
 import { ROLES_POS, esStaffPlataforma, esUsuarioSistema } from '@/utils/sistemaUser'
@@ -60,12 +60,13 @@ export function destinoCajaAcceso(input: {
 /** Caja fuera de `/admin`. Vendedores y roles de caja; la plataforma no entra. */
 export function CajaAcceso() {
   const { pathname, search } = useLocation()
-  const token = useAuthStore((s) => s.token)
+  const sesion = useSesionViva()
   const rol = useAuthStore((s) => s.userRole) ?? ''
   const capacidades = useAuthStore((s) => s.capacidades)
   const { planNombre, esperando } = useTenantPlanListo()
 
-  if (!isTokenAlive(token)) {
+  if (sesion === 'renovando') return <SpinnerCaja />
+  if (sesion === 'sin-sesion') {
     return <Navigate to={rutaLoginConRetorno(`${pathname}${search}`)} replace />
   }
   // Mientras la sesión (plan del negocio) carga, no redirijas: el inicio del panel aún no se sabe.

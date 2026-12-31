@@ -4,6 +4,7 @@ import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import type { AuthPersistido } from '@/types/auth'
 import type { ResponseDTO } from '@/types/api'
 import { limpiarDatosCompra } from '@/utils/limpiarDatosCompra'
+import { renovarAccessToken, esRechazoDeRenovacion } from './renovarSesion'
 import { esTokenSoporte } from '@/utils/sesionSoporte'
 import { quitarContentTypeSiFormData } from './apiMultipart'
 import { esCierrePorOtroDispositivo, guardarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
@@ -98,26 +99,20 @@ api.interceptors.response.use(
       const hadSession = !!stored.token
 
       try {
-        const { data } = await axios.post<{ accessToken?: string }>(
-          '/api/auth/refresh',
-          {},
-          { withCredentials: true },
-        )
-        if (data?.accessToken) {
+        const accessToken = await renovarAccessToken()
+        if (accessToken) {
           // Se entró a «Ver como» mientras se renovaba al ADMIN: su token se guarda para cuando salga y
           // la petición no se repite, porque saldría con el token de soporte.
           if (useAuthStore.getState().impersonando) {
-            useAuthStore.getState().renovarTokenAdmin(data.accessToken)
+            useAuthStore.getState().renovarTokenAdmin(accessToken)
             return Promise.reject(error)
           }
-          useAuthStore.getState().updateAccessToken(data.accessToken)
-          original.headers.Authorization = `Bearer ${data.accessToken}`
+          useAuthStore.getState().updateAccessToken(accessToken)
+          original.headers.Authorization = `Bearer ${accessToken}`
           return api(original)
         }
       } catch (refreshErr) {
-        // Un corte de red, un 5xx o un 429 no deben borrar nada; un rechazo del servidor (400 sin cookie, 401, 403) sí cierra la sesión.
-        const refreshStatus = (refreshErr as AxiosError)?.response?.status
-        if (refreshStatus === undefined || refreshStatus >= 500 || refreshStatus === 429) return Promise.reject(error)
+        if (!esRechazoDeRenovacion(refreshErr)) return Promise.reject(error)
         // Refresh falló → logout completo. H-41: si lo cerró el límite de dispositivos, el login lo explica.
         if (esCierrePorOtroDispositivo(refreshErr)) guardarAvisoOtroDispositivo()
       }
