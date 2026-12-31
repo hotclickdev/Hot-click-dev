@@ -33,6 +33,8 @@ export default function TiendaPage() {
   const estadoEmpresa = useTenantStore((s) => s.estadoEmpresa)
   const visibilidadPublica = useTenantStore((s) => s.visibilidadPublica)
   const ocultaPorPlataforma = useTenantStore((s) => s.ocultaPorPlataforma)
+  // Sin membresía paga el catálogo la excluye igual: ofrecer «Publicar» daría un éxito falso.
+  const requiereMembresia = useTenantStore((s) => s.estadoPlan) === 'REQUIERE_MEMBRESIA'
   const [cambiandoVisibilidad, setCambiandoVisibilidad] = useState(false)
   const enCursoVisibilidad = useRef(false)
 
@@ -72,7 +74,7 @@ export default function TiendaPage() {
           </div>
         )}
 
-        {muestraVisibilidad && visibilidadPublica === false && (
+        {muestraVisibilidad && visibilidadPublica === false && !requiereMembresia && (
           <div data-testid="visibilidad-publica" className="mt-3 rounded-[12px] border border-hc-border bg-hc-surface px-4 py-3 md:max-w-[760px]">
             <p className="text-sm text-hc-text">{t('aparienciaTienda.visibilidadPublica.aviso')}</p>
             <button

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => {
     estadoEmpresa: 'ACTIVO' as string | null,
     visibilidadPublica: false as boolean | null,
     ocultaPorPlataforma: false,
+    estadoPlan: 'ACTIVO',
     setEmpresaStatus: vi.fn(),
   }
   return {
@@ -68,7 +69,7 @@ vi.mock('react-router-dom', () => ({
 }))
 
 beforeEach(async () => {
-  Object.assign(mocks.tenant, { estadoEmpresa: 'ACTIVO', visibilidadPublica: false, ocultaPorPlataforma: false })
+  Object.assign(mocks.tenant, { estadoEmpresa: 'ACTIVO', visibilidadPublica: false, ocultaPorPlataforma: false, estadoPlan: 'ACTIVO' })
   mocks.tenant.setEmpresaStatus.mockReset()
   mocks.setVisibilidad.mockReset()
   mocks.toast.mockReset()
@@ -100,6 +101,11 @@ describe('TiendaPage: visibilidad pública del negocio', () => {
     expect(out).not.toContain('visibilidad-publica')
     expect(out).not.toContain('Publicar tienda en el catálogo')
     expect(out).not.toContain('Pausar tienda en el catálogo')
+  })
+
+  it('sin membresía paga no ofrece publicar', () => {
+    mocks.tenant.estadoPlan = 'REQUIERE_MEMBRESIA'
+    expect(html()).not.toContain('Publicar tienda en el catálogo')
   })
 
   it('no muestra el control si la tienda está oculta por la plataforma', () => {
