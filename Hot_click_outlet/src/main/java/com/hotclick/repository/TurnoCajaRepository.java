@@ -22,6 +22,9 @@ public interface TurnoCajaRepository extends JpaRepository<TurnoCaja, Long> {
 
     Optional<TurnoCaja> findByUsuario_IdAndEstado(Long usuarioId, String estado);
 
+    /** Turno de una persona en UN negocio (soporte puede tener turnos en varios). */
+    Optional<TurnoCaja> findByUsuario_IdAndEmpresa_IdAndEstado(Long usuarioId, Long empresaId, String estado);
+
     /** H-36: turnos en un estado dado del negocio (cajas abiertas a la vez, para el tope max_cajas del plan). */
     long countByEmpresa_IdAndEstado(Long empresaId, String estado);
 

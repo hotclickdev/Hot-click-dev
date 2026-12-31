@@ -13,7 +13,9 @@ import com.hotclick.repository.WaMensajeLogRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -30,6 +32,7 @@ public class CrmClientesService {
     @Autowired private CrmAccessGuard crmAccessGuard;
     @Autowired private CrmClienteMapper crmClienteMapper;
     @Autowired private ClienteEmpresaFichaService fichas;
+    @Autowired private PlatformTransactionManager transactionManager;
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listar(Long empresaId) {
@@ -126,14 +129,26 @@ public class CrmClientesService {
         return nuevos;
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * P8-02: la búsqueda del cliente y su permiso corren en una transacción corta de solo lectura;
+     * el envío (Gemini/Meta) ocurre después sin transacción abierta: no retiene la conexión a la base.
+     * Resuelto adentro: teléfono y si el cliente es propio (empresaRegistro es lazy). WhatsAppHelpers.segmento
+     * solo lee columnas simples, seguras en la entidad separada.
+     */
+    private record ClienteResuelto(Usuario cliente, String telefono) {}
+
     public Map<String, String> enviarWhatsApp(Long id, Long empresaId, String escenario, Map<String, String> ctxExtra) {
-        Usuario u = clienteDeEmpresa(id, empresaId);
-        String textoEnviado = whatsAppService.enviarDesdecrm(u, empresaId, escenario, ctxExtra);
-        String tel = CrmClienteMapper.esClientePropio(u, empresaId)
-            ? (u.getTelefono() != null ? u.getTelefono() : "")
-            : CrmClienteMapper.enmascararTelefono(u.getTelefono());
-        return Map.of("texto", textoEnviado, "telefono", tel);
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        tx.setReadOnly(true);
+        ClienteResuelto r = tx.execute(status -> {
+            Usuario cliente = clienteDeEmpresa(id, empresaId);
+            String tel = CrmClienteMapper.esClientePropio(cliente, empresaId)
+                ? (cliente.getTelefono() != null ? cliente.getTelefono() : "")
+                : CrmClienteMapper.enmascararTelefono(cliente.getTelefono());
+            return new ClienteResuelto(cliente, tel);
+        });
+        String textoEnviado = whatsAppService.enviarDesdecrm(r.cliente(), empresaId, escenario, ctxExtra);
+        return Map.of("texto", textoEnviado, "telefono", r.telefono());
     }
 
     @Transactional(readOnly = true)

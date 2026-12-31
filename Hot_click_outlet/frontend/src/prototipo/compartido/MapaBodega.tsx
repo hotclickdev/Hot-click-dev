@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -6,37 +6,48 @@ import {
   CENTRO_COSTA_RICA,
   ZOOM_PAIS,
   ZOOM_PUNTO,
+  ZOOM_REGION,
+  consultaBuscador,
   obtenerUbicacionActual,
   redondearCoordenada,
   type ClaveErrorUbicacion,
 } from './mapaBodegaHelpers'
 import {
+  ESPERA_NOMINATIM_MS,
   MAX_TEXTO_PEGADO,
   buscarLugar,
+  esperarTurnoNominatim,
   puntoDesdeTexto,
   urlBuscarEnGoogleMaps,
   type ClaveErrorEntrada,
   type ResultadoBusqueda,
 } from './mapaEntradaHelpers'
 
+/** Cómo se fijó el punto: con el GPS, en el mapa (toque o arrastre), o con el buscador o un enlace. */
+export type OrigenPunto = 'ubicacion' | 'mapa' | 'texto'
+
 type Props = Readonly<{
   latitud: number | null
   longitud: number | null
-  onCambio: (latitud: number, longitud: number) => void
+  onCambio: (latitud: number, longitud: number, origen: OrigenPunto) => void
   /** `true` solo cuando el punto ya quedó guardado en el servidor; si no, se muestra «falta guardar». */
   guardado?: boolean
-  /** `bodega` (por defecto): buscador de dirección y «falta guardar». `entrega`: sin buscador (datos del cliente final) ni aviso de guardado. */
-  modo?: 'bodega' | 'entrega'
+  /** `bodega` (por defecto): buscador de dirección y «falta guardar». `entrega`: sin buscador (datos del cliente final) ni aviso de guardado. `alta`: como `bodega`, con «Usar mi ubicación» y el buscador a la vista, y las otras formas plegadas. */
+  modo?: 'bodega' | 'entrega' | 'alta'
+  /** Centro solicitado al elegir provincia, cantón o distrito: mueve el mapa sin mover el pin. */
+  centro?: readonly [number, number] | null
+  /** Zona ya elegida que prellena el buscador mientras el usuario no escriba otro texto. */
+  sugerenciaBusqueda?: string
 }>
-
-/** Espera mínima entre búsquedas en Nominatim (1 consulta por segundo). */
-const ESPERA_BUSQUEDA_MS = 1000
 
 const CLASE_INPUT =
   'min-h-12 w-full rounded-xl border border-hc-border bg-hc-surface px-3 text-sm text-hc-text'
 
 const CLASE_BOTON =
   'inline-flex min-h-12 items-center justify-center rounded-xl border border-hc-border bg-hc-surface px-4 text-sm font-semibold text-hc-text disabled:opacity-60'
+
+const CLASE_BOTON_PRINCIPAL =
+  'inline-flex min-h-12 items-center justify-center rounded-xl bg-hc-primary-boton px-4 text-sm font-bold text-white hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:opacity-60'
 
 const ICONO_PIN = L.divIcon({
   className: '',
@@ -50,8 +61,9 @@ const ICONO_PIN = L.divIcon({
  * y «Usar mi ubicación». Las coordenadas nunca se muestran como números editables: el negocio solo ve
  * «Ubicación guardada». Atribución visible de OSM (política de uso de teselas).
  */
-export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega' }: Props) {
-  const conBuscador = modo === 'bodega'
+export default function MapaBodega({ latitud, longitud, onCambio, guardado = false, modo = 'bodega', centro = null, sugerenciaBusqueda }: Props) {
+  const conBuscador = modo !== 'entrega'
+  const esAlta = modo === 'alta'
   const { t } = useTranslation()
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
@@ -63,6 +75,8 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
   const [textoPegado, setTextoPegado] = useState('')
   const [errorEntrada, setErrorEntrada] = useState<ClaveErrorEntrada | null>(null)
   const [consulta, setConsulta] = useState('')
+  const [consultaEditada, setConsultaEditada] = useState(false)
+  const consultaVisible = conBuscador ? consultaBuscador(consulta, consultaEditada, sugerenciaBusqueda) : consulta
   const [buscandoLugar, setBuscandoLugar] = useState(false)
   const [resultados, setResultados] = useState<ResultadoBusqueda[]>([])
   const [errorBusqueda, setErrorBusqueda] = useState<ClaveErrorEntrada | null>(null)
@@ -70,26 +84,33 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
   const idPegar = `${idBase}-pegar`
   const idBuscar = `${idBase}-buscar`
   const abortar = useRef<AbortController | null>(null)
-  const ultimaBusqueda = useRef(0)
+  /** Sube con cada punto fijado: una respuesta tardía del GPS no pisa lo que el usuario marcó mientras tanto. */
+  const cambios = useRef(0)
   const temporizador = useRef<number | undefined>(undefined)
   const [enfriando, setEnfriando] = useState(false)
   const hayPin = latitud != null && longitud != null
 
   useEffect(() => { onCambioRef.current = onCambio }, [onCambio])
 
-  const fijar = useCallback((lat: number, lng: number) => {
+  const fijar = useCallback((lat: number, lng: number, origen: OrigenPunto) => {
     const la = redondearCoordenada(lat)
     const lo = redondearCoordenada(lng)
+    cambios.current += 1
     setErrorGeo(null)
-    onCambioRef.current(la, lo)
+    onCambioRef.current(la, lo, origen)
   }, [])
 
   // Crea el mapa una sola vez.
   useEffect(() => {
     const el = contenedor.current
     if (!el || mapa.current) return
-    const inicio: [number, number] = latitud != null && longitud != null ? [latitud, longitud] : [...CENTRO_COSTA_RICA]
-    const m = L.map(el, { center: inicio, zoom: latitud != null ? ZOOM_PUNTO : ZOOM_PAIS, scrollWheelZoom: false })
+    const inicio: [number, number] = latitud != null && longitud != null
+      ? [latitud, longitud]
+      : centro
+        ? [centro[0], centro[1]]
+        : [...CENTRO_COSTA_RICA]
+    const zoomInicial = latitud != null ? ZOOM_PUNTO : centro ? ZOOM_REGION : ZOOM_PAIS
+    const m = L.map(el, { center: inicio, zoom: zoomInicial, scrollWheelZoom: false })
     let cargadas = 0
     let falladas = 0
     const teselas = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -108,7 +129,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
     const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => m.invalidateSize())
     observador?.observe(el)
     const t0 = window.setTimeout(() => m.invalidateSize(), 350)
-    m.on('click', (e: L.LeafletMouseEvent) => fijar(e.latlng.lat, e.latlng.lng))
+    m.on('click', (e: L.LeafletMouseEvent) => fijar(e.latlng.lat, e.latlng.lng, 'mapa'))
     mapa.current = m
     return () => {
       window.clearTimeout(t0)
@@ -119,6 +140,14 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el mapa se crea una vez; el pin se sincroniza abajo
   }, [fijar])
+
+  // Al elegir provincia, cantón o distrito, centra el mapa en esa zona (sin tocar el pin).
+  useEffect(() => {
+    const m = mapa.current
+    if (!m || !centro) return
+    // Sin animación: Leaflet descarta un `setView` que llega durante otro zoom animado (el del pin se perdería).
+    m.setView([centro[0], centro[1]], ZOOM_REGION, { animate: false })
+  }, [centro])
 
   // Sincroniza el pin con las coordenadas del formulario.
   useEffect(() => {
@@ -133,7 +162,7 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
       const marcador = L.marker([latitud, longitud], { icon: ICONO_PIN, draggable: true, keyboard: false, alt: t('admin.vendedor.bodega.mapaPinAlt') })
       marcador.on('dragend', () => {
         const p = marcador.getLatLng()
-        fijar(p.lat, p.lng)
+        fijar(p.lat, p.lng, 'mapa')
       })
       marcador.addTo(m)
       pin.current = marcador
@@ -153,23 +182,23 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
     }
     setErrorEntrada(null)
     setTextoPegado('')
-    fijar(r.punto.latitud, r.punto.longitud)
+    fijar(r.punto.latitud, r.punto.longitud, 'texto')
   }
 
   async function buscarDireccion() {
-    // Política de Nominatim: máximo 1 consulta por segundo.
-    if (Date.now() - ultimaBusqueda.current < ESPERA_BUSQUEDA_MS) return
-    ultimaBusqueda.current = Date.now()
+    if (enfriando) return
     setEnfriando(true)
     window.clearTimeout(temporizador.current)
-    temporizador.current = window.setTimeout(() => setEnfriando(false), ESPERA_BUSQUEDA_MS)
+    temporizador.current = window.setTimeout(() => setEnfriando(false), ESPERA_NOMINATIM_MS)
     abortar.current?.abort()
     const ctl = new AbortController()
     abortar.current = ctl
     setErrorBusqueda(null)
     setResultados([])
     setBuscandoLugar(true)
-    const r = await buscarLugar(consulta, undefined, ctl.signal)
+    await esperarTurnoNominatim()
+    if (ctl.signal.aborted) return
+    const r = await buscarLugar(consultaVisible, undefined, ctl.signal)
     if (ctl.signal.aborted) return
     setBuscandoLugar(false)
     if ('error' in r) setErrorBusqueda(r.error)
@@ -179,19 +208,73 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
   async function usarAqui() {
     setErrorGeo(null)
     setBuscando(true)
+    const cambiosAlPedir = cambios.current
     const r = await obtenerUbicacionActual()
     setBuscando(false)
+    if (cambios.current !== cambiosAlPedir) return
     if ('error' in r) {
       setErrorGeo(r.error)
       return
     }
-    fijar(r.punto.latitud, r.punto.longitud)
+    fijar(r.punto.latitud, r.punto.longitud, 'ubicacion')
   }
+
+  const botonUbicacion = (
+    <>
+      <button type="button" className={esAlta ? CLASE_BOTON_PRINCIPAL : CLASE_BOTON} onClick={() => { void usarAqui() }} disabled={buscando}>
+        {t('admin.vendedor.bodega.usarUbicacion')}
+      </button>
+      {errorGeo ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorGeo}`)}</p> : null}
+    </>
+  )
+
+  const buscador = conBuscador ? (<>
+    {esAlta ? null : <h4 className="text-sm font-semibold text-hc-text">{t('admin.vendedor.bodega.buscarTitulo')}</h4>}
+    <form
+      className="flex flex-col gap-2 sm:flex-row sm:items-end"
+      onSubmit={(e) => { e.preventDefault(); void buscarDireccion() }}
+    >
+      <div className="flex-1">
+        <label htmlFor={idBuscar} className="mb-1 block text-xs font-medium text-hc-muted">{t('admin.vendedor.bodega.buscarEtiqueta')}</label>
+        <input
+          id={idBuscar}
+          type="search"
+          className={CLASE_INPUT}
+          value={consultaVisible}
+          maxLength={160}
+          autoComplete="off"
+          placeholder={t('admin.vendedor.bodega.buscarPlaceholder')}
+          onChange={(e) => { setConsulta(e.target.value); setConsultaEditada(true) }}
+        />
+      </div>
+      <button type="submit" className={CLASE_BOTON} disabled={buscandoLugar || enfriando}>
+        {buscandoLugar ? t('admin.vendedor.bodega.buscandoLugar') : t('admin.vendedor.bodega.buscarBoton')}
+      </button>
+    </form>
+    {errorBusqueda ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorBusqueda}`)}</p> : null}
+    {resultados.length ? (
+      <ul className="flex flex-col gap-1" aria-label={t('admin.vendedor.bodega.buscarResultados')}>
+        {resultados.map((r) => (
+          <li key={`${r.latitud},${r.longitud},${r.nombre}`}>
+            <button
+              type="button"
+              className="min-h-12 w-full rounded-xl border border-hc-border bg-hc-surface px-3 py-2 text-left text-sm text-hc-text"
+              onClick={() => { setResultados([]); fijar(r.latitud, r.longitud, 'texto') }}
+            >
+              {r.nombre}
+            </button>
+          </li>
+        ))}
+      </ul>
+    ) : null}
+    <p className="text-xs text-hc-muted">{t('admin.vendedor.bodega.buscarAtribucion')}</p>
+  </>) : null
 
   return (
     <section className="mt-4 flex flex-col gap-3" aria-labelledby="mapa-bodega-titulo">
       <h3 id="mapa-bodega-titulo" className="text-sm font-semibold text-hc-text">{t('admin.vendedor.bodega.mapaPuntoTitulo')}</h3>
       <p id="mapa-bodega-ayuda" className="text-xs text-hc-muted">{t('admin.vendedor.bodega.mapaAyuda')}</p>
+      {esAlta ? botonUbicacion : null}
       <div
         ref={contenedor}
         role="application"
@@ -208,56 +291,14 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
             : t('admin.vendedor.bodega.mapaSinPin')}
       </p>
       {teselasFallan ? <p className="text-sm text-hc-danger" role="alert">{t('admin.vendedor.bodega.mapaTeselasError')}</p> : null}
-      <button type="button" className={CLASE_BOTON} onClick={() => { void usarAqui() }} disabled={buscando}>
-        {t('admin.vendedor.bodega.usarUbicacion')}
-      </button>
-      {errorGeo ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorGeo}`)}</p> : null}
+      {esAlta ? null : botonUbicacion}
+      {esAlta ? <div className="flex flex-col gap-2">{buscador}</div> : null}
 
-      <div className="flex flex-col gap-2 border-t border-hc-border pt-3">
-        {conBuscador ? (<>
-        <h4 className="text-sm font-semibold text-hc-text">{t('admin.vendedor.bodega.buscarTitulo')}</h4>
-        <form
-          className="flex flex-col gap-2 sm:flex-row sm:items-end"
-          onSubmit={(e) => { e.preventDefault(); void buscarDireccion() }}
-        >
-          <div className="flex-1">
-            <label htmlFor={idBuscar} className="mb-1 block text-xs font-medium text-hc-muted">{t('admin.vendedor.bodega.buscarEtiqueta')}</label>
-            <input
-              id={idBuscar}
-              type="search"
-              className={CLASE_INPUT}
-              value={consulta}
-              maxLength={160}
-              autoComplete="off"
-              placeholder={t('admin.vendedor.bodega.buscarPlaceholder')}
-              onChange={(e) => setConsulta(e.target.value)}
-            />
-          </div>
-          <button type="submit" className={CLASE_BOTON} disabled={buscandoLugar || enfriando}>
-            {buscandoLugar ? t('admin.vendedor.bodega.buscandoLugar') : t('admin.vendedor.bodega.buscarBoton')}
-          </button>
-        </form>
-        {errorBusqueda ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorBusqueda}`)}</p> : null}
-        {resultados.length ? (
-          <ul className="flex flex-col gap-1" aria-label={t('admin.vendedor.bodega.buscarResultados')}>
-            {resultados.map((r) => (
-              <li key={`${r.latitud},${r.longitud},${r.nombre}`}>
-                <button
-                  type="button"
-                  className="min-h-12 w-full rounded-xl border border-hc-border bg-hc-surface px-3 py-2 text-left text-sm text-hc-text"
-                  onClick={() => { setResultados([]); fijar(r.latitud, r.longitud) }}
-                >
-                  {r.nombre}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="text-xs text-hc-muted">{t('admin.vendedor.bodega.buscarAtribucion')}</p>
-        </>) : null}
+      <OtrasFormas plegadas={esAlta}>
+        {esAlta ? null : buscador}
 
         <a
-          href={urlBuscarEnGoogleMaps(consulta)}
+          href={urlBuscarEnGoogleMaps(consultaVisible)}
           target="_blank"
           rel="noopener noreferrer"
           className={CLASE_BOTON}
@@ -285,7 +326,21 @@ export default function MapaBodega({ latitud, longitud, onCambio, guardado = fal
         </form>
         <p id={`${idPegar}-ayuda`} className="text-xs text-hc-muted">{t('admin.vendedor.bodega.pegarAyuda')}</p>
         {errorEntrada ? <p className="text-sm text-hc-danger" role="alert">{t(`admin.vendedor.bodega.${errorEntrada}`)}</p> : null}
-      </div>
+      </OtrasFormas>
     </section>
+  )
+}
+
+/** Buscador y pegado de enlace: a la vista, o plegados para que el alta quede corta. */
+function OtrasFormas({ plegadas, children }: Readonly<{ plegadas: boolean; children: ReactNode }>) {
+  const { t } = useTranslation()
+  if (!plegadas) return <div className="flex flex-col gap-2 border-t border-hc-border pt-3">{children}</div>
+  return (
+    <details className="rounded-xl border border-hc-border bg-hc-surface px-4">
+      <summary className="min-h-12 cursor-pointer py-3.5 text-sm font-semibold text-hc-text">
+        {t('admin.vendedor.bodega.buscarTitulo')}
+      </summary>
+      <div className="flex flex-col gap-2 pb-4">{children}</div>
+    </details>
   )
 }
