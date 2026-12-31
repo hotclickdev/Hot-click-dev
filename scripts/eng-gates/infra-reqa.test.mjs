@@ -3,11 +3,12 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { runHealthPager } from './health-pager.mjs';
 import { runRealHealth } from './real-health.mjs';
 import { resolveHealthTargets } from './ola7-lib.mjs';
 
-const ROOT = new URL('../..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const WF = join(ROOT, '.github/workflows');
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 

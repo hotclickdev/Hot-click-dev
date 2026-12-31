@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { PackagePlaceholder } from '@/pages/carrito/cartIcons'
@@ -6,6 +7,7 @@ import despachoCheck from '@/assets/figma/pago/despacho-check.svg'
 import despachoUbicacion from '@/assets/figma/pago/despacho-ubicacion.svg'
 import { entregaEnTienda, puedeDespachar, puedeMarcarEntregado } from '@/prototipo/compartido/estadoPedidoVendedor'
 import MarcarEntregadoNegocio from '@/prototipo/compartido/MarcarEntregadoNegocio'
+import ConfirmarAccionPedido from '@/prototipo/compartido/ConfirmarAccionPedido'
 import ConfirmarCancelarPedido from '@/prototipo/compartido/ConfirmarCancelarPedido'
 import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
 import PasoSiguientePedido from '@/prototipo/compartido/PasoSiguientePedido'
@@ -48,6 +50,9 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
   const pasos = entregasPasosActivo()
   // El lector del equipo solo mira: sin botones de entrega (el backend responde 403).
   const puedeEditar = usePuede('editar')
+  const [porConfirmar, setPorConfirmar] = useState<'pago' | 'entrega' | null>(null)
+  const volver = () => setPorConfirmar(null)
+  const confirmar = (accion?: () => void) => { setPorConfirmar(null); accion?.() }
   const textoEstado = pasos && !esperandoPago && pedido.estado !== 'Cancelado'
     ? t(`entregas.etapa.${etapaEntrega(pedido)}`)
     : entregar ? t('adminOrders.statusPENDIENTE') : etiquetaEstado(pedido.estado, t)
@@ -97,13 +102,25 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
       {esperandoPago && (onCancelar || onConfirmarPago) && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
-          {pedido.confirmaPago && onConfirmarPago && (
-            <button type="button" disabled={marcando} onClick={onConfirmarPago} className="flex min-h-11 items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-[14px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo">
-              {marcando ? 'Guardando…' : 'Confirmar pago recibido'}
-            </button>
-          )}
-          {onCancelar && (
-            <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
+          {porConfirmar === 'pago' ? (
+            <ConfirmarAccionPedido
+              accion="pago"
+              monto={pedido.total}
+              ocupado={marcando}
+              onConfirmar={() => confirmar(onConfirmarPago)}
+              onVolver={volver}
+            />
+          ) : (
+            <>
+              {pedido.confirmaPago && onConfirmarPago && (
+                <button type="button" disabled={marcando} onClick={() => setPorConfirmar('pago')} className="flex min-h-11 items-center justify-center rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press px-4 text-[14px] font-semibold text-hc-n-0 disabled:bg-hc-primary-boton-inactivo">
+                  {t('despacho.confirmarPago')}
+                </button>
+              )}
+              {onCancelar && (
+                <ConfirmarCancelarPedido onCancelar={onCancelar} guardando={marcando} />
+              )}
+            </>
           )}
         </section>
       )}
@@ -122,15 +139,25 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
       {!pasos && puedeEditar && entregar && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
-          <button
-            type="button"
-            onClick={onEntregar}
-            disabled={marcando || !onEntregar}
-            className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
-          >
-            <IconoFigma src={despachoCheck} size={18} />
-            {marcando ? t('despacho.guardando') : t('retiroTienda.recibidoPorCliente')}
-          </button>
+          {porConfirmar === 'entrega' ? (
+            <ConfirmarAccionPedido
+              accion={pedido.pagaAlRetirar ? 'cobro' : 'entrega'}
+              monto={pedido.total}
+              ocupado={marcando}
+              onConfirmar={() => confirmar(onEntregar)}
+              onVolver={volver}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPorConfirmar('entrega')}
+              disabled={marcando || !onEntregar}
+              className="flex items-center justify-center gap-2 rounded-[12px] bg-hc-primary-boton hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press py-[14px] text-[15px] font-semibold leading-[18px] text-hc-n-0 disabled:bg-hc-primary-boton-inactivo"
+            >
+              <IconoFigma src={despachoCheck} size={18} />
+              {t('retiroTienda.recibidoPorCliente')}
+            </button>
+          )}
         </section>
       )}
 
