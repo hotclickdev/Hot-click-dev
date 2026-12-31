@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-CEJ4FLO_.js";function t(){return e()}export{t};
