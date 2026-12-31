@@ -2124,6 +2124,30 @@
       "referenciasLista": "Referências: {{texto}}"
     },
     "vendedor": {
+      "barra": {
+        "productos": "Produtos",
+        "tienda": "Loja",
+        "menu": "Menu principal",
+        "reportes": "Relatórios",
+        "opciones": "Opções",
+        "aria": "Navegação do vendedor"
+      },
+      "bodegas": {
+        "titulo": "Meus depósitos",
+        "subtitulo": "Onde você guarda seu estoque",
+        "nueva": "+ Novo depósito",
+        "cargando": "Carregando depósitos",
+        "vacioTitulo": "Você ainda não tem depósitos",
+        "vacioMensaje": "Crie o primeiro para saber onde guarda seu estoque.",
+        "sinUbicacion": "Sem localização",
+        "principal": "Principal",
+        "detalle": "{{ubicacion}} · {{total}} produtos",
+        "marcarMapa": "Marcar no mapa",
+        "cambiarPin": "Mudar o pino",
+        "errorPin": "Não foi possível salvar o pino. Tente de novo.",
+        "mapaDe": "Mapa de {{nombre}}",
+        "abrirMapa": "Abrir no Google Maps"
+      },
       "metodoCobro": {
         "tipoAria": "Tipo de método",
         "cargando": "Carregando métodos de recebimento…",
@@ -4064,6 +4088,8 @@
       "primerProducto": "Adicionar meu primeiro produto",
       "buscarPlaceholder": "Buscar produto ou escanear código",
       "sinProductosCategoria": "Nenhum produto nesta categoria",
+      "todasCategorias": "Todos",
+      "categoriaSinNombre": "Categoria",
       "lectura": {
         "ninguno": "Não encontramos “{{texto}}”. Nada foi adicionado.",
         "varios": "Há vários produtos para “{{texto}}”. Nenhum foi adicionado: busque e toque no correto.",
