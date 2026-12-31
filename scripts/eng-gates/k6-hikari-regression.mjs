@@ -155,7 +155,7 @@ export function buildS6IssueBody({ target, thresholds, baseline, comparison, hik
     '',
     '1. Secretos de repo: `K6_BASE_URL` (staging, p. ej. Render). **No** uses `https://hotclick.lat` ni `<IP_EC2_RESPALDO>`.',
     '2. Opcional: `K6_ALLOW_PRODUCTION=1` solo si un humano quiere pegar prod a propósito.',
-    '3. Local: `k6 run -e BASE_URL=http://localhost:8080 loadtest/k6-pos-checkout.js` (eso sí pega tu JVM local; no es CI).',
+    '3. Local: `k6 run -e BASE_URL=http://localhost:8080 performance/k6/k6-pos-checkout.js` (eso sí pega tu JVM local; no es CI).',
     '',
     'Este agente **no** fuerza deploy ni escribe en prod.',
   ];
