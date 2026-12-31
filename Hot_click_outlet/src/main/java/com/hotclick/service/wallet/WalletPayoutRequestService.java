@@ -68,6 +68,12 @@ public class WalletPayoutRequestService {
         return retenerYCrear(empresaId, monto, PayoutRequest.LIQ_MANUAL, cuenta, notas);
     }
 
+    /** True si el negocio tiene un retiro manual sin resolver (pendiente o en proceso). */
+    public boolean hayRetiroManualAbierto(Long empresaId) {
+        return payoutRepo.existsByEmpresaIdAndTipoLiquidacionAndEstadoIn(empresaId, PayoutRequest.LIQ_MANUAL,
+            List.of(PayoutRequest.PENDIENTE, PayoutRequest.EN_PROCESO));
+    }
+
     public MetodoCobro cuentaVerificada(Long empresaId) {
         return new CuentaCobroVerificada(metodoRepo).exigir(empresaId);
     }

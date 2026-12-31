@@ -206,6 +206,30 @@ class WalletRechazoYLiquidacionConDeudaTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("Con un retiro manual en revisión la liquidación espera; al rechazarlo liquida el total")
+    void liquidacionEsperaAlRetiroEnRevision() {
+        vender(VENTA_A, 10_000L);
+        PayoutRequest retiro = pedirRetiro(6_000L);
+
+        assertThat(liquidacionService.liquidar(
+            empresaId, PayoutRequest.LIQ_TARJETA, LocalDateTime.now().plusDays(1))).isEmpty();
+        rechazar(retiro);
+
+        assertThat(liquidarTarjeta().getMonto()).isEqualTo(10_000L);
+        verificarSaldos(0L, 10_000L, 0L);
+    }
+
+    @Test
+    @DisplayName("Con el retiro manual ya pagado la liquidación paga el resto")
+    void liquidacionPagaElRestoTrasRetiroPagado() {
+        vender(VENTA_A, 10_000L);
+        pagar(pedirRetiro(6_000L));
+
+        assertThat(liquidarTarjeta().getMonto()).isEqualTo(4_000L);
+        verificarSaldos(0L, 4_000L, 0L);
+    }
+
+    @Test
     @DisplayName("931-1 y 931-2: liquidación automática pendiente, reembolso y rechazo → todo queda en cero")
     void rechazoDeLiquidacionAutomaticaTrasReembolso() {
         vender(VENTA_A, 10_000L);

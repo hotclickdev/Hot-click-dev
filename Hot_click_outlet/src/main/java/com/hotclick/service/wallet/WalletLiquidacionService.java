@@ -95,6 +95,13 @@ public class WalletLiquidacionService {
                 empresaId, tipoLiquidacion, neto, disponible);
             return Optional.empty();
         }
+        // Un retiro manual en revisión tiene parte del saldo retenido. Liquidar ahora pagaría menos que el neto y
+        // marcaría todos los movimientos como cubiertos: se espera a que se resuelva.
+        if (monto < neto && payoutService.hayRetiroManualAbierto(empresaId)) {
+            log.info("[liquidacion] empresa={} {} espera: hay un retiro en revisión (neto=₡{} disponible=₡{})",
+                empresaId, tipoLiquidacion, neto, disponible);
+            return Optional.empty();
+        }
         PayoutRequest pr = payoutService.retenerYCrear(empresaId, monto, tipoLiquidacion, cuenta.get(),
             cubiertos.size() + " movimientos hasta " + hasta.toLocalDate());
         // SCALE1: un solo UPDATE para todos los movimientos cubiertos (no un save por fila).
