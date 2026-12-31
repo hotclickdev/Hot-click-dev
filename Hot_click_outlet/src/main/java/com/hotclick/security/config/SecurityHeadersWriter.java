@@ -42,9 +42,10 @@ final class SecurityHeadersWriter {
             res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
             res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
             res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+            if (res.containsHeader("Content-Security-Policy")) return;
             res.setHeader("Content-Security-Policy",
                 "default-src 'self'; " +
-                "script-src 'self' " + ONVO_SDK_ORIGIN + " https://*.clerk.accounts.dev https://clerk.hotclick.lat https://challenges.cloudflare.com https://*.protect.clerk.com https://www.googletagmanager.com https://www.google-analytics.com https://www.clarity.ms https://scripts.clarity.ms; " +
+                "script-src 'self' " + ONVO_SDK_ORIGIN + " https://*.clerk.accounts.dev https://clerk.hotclick.lat https://challenges.cloudflare.com https://*.protect.clerk.com https://www.googletagmanager.com https://www.google-analytics.com https://us-assets.i.posthog.com https://www.clarity.ms https://scripts.clarity.ms; " +
                 "script-src-elem 'self' " + ONVO_SDK_ORIGIN + " https://*.clerk.accounts.dev https://clerk.hotclick.lat https://challenges.cloudflare.com https://*.protect.clerk.com https://www.googletagmanager.com https://www.google-analytics.com https://us-assets.i.posthog.com https://www.clarity.ms https://scripts.clarity.ms; " +
                 "worker-src blob: 'self'; " +
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
