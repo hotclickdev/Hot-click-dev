@@ -65,6 +65,10 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
     @Autowired TelegramInventarioScheduler  scheduler;
     @Autowired TelegramNotificacionClienteService notificacionService;
     @Autowired ObjectMapper                 objectMapper;
+    @Autowired com.hotclick.service.PaymentService paymentService;
+    @Autowired PagoRepository               pagoRepository;
+    @Autowired com.hotclick.repository.PlanRepository planRepository;
+    @Autowired org.springframework.transaction.PlatformTransactionManager tm;
 
     private final ObjectMapper json = new ObjectMapper();
 
@@ -99,6 +103,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
     @AfterEach
     void tearDown() {
         vinculacionRepository.deleteAll();
+        pagoRepository.deleteAll();
         pedidoRepository.deleteAll();
         movimientoStockRepository.deleteAll();
         productoRepository.deleteAll();
@@ -107,6 +112,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         miembroEmpresaRepository.deleteAll(); // antes que empresas — FK no nula
         usuarioRepository.findAll().forEach(u -> { u.setEmpresa(null); usuarioRepository.save(u); });
         empresaRepository.deleteAll();
+        planRepository.findAll().stream().filter(p -> "PLAN-TG".equals(p.getNombre())).forEach(planRepository::delete);
     }
 
     // ── Seguridad del webhook ─────────────────────────────────────────────────
@@ -137,6 +143,10 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Vinculación completa: código del panel + /start → ACTIVA con chat_id")
     void vinculacion_flujoCompleto() throws Exception {
+        com.hotclick.model.Plan plan = new com.hotclick.model.Plan(); // con plan, como todo negocio registrado
+        plan.setNombre("PLAN-TG");
+        empresa.setPlan(planRepository.saveAndFlush(plan));
+        empresa = empresaRepository.saveAndFlush(empresa);
         MvcResult res = mockMvc.perform(post("/api/telegram/vincular")
                 .header("Authorization", tokenDuenno))
             .andExpect(status().isOk())
@@ -155,6 +165,7 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         assertThat(v.getCodigo()).isNull(); // un solo uso
         assertThat(v.getEmpresaActivaId()).isEqualTo(empresa.getId());
         verify(bot, atLeastOnce()).enviarMensaje(eq(CHAT_ID), contains("vinculada"));
+        verify(bot).enviarMensaje(eq(CHAT_ID), anyString(), anyList()); // el menú llega
     }
 
     @Test
@@ -571,6 +582,36 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("Venta web pagada → un solo aviso, solo al negocio dueño, aunque el pago se confirme dos veces")
+    void ventaWebPagada_avisaUnaVezAlNegocioDuenno() {
+        Usuario ajeno = crearUsuario("tg-ajeno@test.cr", "Ajeno TG", obtenerOCrearRol(Constants.ROL_USUARIO_FINAL, 1));
+        crearMiembro(ajeno, empresaAjena, "PROPIETARIO");
+        vincularDirecto(duenno, empresa, CHAT_ID);
+        vincularDirecto(ajeno, empresaAjena, 555_004L);
+        Pedido pedido = crearPedido("ORD-WEB-1", Constants.PEDIDO_PENDIENTE, empresa);
+
+        confirmarPago(pedido);
+        confirmarPago(pedido); // webhook repetido
+
+        verify(bot, timeout(3000)).enviarMensaje(eq(CHAT_ID), contains("ORD-WEB-1"));
+        verify(bot, after(500).times(1)).enviarMensaje(eq(CHAT_ID), contains("ORD-WEB-1"));
+        verify(bot, never()).enviarMensaje(eq(555_004L), anyString());
+    }
+
+    @Test
+    @DisplayName("Venta de caja o manual ya se avisó al crearse: confirmar el pago no la repite")
+    void ventaDelPanelPagada_noRepiteAviso() {
+        vincularDirecto(duenno, empresa, CHAT_ID);
+        Pedido pedido = crearPedido("ORD-MAN-1", Constants.PEDIDO_PENDIENTE, empresa);
+        pedido.setOrigen("MANUAL");
+        pedidoRepository.saveAndFlush(pedido);
+
+        confirmarPago(pedido);
+
+        verify(bot, after(500).never()).enviarMensaje(eq(CHAT_ID), contains("ORD-MAN-1"));
+    }
+
+    @Test
     @DisplayName("Stock llega a 0 → aviso de agotado una sola vez cada 24h")
     void notificacionAgotado_conDeduplicacion() {
         vincularDirecto(duenno, empresa, CHAT_ID);
@@ -873,6 +914,22 @@ class TelegramBotIntegrationTest extends BaseIntegrationTest {
         p.setBodega(bodega);
         p.setEmpresa(e);
         return pedidoRepository.saveAndFlush(p);
+    }
+
+    private void confirmarPago(Pedido pedido) {
+        new org.springframework.transaction.support.TransactionTemplate(tm).executeWithoutResult(st -> {
+            Pago pago = pagoRepository.findTopByPedidoId(pedido.getId()).orElseGet(() -> {
+                Pago nuevo = new Pago();
+                nuevo.setPedido(pedidoRepository.getReferenceById(pedido.getId()));
+                nuevo.setProveedor("ONVO");
+                nuevo.setUsuario(duenno);
+                nuevo.setMerchantToken("tg-" + pedido.getNumeroPedido());
+                nuevo.setMonto(pedido.getTotalPedido());
+                nuevo.setEstadoPago(Constants.PAGO_CAPTURADO);
+                return pagoRepository.save(nuevo);
+            });
+            paymentService.confirmarPedido(pago);
+        });
     }
 
     private Producto crearProducto(String nombre, int stock, int minimo) {

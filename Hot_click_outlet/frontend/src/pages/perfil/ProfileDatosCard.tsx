@@ -43,8 +43,10 @@ export default function ProfileDatosCard({
     try {
       await cuentaService.cerrar()
       onCerrada()
-    } catch {
-      setError(t('profile.arcoCloseError'))
+    } catch (err: unknown) {
+      // 409: hay pedidos en curso y el servidor dice cuáles.
+      const res = (err as { response?: { status?: number; data?: { message?: string } } })?.response
+      setError((res?.status === 409 && res.data?.message) || t('profile.arcoCloseError'))
       setCerrando(false)
     }
   }

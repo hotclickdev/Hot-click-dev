@@ -1,0 +1,1 @@
+import{vt as e}from"./arranque-BgAlIH_5.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};

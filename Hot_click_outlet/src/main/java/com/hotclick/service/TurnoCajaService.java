@@ -2,6 +2,9 @@ package com.hotclick.service;
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.utils.Constants;
 
+import com.hotclick.dto.VentaFueraDeCierreDTO;
+import com.hotclick.repository.PosQrSesionRepository;
+import org.springframework.data.domain.PageRequest;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.TurnoCaja;
 import com.hotclick.model.Usuario;
@@ -24,7 +27,10 @@ public class TurnoCajaService {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TurnoCajaService.class);
 
+    private static final int MAX_FUERA_DE_CIERRE = 100;
+
     @Autowired private TurnoCajaRepository turnoCajaRepository;
+    @Autowired private PosQrSesionRepository posQrSesionRepository;
     @Autowired private UsuarioRepository   usuarioRepository;
     @Autowired private EmpresaRepository   empresaRepository;
     @Autowired private CompanyScope        companyScope;
@@ -180,5 +186,11 @@ public class TurnoCajaService {
     @Transactional(readOnly = true)
     public List<TurnoCaja> getHistorial(Long empresaId) {
         return turnoCajaRepository.findByEmpresaIdOrderByFechaAperturaDesc(empresaId);
+    }
+
+    /** D-738: cobros QR que llegaron con la caja ya cerrada (las 100 más recientes). No modifica nada. */
+    @Transactional(readOnly = true)
+    public List<VentaFueraDeCierreDTO> getVentasFueraDeCierre(Long empresaId) {
+        return posQrSesionRepository.findPagadasFueraDeCierre(empresaId, PageRequest.of(0, MAX_FUERA_DE_CIERRE));
     }
 }
