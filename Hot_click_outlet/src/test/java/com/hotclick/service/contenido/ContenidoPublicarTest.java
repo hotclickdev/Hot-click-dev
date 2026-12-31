@@ -146,6 +146,27 @@ class ContenidoPublicarTest {
         verify(repo, times(2)).save(any());
     }
 
+    @Test
+    @DisplayName("lo rechazado vuelve a revisión aunque se edite, y repetir «Publicar» no lo publica")
+    void rechazadoVuelveARevision() {
+        Contenido c = vendedor(5L, Contenido.RECHAZADO);
+        c.setMotivo("No cumple");
+        when(repo.findByIdAndEmpresaId(5L, A)).thenReturn(Optional.of(c));
+        service.actualizar(A, 5L, req(c.getImagenes().get(0)));
+        assertThat(service.publicar(A, 5L).estado()).isEqualTo(Contenido.EN_REVISION);
+        assertThat(service.publicar(A, 5L).estado()).isEqualTo(Contenido.EN_REVISION);
+    }
+
+    @Test
+    @DisplayName("el admin puede retirar algo ya publicado, y después necesita revisión")
+    void retirarPublicado() {
+        Contenido c = vendedor(5L, Contenido.PUBLICADO);
+        when(repo.findById(5L)).thenReturn(Optional.of(c));
+        when(repo.findByIdAndEmpresaId(5L, A)).thenReturn(Optional.of(c));
+        assertThat(service.rechazar(5L, "No cumple").estado()).isEqualTo(Contenido.RECHAZADO);
+        assertThat(service.publicar(A, 5L).estado()).isEqualTo(Contenido.EN_REVISION);
+    }
+
     // ── productos públicos ────────────────────────────────────────────────────
 
     @Test

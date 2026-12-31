@@ -130,7 +130,7 @@ public class ContenidoService {
         Contenido c = propio(empresaId, id);
         aplicar(c, empresaId, r);
         c.setEstado(Contenido.BORRADOR);
-        c.setMotivo(null);
+        // El motivo de un rechazo se conserva: con él, publicar vuelve a pasar por un admin.
         c.setPublicadoEn(null);
         return vista(persistencia.guardar(c));
     }
@@ -162,15 +162,16 @@ public class ContenidoService {
         boolean fotoEnRevision = c.getImagenes().stream().anyMatch(ImageModerationService::esUrlEnRevision);
         boolean algoEnRevision = fotoEnRevision || c.isVideoEnRevision();
         if (Contenido.PUBLICADO.equals(c.getEstado()) && c.getPublicadoEn() != null && !algoEnRevision) return vista(c);
-        if (Contenido.EN_REVISION.equals(c.getEstado()) && algoEnRevision) return vista(c);
-        if (algoEnRevision) {
+        // Con motivo = ya lo rechazó un admin: no vuelve a publicarse sin que lo apruebe.
+        boolean necesitaAdmin = algoEnRevision || c.getMotivo() != null;
+        if (Contenido.EN_REVISION.equals(c.getEstado()) && necesitaAdmin) return vista(c);
+        if (necesitaAdmin) {
             c.setEstado(Contenido.EN_REVISION);
             c.setPublicadoEn(null);
         } else {
             c.setEstado(Contenido.PUBLICADO);
             c.setPublicadoEn(LocalDateTime.now(Constants.ZONA_CR));
         }
-        c.setMotivo(null);
         return vista(persistencia.guardar(c));
     }
 
@@ -370,11 +371,19 @@ public class ContenidoService {
     @Transactional
     public ContenidoVista rechazar(Long id, String motivo) {
         Contenido c = repo.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Contenido no encontrado"));
-        if (!Contenido.EN_REVISION.equals(c.getEstado())) throw new IllegalArgumentException("Este contenido no está en revisión");
+        // Vale para lo que está en revisión y para retirar lo ya publicado.
+        if (!Contenido.EN_REVISION.equals(c.getEstado()) && !Contenido.PUBLICADO.equals(c.getEstado())) {
+            throw new IllegalArgumentException("Este contenido no está en revisión ni publicado");
+        }
         String m = motivo == null || motivo.isBlank() ? "No cumple las reglas del espacio de contenido" : motivo.trim();
         c.setEstado(Contenido.RECHAZADO);
         c.setMotivo(m.length() > 300 ? m.substring(0, 300) : m);
         c.setPublicadoEn(null);
+        if (c.tieneVideoArchivo()) {
+            // El archivo se borra abajo: sin esto la vista seguiría armando su URL pública.
+            c.setVideoEnRevision(true);
+            c.setPosterUrl(null);
+        }
         ContenidoVista vista = vista(persistencia.guardar(c));
         if (c.tieneVideoArchivo()) {
             // El video rechazado no se puede volver a adjuntar y no se conserva en el bucket.

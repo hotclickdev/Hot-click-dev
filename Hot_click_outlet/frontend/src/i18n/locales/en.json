@@ -3129,6 +3129,10 @@
       "rechazar": "Reject",
       "motivo": "Reason if you reject",
       "contenidoCambio": "The seller changed this content; review it again",
+      "porRevisar": "To review",
+      "publicados": "Published",
+      "retirar": "Take down",
+      "vacioPublicados": "There is no published content.",
       "errorDecision": "Could not save the decision.",
       "enRevisionConteo": "{{count}} in review"
     }
