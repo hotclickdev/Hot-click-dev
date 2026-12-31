@@ -53,10 +53,8 @@ public class VentaController {
         try {
             Pedido nuevo = ventaService.crearVenta(dto, userDetails.getUsername(), empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Venta creada exitosamente", nuevo.getId()));
-        } catch (StockInsuficienteException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+        } catch (StockInsuficienteException | IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }

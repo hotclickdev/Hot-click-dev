@@ -30,7 +30,8 @@ export default function RegistrarNegocioPage() {
   const login    = useAuthStore((s) => s.login)
   const userRole = useAuthStore((s) => s.userRole)
   const empresaId = useAuthStore((s) => s.empresaId)
-  const { userEmail, userName } = useAuthStore()
+  const userEmail = useAuthStore((s) => s.userEmail)
+  const userName = useAuthStore((s) => s.userName)
 
   const [form, setForm] = useState<FormNegocio>({
     nombreEmpresa:   '',

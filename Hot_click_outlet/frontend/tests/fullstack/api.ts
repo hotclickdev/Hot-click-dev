@@ -87,12 +87,13 @@ export const conSql = !!process.env.E2E_DATABASE_URL
  * interpolan en el string. La consulta va por stdin porque `-c` no expande variables.
  */
 export function sql(q: string, vars: Record<string, string> = {}): string {
-  const args = [process.env.E2E_DATABASE_URL!, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-tA']
+  // La cadena de conexión va al final: algunos psql locales ignoran los argumentos que siguen al URI.
+  const args = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-tA']
   for (const [k, v] of Object.entries(vars)) {
     if (!/^[a-z_][a-z0-9_]*$/i.test(k)) throw new Error(`variable psql inválida: ${k}`)
     args.push('-v', `${k}=${v}`)
   }
-  return execFileSync('psql', [...args, '-f', '-'], { input: q, encoding: 'utf8' }).trim()
+  return execFileSync('psql', [...args, '-f', '-', process.env.E2E_DATABASE_URL!], { input: q, encoding: 'utf8' }).trim()
 }
 
 /**

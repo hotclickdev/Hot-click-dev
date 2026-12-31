@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { formatPrice } from '@/utils/format'
 import BotonesAgregarProducto from '@/prototipo/compartido/BotonesAgregarProducto'
 import { rutaNuevoProductoSeller } from '@/prototipo/compartido/rutaNuevoProductoSeller'
@@ -81,13 +82,14 @@ function FiltrosBar({ search, onSearch, filtro, onFiltro, categoriaId, onCategor
   onCategoria: (valor: string) => void
   categories: CategoriaAdmin[]
 }) {
+  const { t } = useTranslation()
   return (
     <section className="flex gap-3 items-center mb-4 flex-wrap">
       <input
         type="search"
         value={search}
         onChange={(e) => onSearch(e.target.value)}
-        placeholder="Buscá por nombre o código…"
+        placeholder={t('fijos.admin.buscarSistemaProductos')}
         className="flex-1 min-w-[240px] max-w-[380px] px-3.5 py-3 rounded-[10px] text-[15px] focus:outline-none"
         style={{ border: '1px solid #d8cfc0', backgroundColor: 'var(--hc-surface)', color: 'var(--hc-text)' }}
       />

@@ -1,15 +1,16 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
 import useAuthStore from '@/store/authStore'
 import { useHuboInteraccion, useModuloDiferido } from '@/hooks/useModuloDiferido'
+import { escucharAvisos, type AvisoGlobal } from '@/utils/avisosGlobales'
 import { varianteDeRuta, type VariantePieza } from './varianteVisitante'
 import { ContenidoToast } from './toast/ContenidoToast'
-import { marcoToast, type ListaToastsProps, type ToastAccion, type ToastItem, type ToastType } from './toast/marcoToast'
+import { marcoToast, type ListaToastsProps, type ToastItem, type ToastType } from './toast/marcoToast'
 
 /**
  * Un toast con acción queda hasta que lo cierren, salvo `seCierraSolo`: para acciones que también están en otro lado
  * (p. ej. «Ver pedido», que el header ya ofrece), así no se apilan avisos fijos.
  */
-type ShowToastFn = (opts: { message: string; type?: ToastType; duration?: number; accion?: ToastAccion; seCierraSolo?: boolean }) => void
+type ShowToastFn = (opts: AvisoGlobal) => void
 
 const ToastContext = createContext<ShowToastFn | null>(null)
 
@@ -47,6 +48,8 @@ export function ToastProvider({ children, variantePorRuta = false }: { children:
       setTimeout(() => setToasts(filterOut), duration)
     }
   }, [variantePorRuta])
+
+  useEffect(() => escucharAvisos((aviso) => toast(aviso)), [toast])
 
   const remove = (id: number) => setToasts((prev) => prev.filter((t) => t.id !== id))
 

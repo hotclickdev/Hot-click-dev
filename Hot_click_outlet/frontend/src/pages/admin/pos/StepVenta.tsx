@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import POSProductSearch from '@/components/pos/POSProductSearch'
 import { formatoColon } from '@/theme/formatoColon'
 import CartItem from './CartItem'
@@ -115,7 +116,7 @@ export default function StepVenta({
           onSetDescuento={onSetDescuento}
           onSetCliente={onSetCliente}
           onNueva={onNueva}
-          onCobrar={() => { setTicketAbierto(false); onCobrar() }}
+          onCobrar={onCobrar}
           onQrCliente={onQrCliente}
         />
       ) : null}
@@ -233,12 +234,24 @@ function PanelTicket(props: TicketProps) {
   )
 }
 
-function TicketDrawer(props: TicketProps & { onClose: () => void }) {
+/** Exportada para las pruebas de accesibilidad de la hoja (hojaFacturaAccesible.test.ts). */
+export function TicketDrawer(props: TicketProps & { onClose: () => void }) {
   const { t } = useTranslation()
+  // La hoja es un diálogo: atrapa el foco (hook) y se cierra con Escape, quitando la escucha al desmontar.
+  const panelRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(panelRef, true)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') props.onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [props.onClose])
   return (
     <div className="fixed inset-0 z-20 md:hidden" role="dialog" aria-modal="true" aria-label={t('pos.venta.facturaAria')}>
       <button type="button" className="absolute inset-0 bg-[rgba(20,23,28,0.45)]" aria-label={t('pos.common.cerrar')} onClick={props.onClose} />
       <div
+        ref={panelRef}
         className="absolute inset-x-0 bottom-0 max-h-[85vh] space-y-3 overflow-y-auto rounded-t-2xl border bg-hc-surface p-4 shadow-xl"
         style={{ borderColor: 'var(--hc-border, #E5E7EC)' }}
       >
@@ -246,20 +259,28 @@ function TicketDrawer(props: TicketProps & { onClose: () => void }) {
           <p className="font-display text-base font-bold">
             {t('pos.venta.productosEnFactura', { count: props.numItems })}
           </p>
-          <button type="button" onClick={props.onClose} className="text-sm font-medium text-hc-muted">
+          <button type="button" onClick={props.onClose} className="min-h-11 text-sm font-medium text-hc-muted">
             {t('pos.common.cerrar')}
           </button>
         </div>
         <TicketLineas {...props} />
+        <TotalesTicket {...props} />
         {props.cartItems.length > 0 ? (
           <button
             type="button"
             onClick={props.onNueva}
-            className="w-full py-2 text-sm font-medium text-hc-danger"
+            className="min-h-11 w-full py-2 text-sm font-medium text-hc-danger"
           >
             {t('pos.venta.limpiarFactura')}
           </button>
         ) : null}
+        <BotonCobrarFactura
+          disabled={props.cartItems.length === 0}
+          onCobrar={() => {
+            props.onClose()
+            props.onCobrar()
+          }}
+        />
       </div>
     </div>
   )
@@ -317,8 +338,11 @@ function TicketLineas(props: TicketProps) {
   )
 }
 
-function TotalesTicket(props: TicketProps & { bloqueado?: boolean }) {
+/** Exportado para las pruebas de accesibilidad (hojaFacturaAccesible.test.ts). */
+export function TotalesTicket(props: TicketProps & { bloqueado?: boolean }) {
   const { t } = useTranslation()
+  // El bloque puede aparecer dos veces (panel y hoja): useId da un id único para el aria-labelledby.
+  const idDescuento = useId()
   const bloqueado = props.bloqueado ?? props.cartItems.length === 0
   // H-47: si lo escrito pasa del subtotal se deja el máximo y se avisa (antes quedaba total ₡0 sin explicación).
   const [descuentoExcedido, setDescuentoExcedido] = useState(false)
@@ -326,7 +350,7 @@ function TotalesTicket(props: TicketProps & { bloqueado?: boolean }) {
     <div className={`space-y-3 ${bloqueado ? 'pointer-events-none opacity-50' : ''}`}>
       <ClienteSelector cliente={props.cliente} onChange={props.onSetCliente} />
       <div className="flex items-center gap-3">
-        <span className="shrink-0 text-xs text-hc-muted">{t('pos.venta.descuentoColon')}</span>
+        <span id={idDescuento} className="shrink-0 text-xs text-hc-muted">{t('pos.venta.descuentoColon')}</span>
         <input
           type="number"
           min={0}
@@ -342,6 +366,7 @@ function TotalesTicket(props: TicketProps & { bloqueado?: boolean }) {
             props.onSetDescuento(permitido)
           }}
           max={props.subtotal}
+          aria-labelledby={idDescuento}
           aria-describedby={descuentoExcedido ? 'pos-descuento-aviso' : undefined}
           className="flex-1 rounded-xl px-3 py-2 text-right text-sm font-bold outline-none disabled:cursor-not-allowed"
           style={{
