@@ -36,6 +36,7 @@ public class PosQrVentaService {
     @Autowired private com.hotclick.repository.PosSinpeConfirmacionRepository confirmacionRepo;
     @Autowired private com.hotclick.service.AuditoriaAdminRegistroService auditoria;
     @Autowired private PosSinpeOnvoService sinpeOnvo;
+    @Autowired private PosQrStockReserva stockReserva;
     @Autowired(required = false) private PosTarjetaOnvoService tarjetaOnvo;
 
     void setTarjetaOnvoParaTest(PosTarjetaOnvoService t) { this.tarjetaOnvo = t; }
@@ -155,6 +156,16 @@ public class PosQrVentaService {
         if (!"PENDIENTE".equals(sesion.getEstado())) return;
         if (!reclamar(sesion)) return;
         marcarPagadoSinPedidoPos(sesion);
+        soltarReservaDelQr(sesion);
+    }
+
+    /**
+     * El pedido de tienda ya consumió sus propias unidades: las que apartó el QR vuelven a estar disponibles.
+     * El barrido no toca sesiones PAGADO, así que si no se sueltan acá quedan apartadas para siempre.
+     */
+    private void soltarReservaDelQr(PosQrSesion sesion) {
+        if (!sesion.isStockReservado()) return;
+        stockReserva.liberar(sesion, PosQrStockReserva.itemsDe(sesion));
     }
 
     /** Solo la primera transacción que reclama la sesión cierra la venta; evita dos pedidos y dos sumas al turno. */
