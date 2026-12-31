@@ -233,9 +233,9 @@ export function resolveK6Target(env = process.env) {
   const url = String(env.K6_BASE_URL || env.K6_STAGING_URL || '').trim();
   if (!url) {
     return {
-      mode: 'mock',
+      mode: 'sin-url',
       url: '',
-      reason: 'Sin K6_BASE_URL / K6_STAGING_URL — smoke contra mock local. No se inventa URL de prod.',
+      reason: 'Sin K6_BASE_URL / K6_STAGING_URL: no hay aplicación que medir. No se inventa URL de prod.',
     };
   }
   if (isProductionBaseUrl(url) && env.K6_ALLOW_PRODUCTION !== '1') {
@@ -316,7 +316,8 @@ export function parseK6Summary(summary) {
   const failed = metrics.http_req_failed?.values || metrics.http_req_failed || {};
   const p95 = Number(duration['p(95)'] ?? duration.p95 ?? duration.avg ?? 0);
   const errorRate = Number(failed.rate ?? failed.value ?? 0);
-  return { p95_ms: p95, error_rate: errorRate };
+  const requests = Number(metrics.http_reqs?.values?.count ?? metrics.http_reqs?.count ?? 0);
+  return { p95_ms: p95, error_rate: errorRate, requests };
 }
 
 export function percentile(values, p) {
@@ -339,7 +340,7 @@ export function compareToBaseline(metrics, baseline) {
     overErr,
     overHikari,
     reason: overP95 || overErr || overHikari
-      ? `Regresión: p95=${p95}ms (base ${baseline.p95_ms}) error_rate=${err} (base ${baseline.error_rate}) hikari_awaiting=${hikari}`
+      ? `Regresión: p95=${p95}ms (base ${baseline.p95_ms}) error_rate=${err} (base ${baseline.error_rate})${overHikari ? ` hikari_awaiting=${hikari}` : ''}`
       : `Dentro de baseline (p95 ${p95}ms ≤ ${baseline.p95_ms}, error ${err} ≤ ${baseline.error_rate}).`,
   };
 }

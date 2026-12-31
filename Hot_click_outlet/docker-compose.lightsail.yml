@@ -53,6 +53,9 @@ services:
       JAVA_OPTS: ${HC_JAVA_OPTS:--XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=20 -XX:MaxMetaspaceSize=384m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError}
     ports:
       - "8080:8080"
+    # Marcas de hora del respaldo (scripts/backup/respaldo-drive.sh) para el panel de seguridad. Solo lectura.
+    volumes:
+      - ${HC_ESTADO_DIR:-/var/lib/hotclick-estado}:/var/hotclick-estado:ro
     depends_on:
       postgres:
         condition: service_healthy
