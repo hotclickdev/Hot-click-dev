@@ -183,7 +183,7 @@ public class PosQrSessionService {
         // open-in-view=false: respuestaCajero lee empresa LAZY en el mismo request.
         Hibernate.initialize(saved.getEmpresa());
         log.info("[POS-QR] Sesión {} creada por usuario={} empresa={} método={} total={}",
-            saved.getToken(), usuarioId, empresaId, metodoPago, total);
+            PosQrVentaService.mascararToken(saved.getToken()), usuarioId, empresaId, metodoPago, total);
         return saved;
     }
 
