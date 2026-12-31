@@ -211,6 +211,7 @@ public class ProductoWriteHandler {
                 }
             }
             productoRepository.saveAll(productos);
+            if (!productos.isEmpty()) productoService.evictProductosPublicos();
             return ResponseEntity.ok(ResponseDTO.success("Oferta aplicada a " + productos.size() + " productos", null));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));

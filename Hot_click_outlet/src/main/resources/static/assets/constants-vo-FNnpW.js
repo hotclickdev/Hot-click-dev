@@ -1,1 +1,0 @@
-import{I as e}from"./arranque-D51tnIcs.js";var t=e;export{t};
