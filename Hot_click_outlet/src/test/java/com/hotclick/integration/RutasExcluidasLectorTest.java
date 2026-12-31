@@ -58,6 +58,7 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/auth/reenviar-codigo-negocio",
         "POST /api/auth/reenviar-verificacion",
         "POST /api/auth/refresh",
+        "POST /api/auth/refresh/logout",
         "POST /api/auth/register",
         "POST /api/auth/registro-empresa",
         "POST /api/auth/reset-password",

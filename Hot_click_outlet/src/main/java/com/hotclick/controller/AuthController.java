@@ -143,7 +143,8 @@ public class AuthController {
 
     // ── Logout — revoca refresh token ─────────────────────────────────────────
 
-    @PostMapping("/logout")
+    // La cookie de sesión solo viaja bajo /api/auth/refresh: por esa ruta se cierra únicamente este equipo.
+    @PostMapping({"/logout", "/refresh/logout"})
     public ResponseEntity<ResponseDTO> logout(@RequestBody(required = false) Map<String, String> body,
                                               HttpServletRequest httpRequest,
                                               HttpServletResponse response) {
