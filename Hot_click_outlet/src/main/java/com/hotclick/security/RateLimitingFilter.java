@@ -1,6 +1,7 @@
 package com.hotclick.security;
 
 import com.hotclick.service.SecurityAuditService;
+import com.hotclick.service.TokenRevocadoService;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.lang.NonNull;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.dao.DataAccessException;
 
 import java.io.IOException;
 import java.util.List;
@@ -112,6 +114,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     @Autowired private RateLimiter          rateLimiter;
     @Autowired private ClientIpResolver     clientIpResolver;
     @Autowired(required = false) private JwtUtil jwtUtil;
+    @Autowired(required = false) private TokenRevocadoService tokenRevocadoService;
 
     // Tope por día y por IP del catálogo sin sesión. 0 = apagado: se enciende con RL_CATALOGO_DIA_MAX.
     @Value("${hotclick.ratelimit.catalogo-dia.max:0}") private int catalogoDiaMax;
@@ -479,7 +482,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private enum Sesion { VIGENTE, VENCIDA, NINGUNA }
 
-    /** Firma y vigencia del token propio; este filtro corre antes que JwtRequestFilter. */
+    /** Firma, vigencia y revocación del token propio; este filtro corre antes que JwtRequestFilter. */
     private Sesion sesionDe(HttpServletRequest request) {
         String cabecera = request.getHeader("Authorization");
         if (jwtUtil == null || cabecera == null || !cabecera.startsWith("Bearer ")) return Sesion.NINGUNA;
@@ -487,11 +490,24 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         try {
             boolean completo = jwtUtil.extractUsername(token) != null
                 && !jwtUtil.isTempToken(token) && !jwtUtil.isEmpresaSelectionToken(token);
-            return completo ? Sesion.VIGENTE : Sesion.NINGUNA;
+            if (!completo) return Sesion.NINGUNA;
+            // Revocado (cierre de sesión): deja de eximir y, sin cupo, recibe 401 igual que un vencido.
+            return estaRevocado(token) ? Sesion.VENCIDA : Sesion.VIGENTE;
         } catch (ExpiredJwtException e) {
             return Sesion.VENCIDA; // la firma ya se comprobó: es un token propio
         } catch (JwtException | IllegalArgumentException e) {
             return Sesion.NINGUNA;
+        }
+    }
+
+    /** Si la base no responde no se castiga a una sesión con firma válida; JwtRequestFilter decide el acceso. */
+    private boolean estaRevocado(String token) {
+        if (tokenRevocadoService == null) return false;
+        try {
+            return tokenRevocadoService.estaRevocado(jwtUtil.extractJti(token));
+        } catch (DataAccessException e) {
+            log.warn("[RATE-LIMIT] no se pudo consultar la revocación: {}", e.getClass().getName());
+            return false;
         }
     }
 

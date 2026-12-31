@@ -81,6 +81,18 @@ class RateLimitCatalogoDiarioTest {
     }
 
     @Test
+    void tokenRevocado_noExime() throws Exception {
+        com.hotclick.service.TokenRevocadoService revocados = mock(com.hotclick.service.TokenRevocadoService.class);
+        ReflectionTestUtils.setField(filtro, "tokenRevocadoService", revocados);
+        when(jwtUtil.extractUsername("cerrado")).thenReturn("persona@ejemplo.test");
+        when(jwtUtil.extractJti("cerrado")).thenReturn("jti-1");
+        when(revocados.estaRevocado("jti-1")).thenReturn(true);
+        assertThat(llamar("/api/productos", "Bearer cerrado")).isEqualTo(200);
+        agotarDia();
+        assertThat(llamar("/api/productos", "Bearer cerrado")).isEqualTo(401);
+    }
+
+    @Test
     void fueraDelCatalogo_noCuentaElDia() throws Exception {
         assertThat(llamar("/api/categorias", null)).isEqualTo(200);
         assertThat(llamar("/api/marketplace/productos/7/stock-stream", null)).isEqualTo(200);
