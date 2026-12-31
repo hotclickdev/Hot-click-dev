@@ -17,6 +17,7 @@ const RESPALDO: Record<string, Vista> = {
 
 const DEPENDENCIAS: Record<string, Vista> = {
   OK: { etiqueta: 'Sin fallos graves', tono: 'ok' },
+  ATRASADO: { etiqueta: 'Atrasado', tono: 'aviso' },
   REVISAR: { etiqueta: 'Revisar', tono: 'alerta' },
 }
 

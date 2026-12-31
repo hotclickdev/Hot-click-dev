@@ -15,5 +15,6 @@ describe('estado de seguridad del panel', () => {
     expect(vistaRespaldo('AL_DIA').tono).toBe('ok')
     expect(vistaRespaldo('FALLO').tono).toBe('alerta')
     expect(vistaDependencias('REVISAR').tono).toBe('alerta')
+    expect(vistaDependencias('ATRASADO').tono).toBe('aviso')
   })
 })

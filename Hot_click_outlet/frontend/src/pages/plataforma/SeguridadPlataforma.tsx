@@ -215,16 +215,17 @@ function Movimiento() {
         </div>
       )}
       <TablaEventos eventos={eventos} fallo={fallo !== ''} />
-      <h2 className="font-display text-[17px] font-bold">Sesiones activas</h2>
+      <h2 className="font-display text-[17px] font-bold">Inicios de sesión</h2>
+      <p className="text-xs text-hc-n-600">Personas distintas que iniciaron sesión. No indica quién está usando el sistema ahora.</p>
       {falloSesiones ? (
         <div className="flex items-center justify-between gap-3">
-          <Aviso>No se pudieron cargar las sesiones activas.</Aviso>
+          <Aviso>No se pudieron cargar los inicios de sesión.</Aviso>
           <button type="button" className={BOTON_SECUNDARIO} onClick={() => setMarcaSesiones((n) => n + 1)}>Reintentar</button>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Metrica icono="seguridad" etiqueta="Personas activas, últimos 30 minutos" valor={texto(sesiones.activas30min, '—')} />
-          <Metrica icono="seguridad" etiqueta="Personas activas, últimas 24 horas" valor={texto(sesiones.activas24h, '—')} />
+          <Metrica icono="seguridad" etiqueta="Últimos 30 minutos" valor={texto(sesiones.activas30min, '—')} />
+          <Metrica icono="seguridad" etiqueta="Últimas 24 horas" valor={texto(sesiones.activas24h, '—')} />
         </div>
       )}
     </div>

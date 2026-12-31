@@ -35,6 +35,8 @@ public class EstadoSeguridadService {
 
     /** El respaldo corre una vez al día; con dos horas de margen. */
     static final Duration VENTANA_RESPALDO = Duration.ofHours(26);
+    /** La revisión corre al menos cada lunes; con un día de margen. */
+    static final Duration VENTANA_DEPENDENCIAS = Duration.ofDays(8);
     private static final Duration CACHE_OK = Duration.ofHours(1);
     private static final Duration CACHE_FALLO = Duration.ofMinutes(10);
     private static final Pattern REPO_VALIDO = Pattern.compile("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+");
@@ -85,7 +87,7 @@ public class EstadoSeguridadService {
     private Dependencias consultar() {
         if (repo == null || !REPO_VALIDO.matcher(repo).matches()) return SIN_DATO;
         URI url = URI.create("https://api.github.com/repos/" + repo
-            + "/actions/workflows/deps-vuln.yml/runs?branch=master&status=completed&per_page=1");
+            + "/actions/workflows/deps-vuln.yml/runs?branch=master&status=completed&per_page=20");
         HttpRequest peticion = HttpRequest.newBuilder(url)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "hotclick-panel")
@@ -103,23 +105,42 @@ public class EstadoSeguridadService {
         }
     }
 
-    /** OK si la última revisión pasó, REVISAR si falló (hallazgo grave o revisión incompleta). */
+    /**
+     * OK si la última revisión pasó, REVISAR si falló (hallazgo grave o revisión incompleta) y ATRASADO si pasó
+     * hace más de {@link #VENTANA_DEPENDENCIAS}.
+     */
     Dependencias interpretar(String json) {
         try {
-            JsonNode corrida = mapper.readTree(json).path("workflow_runs").path(0);
+            JsonNode corrida = corridaPropia(mapper.readTree(json).path("workflow_runs"));
             String conclusion = corrida.path("conclusion").asText("");
+            String fecha = corrida.path("updated_at").asText("");
             String estado = switch (conclusion) {
-                case "success" -> "OK";
+                case "success" -> Instant.parse(fecha).isBefore(Instant.now().minus(VENTANA_DEPENDENCIAS))
+                    ? "ATRASADO" : "OK";
                 case "failure" -> "REVISAR";
                 default -> null;
             };
             if (estado == null) return SIN_DATO;
             String enlace = corrida.path("html_url").asText("");
-            return new Dependencias(estado, corrida.path("updated_at").asText(null),
+            return new Dependencias(estado, fecha.isEmpty() ? null : fecha,
                 enlace.startsWith("https://github.com/") ? enlace : null);
-        } catch (IOException e) {
+        } catch (IOException | DateTimeParseException e) {
             return SIN_DATO;
         }
+    }
+
+    /**
+     * El filtro {@code branch} de GitHub mira el nombre de la rama de origen: una corrida de un pull request
+     * desde otro repositorio también puede llamarse master. Esas no cuentan.
+     */
+    private JsonNode corridaPropia(JsonNode corridas) {
+        for (JsonNode corrida : corridas) {
+            if (!"pull_request".equals(corrida.path("event").asText(""))
+                && repo.equalsIgnoreCase(corrida.path("head_repository").path("full_name").asText(""))) {
+                return corrida;
+            }
+        }
+        return mapper.missingNode();
     }
 
     private Instant leerMarca(String nombre) {

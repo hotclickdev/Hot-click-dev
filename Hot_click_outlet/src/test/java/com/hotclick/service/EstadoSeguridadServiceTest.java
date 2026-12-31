@@ -53,14 +53,50 @@ class EstadoSeguridadServiceTest {
     @Test
     @DisplayName("traduce la corrida de GitHub y ante cualquier otra cosa dice sin dato")
     void dependencias() {
-        String corrida = "{\"workflow_runs\":[{\"conclusion\":\"%s\",\"updated_at\":\"2026-12-30T10:00:00Z\","
-            + "\"html_url\":\"https://github.com/o/r/actions/runs/1\"}]}";
+        Instant ayer = Instant.now().minus(Duration.ofDays(1));
 
-        assertThat(servicio().interpretar(corrida.formatted("success")).estado()).isEqualTo("OK");
-        assertThat(servicio().interpretar(corrida.formatted("failure")).estado()).isEqualTo("REVISAR");
-        assertThat(servicio().interpretar(corrida.formatted("cancelled")).estado()).isEqualTo("SIN_DATO");
-        assertThat(servicio().interpretar("{}").estado()).isEqualTo("SIN_DATO");
-        assertThat(servicio().interpretar("no es json").estado()).isEqualTo("SIN_DATO");
+        assertThat(conRepo().interpretar(respuesta(corrida("success", "push", REPO, ayer))).estado()).isEqualTo("OK");
+        assertThat(conRepo().interpretar(respuesta(corrida("failure", "schedule", REPO, ayer))).estado()).isEqualTo("REVISAR");
+        assertThat(conRepo().interpretar(respuesta(corrida("cancelled", "push", REPO, ayer))).estado()).isEqualTo("SIN_DATO");
+        assertThat(conRepo().interpretar("{}").estado()).isEqualTo("SIN_DATO");
+        assertThat(conRepo().interpretar("no es json").estado()).isEqualTo("SIN_DATO");
         assertThat(servicio().dependencias().estado()).isEqualTo("SIN_DATO");
+    }
+
+    @Test
+    @DisplayName("no toma corridas de pull request ni de otro repositorio")
+    void soloCorridasPropias() {
+        Instant ahora = Instant.now();
+        String ajena = corrida("success", "pull_request", "otro/r", ahora);
+        String propiaDePr = corrida("success", "pull_request", REPO, ahora);
+        String deOtroRepo = corrida("success", "push", "otro/r", ahora);
+        String principal = corrida("failure", "push", REPO, ahora);
+
+        assertThat(conRepo().interpretar(respuesta(ajena, propiaDePr, deOtroRepo, principal)).estado()).isEqualTo("REVISAR");
+        assertThat(conRepo().interpretar(respuesta(ajena, deOtroRepo)).estado()).isEqualTo("SIN_DATO");
+    }
+
+    @Test
+    @DisplayName("una revisión correcta pero vieja no se muestra como correcta")
+    void revisionVieja() {
+        Instant vieja = Instant.now().minus(Duration.ofDays(30));
+
+        assertThat(conRepo().interpretar(respuesta(corrida("success", "schedule", REPO, vieja))).estado()).isEqualTo("ATRASADO");
+    }
+
+    private static final String REPO = "o/r";
+
+    private EstadoSeguridadService conRepo() {
+        return new EstadoSeguridadService(carpeta.toString(), REPO, new ObjectMapper());
+    }
+
+    private static String corrida(String conclusion, String evento, String origen, Instant cuando) {
+        return """
+            {"conclusion":"%s","event":"%s","head_repository":{"full_name":"%s"},"updated_at":"%s",
+            "html_url":"https://github.com/o/r/actions/runs/1"}""".formatted(conclusion, evento, origen, cuando);
+    }
+
+    private static String respuesta(String... corridas) {
+        return "{\"workflow_runs\":[" + String.join(",", corridas) + "]}";
     }
 }

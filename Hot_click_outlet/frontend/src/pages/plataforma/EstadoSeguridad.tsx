@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { securityService } from '@/services/securityService'
-import { Aviso, BOTON_SECUNDARIO, Chip, TARJETA } from './piezas'
+import { Aviso, BOTON_SECUNDARIO, Carga, Chip, FOCO, TARJETA } from './piezas'
 import { estadoSeguridadDe, fechaHora, vistaDependencias, vistaRespaldo, type EstadoSeguridadDatos } from './estadoSeguridadHelpers'
 
 /** Respaldo de la base y revisión de dependencias. Sin dato nunca se pinta como correcto. */
@@ -25,7 +25,7 @@ export default function EstadoSeguridad() {
       </div>
     )
   }
-  if (!datos) return null
+  if (!datos) return <Carga />
   const respaldo = vistaRespaldo(datos.respaldo.estado)
   const dependencias = vistaDependencias(datos.dependencias.estado)
   return (
@@ -41,7 +41,7 @@ export default function EstadoSeguridad() {
         <p className="mt-2"><Chip tono={dependencias.tono}>{dependencias.etiqueta}</Chip></p>
         <p className="mt-2 text-xs text-hc-n-600">{`Última revisión: ${fechaHora(datos.dependencias.fecha)}. Revisa el código de la rama principal, no lo que está publicado.`}</p>
         {datos.dependencias.url && (
-          <a href={datos.dependencias.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold text-hc-blue-600">
+          <a href={datos.dependencias.url} target="_blank" rel="noopener noreferrer" className={`mt-1 inline-block rounded text-sm font-semibold text-hc-blue-600 ${FOCO}`}>
             Ver la revisión
           </a>
         )}
