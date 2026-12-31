@@ -99,6 +99,19 @@ export function cumple({ total, cubiertas }, minimo, lineasMinimas = LINEAS_MINI
   return (100 * cubiertas) / total >= minimo;
 }
 
+/** Cobertura total de líneas del reporte, haya o no cambiado cada una. */
+export function resumenTotal(reporte, titulo) {
+  let total = 0;
+  let cubiertas = 0;
+  for (const lineas of reporte.values()) {
+    total += lineas.size;
+    for (const cubierta of lineas.values()) if (cubierta) cubiertas += 1;
+  }
+  if (total === 0) return `### Cobertura total (${titulo})\n\nEl reporte no tiene líneas medibles.\n`;
+  const porcentaje = (100 * cubiertas) / total;
+  return `### Cobertura total (${titulo})\n\n**${porcentaje.toFixed(1)} %** (${cubiertas} de ${total} líneas).\n`;
+}
+
 /** Suma varios reportes (uno por tanda): la línea queda cubierta si la cubre cualquiera. */
 export function unirReportes(reportes) {
   const unido = new Map();
@@ -144,8 +157,11 @@ function principal() {
   });
   const leer = jacoco.length ? leerJacoco : leerLcov;
   const reporte = unirReportes(rutas.map((r) => leer(readFileSync(r, 'utf8'))));
+  const titulo = jacoco.length ? 'Java' : 'sitio';
   const medicion = medir(lineasNuevas(diff), reporte);
-  const texto = resumen(medicion, jacoco.length ? 'Java' : 'sitio');
+  const nuevo = resumen(medicion, titulo);
+  // El total del sitio ya lo imprime Vitest; el de Java no sale en ningún otro lado.
+  const texto = jacoco.length ? `${resumenTotal(reporte, titulo)}\n${nuevo}` : nuevo;
   console.log(texto);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, texto);
   if (!cumple(medicion, minimo, numero('--lineas-minimas'))) {

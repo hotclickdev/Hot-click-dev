@@ -16,7 +16,7 @@ public class PayoutAutoApprovalScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(PayoutAutoApprovalScheduler.class);
 
-    @Scheduled(cron = "0 */15 * * * *")
+    @Scheduled(cron = "0 */15 * * * *", zone = Constants.ZONA_CR_ID)
     @SchedulerLock(name = "payout_auto_approval", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
     public void autoAprobarPayoutsPequenos() {
         log.info("[payout-auto] Auto-aprobación deshabilitada. El umbral ₡{} no aprueba retiros; quedan PENDIENTE.",

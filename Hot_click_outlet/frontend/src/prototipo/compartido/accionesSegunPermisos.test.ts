@@ -94,7 +94,7 @@ describe('Acciones de edición según capacidades del equipo', () => {
   it('dueño sin capacidades (null) ve todo como hoy', () => {
     auth.capacidades = null
     expect(pintarBotones()).toContain('Producto de catálogo')
-    expect(pintarBodegas()).toContain('+ Nueva bodega')
+    expect(pintarBodegas()).toContain('admin.vendedor.bodegas.nueva')
     expect(pintarBodegas(true)).toContain('Cta alternativa')
     expect(pintarEnvioPropio()).toContain('role="switch"')
   })
@@ -102,7 +102,7 @@ describe('Acciones de edición según capacidades del equipo', () => {
   it('EDITOR ve los botones y los campos de envío propio', () => {
     auth.capacidades = EDITOR
     expect(pintarBotones()).toContain('Producto de catálogo')
-    expect(pintarBodegas()).toContain('+ Nueva bodega')
+    expect(pintarBodegas()).toContain('admin.vendedor.bodegas.nueva')
     expect(pintarBodegas(true)).toContain('Cta alternativa')
     expect(pintarEnvioPropio()).toContain('role="switch"')
   })
@@ -112,16 +112,16 @@ describe('Acciones de edición según capacidades del equipo', () => {
     expect(pintarBotones()).not.toContain('Producto de catálogo')
     const lista = pintarBodegas()
     expect(lista).toContain('Bodega Central')
-    expect(lista).not.toContain('+ Nueva bodega')
+    expect(lista).not.toContain('admin.vendedor.bodegas.nueva')
     expect(pintarBodegas(true)).not.toContain('Cta alternativa')
     expect(pintarEnvioPropio()).not.toContain('role="switch"')
   })
 
   it('el pin de la bodega solo se puede marcar con permiso de editar', () => {
     auth.capacidades = EDITOR
-    expect(pintarBodegas()).toContain('Marcar en el mapa')
+    expect(pintarBodegas()).toContain('admin.vendedor.bodegas.marcarMapa')
 
     auth.capacidades = LECTURA
-    expect(pintarBodegas()).not.toContain('Marcar en el mapa')
+    expect(pintarBodegas()).not.toContain('admin.vendedor.bodegas.marcarMapa')
   })
 })

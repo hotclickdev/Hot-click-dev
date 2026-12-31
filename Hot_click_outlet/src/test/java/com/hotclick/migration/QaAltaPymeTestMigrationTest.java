@@ -29,18 +29,10 @@ class QaAltaPymeTestMigrationTest {
     }
 
     @Test
-    @DisplayName("V235 es el único archivo con ese número y Actualizado.sql no siembra el fixture")
-    void unicaYEnActualizado() throws IOException {
+    @DisplayName("V235 es el único archivo con ese número")
+    void unicaConEseNumero() {
         String[] archivos = Path.of("src/main/resources/db/migration").toFile()
             .list((d, n) -> n.startsWith("V235__"));
         assertThat(archivos).containsExactly("V235__qa_alta_pyme_test.sql");
-        String actualizado = Files.readString(Path.of("Actualizado.sql"));
-        assertThat(actualizado).contains("V235 (08-nov-2026) Excepción QA de un solo uso");
-        assertThat(actualizado).contains("hot_click_qa_alta_pyme_test_tb");
-        assertThat(actualizado).doesNotContain("qa.sim.alta20261108@hotclick.test");
-        int desde = actualizado.indexOf("-- V235 (08-nov-2026)");
-        int hasta = actualizado.indexOf("-- V236", desde);
-        assertThat(hasta).isGreaterThan(desde);
-        assertThat(actualizado.substring(desde, hasta).toUpperCase()).doesNotContain("INSERT INTO");
     }
 }

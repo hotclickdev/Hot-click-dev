@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { urlGoogleMaps, urlMapaIncrustado } from '@/utils/mapaGoogle'
 import { usePuede } from '@/utils/capacidades'
 import { guardarPinBodega } from './bodegasVendedorApi'
@@ -21,6 +22,7 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
   const [error, setError] = useState('')
   const hayPin = lat != null && lng != null
   const puedeEditar = usePuede('editar')
+  const { t } = useTranslation()
 
   async function guardar(latitud: number, longitud: number) {
     setLat(latitud)
@@ -32,7 +34,7 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
       setGuardado(true)
     } catch (err: unknown) {
       console.error('[pin bodega]', err)
-      setError('No se pudo guardar el pin. Probá de nuevo.')
+      setError(t('admin.vendedor.bodegas.errorPin'))
     }
   }
 
@@ -48,7 +50,7 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
           style={{ color: 'var(--hc-link)' }}
           onClick={() => setAbierto((v) => !v)}
         >
-          {hayPin ? 'Cambiar pin' : 'Marcar en el mapa'}
+          {hayPin ? t('admin.vendedor.bodegas.cambiarPin') : t('admin.vendedor.bodegas.marcarMapa')}
         </button>
       ) : null}
       {puedeEditar && abierto ? <Suspense fallback={null}><MapaBodega latitud={lat} longitud={lng} onCambio={guardar} guardado={guardado} /></Suspense> : null}
@@ -58,10 +60,11 @@ export default function PinBodegaLista({ bodega }: { bodega: BodegaPin }) {
 }
 
 function VistaPin({ nombre, latitud, longitud }: { nombre: string; latitud: number; longitud: number }) {
+  const { t } = useTranslation()
   return (
     <>
       <iframe
-        title={`Mapa de ${nombre}`}
+        title={t('admin.vendedor.bodegas.mapaDe', { nombre })}
         src={urlMapaIncrustado(latitud, longitud)}
         className="h-36 w-full rounded-[14px] border border-hc-border"
         loading="lazy"
@@ -73,7 +76,7 @@ function VistaPin({ nombre, latitud, longitud }: { nombre: string; latitud: numb
         className="text-sm font-semibold"
         style={{ color: 'var(--hc-link)' }}
       >
-        Abrir en Google Maps
+        {t('admin.vendedor.bodegas.abrirMapa')}
       </a>
     </>
   )

@@ -3,8 +3,8 @@
 export type SituacionFiscal = 'INSCRITO' | 'REGIMEN_SIMPLIFICADO' | 'NO_INSCRITO'
 
 export const SITUACIONES: ReadonlyArray<{ id: SituacionFiscal; etiqueta: string; detalle: string }> = [
-  { id: 'INSCRITO', etiqueta: 'Sí, estoy inscrito', detalle: 'Facturo con mi inscripción ante Hacienda.' },
-  { id: 'REGIMEN_SIMPLIFICADO', etiqueta: 'Régimen Simplificado', detalle: 'Estoy inscrito en el Régimen de Tributación Simplificada.' },
+  { id: 'INSCRITO', etiqueta: 'Sí, estoy inscrito', detalle: 'Facturo con mi inscripción ante Hacienda. Pagás el extra de comisión hasta que HotClick la verifique.' },
+  { id: 'REGIMEN_SIMPLIFICADO', etiqueta: 'Régimen Simplificado', detalle: 'Estoy inscrito en el Régimen de Tributación Simplificada. Pagás el extra de comisión hasta que HotClick lo verifique.' },
   { id: 'NO_INSCRITO', etiqueta: 'No, todavía no', detalle: 'Pagás un extra de comisión hasta inscribirte.' },
 ]
 
@@ -98,6 +98,14 @@ export function correoValido(valor: string): boolean {
 export function formatoPct(valor: number): string {
   const n = Number.isFinite(valor) ? valor : 0
   return `${String(Math.round(n * 100) / 100).replace('.', ',')} %`
+}
+
+/** La frase con lo que de verdad se cobra, o null si el negocio paga solo la comisión de su plan. */
+export function textoComisionReal(estado: EstadoFiscal | null): string | null {
+  if (!estado || estado.comisionExtraPct <= 0) return null
+  return `Hoy se te cobra ${formatoPct(estado.comisionEfectivaPct)} por venta: ${formatoPct(estado.comisionPlanPct)} de tu plan `
+    + `más ${formatoPct(estado.comisionExtraPct)} de extra. El extra se cobra en cualquier plan hasta que HotClick `
+    + 'verifique tu inscripción ante Hacienda.'
 }
 
 function num(valor: unknown): number {

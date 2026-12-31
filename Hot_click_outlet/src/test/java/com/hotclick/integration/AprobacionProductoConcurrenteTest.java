@@ -14,6 +14,7 @@ import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.SolicitudAprobacionRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.TelegramNotificacionClienteService;
+import com.hotclick.service.producto.ProductoCacheEvictor;
 import com.hotclick.utils.Constants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -52,6 +54,7 @@ class AprobacionProductoConcurrenteTest extends BaseIntegrationTest {
 
     @MockitoBean private CompanyScope companyScope;
     @MockitoBean private TelegramNotificacionClienteService telegram;
+    @MockitoSpyBean private ProductoCacheEvictor cacheEvictor;
 
     @Autowired private SolicitudProductoHandler productoHandler;
     @Autowired private SolicitudAprobacionRepository solicitudes;
@@ -197,6 +200,7 @@ class AprobacionProductoConcurrenteTest extends BaseIntegrationTest {
         assertThat(perdedor.getBody().getMessage()).isEqualTo("Esta solicitud ya fue resuelta");
         assertThat(estadoDe(id)).isEqualTo(APROBADO);
         assertThat(productoGuardado(p).getVisibleCatalogo()).isTrue();
+        verify(cacheEvictor, times(1)).evictProducto(any());
         verify(telegram, times(1)).notificarSolicitudAprobada(empresa.getId(), "Tu producto", "Taza");
         verify(telegram, never()).notificarSolicitudRevision(anyLong(),
             anyString(), anyString(), any());

@@ -151,6 +151,7 @@ function ChipsMetodo({ metodo, onChange, sinQr }: { metodo: string; onChange: (i
             type="button"
             key={opcion.id}
             onClick={() => onChange(opcion.id)}
+            aria-pressed={activo}
             disabled={apagado}
             aria-describedby={apagado ? 'pos-qr-descuento' : undefined}
             className={`rounded-xl px-4 py-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-40 ${
@@ -195,6 +196,7 @@ function CalculadoraEfectivo({
         <input
           ref={inputRef}
           type="number"
+          aria-label={t('pos.cobro.montoRecibido')}
           min={0}
           value={recibido}
           placeholder="0"
@@ -255,6 +257,7 @@ function BotonesMontoSugerido({
             type="button"
             key={monto}
             onClick={() => onRecibido(String(monto))}
+            aria-pressed={activo}
             aria-label={exacto ? `${t('pos.cobro.pagoExacto')} ₡${formatMontoPos(monto)}` : undefined}
             className="rounded-xl px-3 py-2 text-sm font-bold text-hc-text"
             style={{

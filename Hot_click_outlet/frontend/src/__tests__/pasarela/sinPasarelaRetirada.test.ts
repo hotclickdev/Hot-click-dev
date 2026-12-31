@@ -21,7 +21,7 @@ function archivos(dir: string): string[] {
 
 describe('pasarela retirada', () => {
   it.each(['src', 'tests', 'public'])('%s no la menciona', (dir) => {
-    let lista: string[] = []
+    let lista: string[]
     try { lista = archivos(join(RAIZ, dir)) } catch { return }
     const con = lista.filter((f) => f !== ESTE && RETIRADA.test(readFileSync(join(RAIZ, f), 'utf8')))
     expect(con).toEqual([])

@@ -81,6 +81,10 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
         "ORDER BY cat.total DESC, e.id_empresa ASC")
     List<Object[]> findNegociosDeCategoria(@Param("categoriaId") Long categoriaId, Pageable pageable);
 
+    /**
+     * Bloquea la fila del negocio hasta el commit. Sirve de turno para lo que se decide por negocio
+     * (suscripción, cupos, equipo, numeración); solo vale dentro de una transacción.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Empresa e WHERE e.id = :id")
     Optional<Empresa> findByIdForUpdate(@Param("id") Long id);

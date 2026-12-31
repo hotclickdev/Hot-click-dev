@@ -29,6 +29,7 @@ public interface CobroQrParadaRepository extends JpaRepository<CobroQrParada, Lo
 
     List<CobroQrParada> findByEstadoOrderByCreadoEnAsc(String estado, Pageable pageable);
 
+    /** Bloquea el cobro hasta el commit. Orden: primero el pedido y después el cobro (ver CobroQrParadaEscritor). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM CobroQrParada c WHERE c.id = :id")
     Optional<CobroQrParada> findByIdForUpdate(@Param("id") Long id);

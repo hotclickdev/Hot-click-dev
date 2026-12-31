@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 
 /**
  * Comprobante electrónico emitido a Hacienda CR (XML 4.4).
- * Los XML se almacenan en Supabase Storage (path), no como TEXT en BD.
+ * Los XML se almacenan en el almacenamiento S3 (path), no como TEXT en BD.
  *
  * Tipos: '01'=Factura, '04'=Tiquete, '02'=NDebito, '03'=NCredito
  * Estados: PENDIENTE → ENVIADO → ACEPTADO | RECHAZADO | ERROR
@@ -67,7 +67,7 @@ public class ComprobanteFiscal {
     @Column(name = "ambiente", nullable = false, length = 4)
     private String ambiente = AMBIENTE_STAG;
 
-    /** Path en Supabase Storage: /{empresaId}/facturas/{clave}.xml */
+    /** Path en el almacenamiento S3: /{empresaId}/facturas/{clave}.xml */
     @Column(name = "xml_path", length = 500)
     private String xmlPath;
 

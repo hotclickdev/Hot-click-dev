@@ -40,7 +40,7 @@ public class ProductoUpdater {
                 Guardado g = tx.execute(status -> guardarIntento(id, dto, empresaId, deltaStock, adminCorreo));
                 cambioAuditoria.anotar(g.saved(), empresaId, g.nombreAntes(), g.precioAntes(), g.stockAntes());
                 cacheEvictor.evictDashboard(empresaId);
-                cacheEvictor.evictProductosPublicos();
+                cacheEvictor.evictProducto(g.saved());
                 guardadoNotifier.publish(source, g.saved(), empresaId);
                 return g.saved();
             } catch (org.springframework.orm.ObjectOptimisticLockingFailureException e) {
