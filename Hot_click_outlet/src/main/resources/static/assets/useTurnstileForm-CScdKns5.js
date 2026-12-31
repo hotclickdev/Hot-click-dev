@@ -1,0 +1,1 @@
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ji as t}from"./arranque-CuDPJdA-.js";var n=e(t(),1);function r(){let e=(0,n.useRef)(null),[t,r]=(0,n.useState)(``);function i(){e.current?.reset(),r(``)}return{turnstileRef:e,turnstileToken:t,setTurnstileToken:r,resetTurnstile:i,turnstileSiteKey:void 0,turnstileBloqueaSubmit:!1}}export{r as t};
