@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -43,5 +44,20 @@ class GeminiServiceUsoTest {
         verify(registrador).registrar(eq(7L), usage.capture());
         assertThat(usage.getValue().path("input_tokens").asInt()).isEqualTo(900);
         assertThat(usage.getValue().path("output_tokens").asInt()).isEqualTo(50);
+    }
+
+    @Test
+    void propagaLaCaidaDelProveedorParaQueSeDevuelvaElCupo() {
+        RestTemplate claude = mock(RestTemplate.class);
+        GeminiService servicio = new GeminiService();
+        ReflectionTestUtils.setField(servicio, "apiKey", "clave-de-prueba");
+        ReflectionTestUtils.setField(servicio, "restTemplate", claude);
+        ReflectionTestUtils.setField(servicio, "usoRegistrador", mock(ClaudeUsoRegistrador.class));
+        when(claude.exchange(any(URI.class), eq(HttpMethod.POST), any(HttpEntity.class), eq(Map.class)))
+            .thenThrow(new IllegalStateException("caído"));
+
+        assertThat(servicio.estaConfigurada()).isTrue();
+        assertThatThrownBy(() -> servicio.analizarProducto(List.of("aW1n"), 7L))
+            .isInstanceOf(IllegalStateException.class);
     }
 }

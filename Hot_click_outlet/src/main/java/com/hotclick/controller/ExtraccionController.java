@@ -109,14 +109,23 @@ public class ExtraccionController {
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
             cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
-            ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
+            boolean iaRespondio = false;
+            try {
+                ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
+                // El proveedor caído no lanza: Vision devuelve VisionResult.conFallo(). Con respuesta
+                // del proveedor la consulta queda gastada, aunque falle algo después (guardar/publicar).
+                iaRespondio = !resultado.proveedorFallo;
 
-            if (producto != null) {
-                precioService.guardarPrecios(producto, resultado);
-                publicacionService.crearOActualizar(producto.getId(), null);
+                // Con el proveedor caído no se toca lo guardado: guardarPrecios borra los precios anteriores.
+                if (producto != null && !resultado.proveedorFallo) {
+                    precioService.guardarPrecios(producto, resultado);
+                    publicacionService.crearOActualizar(producto.getId(), null);
+                }
+
+                return ResponseEntity.ok(ResponseDTO.success("Análisis completado", resultado));
+            } finally {
+                if (!iaRespondio) cupoIa.devolver(empresaId);
             }
-
-            return ResponseEntity.ok(ResponseDTO.success("Análisis completado", resultado));
         } catch (PlanLimitException e) {
             throw e;
         } catch (com.hotclick.exception.ImagenOcupadaException e) {
@@ -213,8 +222,16 @@ public class ExtraccionController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Ninguna imagen válida recibida"));
 
             cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
-            var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
-            return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
+            boolean iaRespondio = false;
+            try {
+                var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
+                // Gemini caído no lanza, llega el resultado marcado. Con datos parciales de Vision la
+                // consulta queda gastada; solo se devuelve si el proveedor falló y no se obtuvo nada.
+                iaRespondio = !detalles.proveedorFallo || !sinDatos(detalles);
+                return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
+            } finally {
+                if (!iaRespondio) cupoIa.devolver(empresaId);
+            }
         } catch (PlanLimitException e) {
             throw e;
         } catch (com.hotclick.exception.ImagenOcupadaException e) {
@@ -227,6 +244,18 @@ public class ExtraccionController {
             return ResponseEntity.status(500)
                 .body(ResponseDTO.error(mensajePublico));
         }
+    }
+
+    /** Sin datos reales del proveedor (las plantillas de relleno no cuentan como resultado). */
+    private static boolean sinDatos(ExtraccionService.DetallesProducto d) {
+        return esVacio(d.nombre) && esVacio(d.marca) && esVacio(d.descripcionLarga)
+            && esVacio(d.fuenteDetalles)
+            && (d.todasEtiquetas == null || d.todasEtiquetas.isEmpty())
+            && (d.precios == null || d.precios.isEmpty());
+    }
+
+    private static boolean esVacio(String s) {
+        return s == null || s.isBlank();
     }
 
     /** Semáforo de decodificación ocupado: 503 para que el cliente reintente (no es un error de la imagen). */

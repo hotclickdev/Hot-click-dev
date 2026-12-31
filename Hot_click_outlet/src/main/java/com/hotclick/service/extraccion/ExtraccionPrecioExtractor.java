@@ -73,6 +73,7 @@ public class ExtraccionPrecioExtractor {
     public ExtraccionService.ResultadoExtraccion extraer(String imagenBase64, GoogleVisionService vision) {
         VisionResult visionResult = vision.analizar(imagenBase64);
         ExtraccionService.ResultadoExtraccion resultado = new ExtraccionService.ResultadoExtraccion();
+        resultado.proveedorFallo = visionResult.fallo;
         resultado.etiquetaPrincipal = visionResult.getEtiquetaPrincipal();
         resultado.todasEtiquetas = visionResult.etiquetas;
         resultado.tcUsado = bccrService.getTipoCambioVenta();
