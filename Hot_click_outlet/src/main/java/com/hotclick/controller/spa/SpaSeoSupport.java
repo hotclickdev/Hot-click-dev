@@ -273,7 +273,7 @@ public class SpaSeoSupport {
         if (s == null) return "";
         return s.replace("\\", "\\\\").replace("\"", "\\\"")
             .replace("\r", " ").replace("\n", " ")
-            // Va dentro de <script>: un «<» literal cerraría el bloque.
+            // Sin "<" crudo: un "</script>" en el dato cerraría el bloque JSON-LD.
             .replace("<", "\\u003c");
     }
 

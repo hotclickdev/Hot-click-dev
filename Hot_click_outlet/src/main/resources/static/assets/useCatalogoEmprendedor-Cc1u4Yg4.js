@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Q6901xO1.js";function t(){return e()}export{t};
