@@ -60,7 +60,7 @@ class AiCopilotAliasClientesSqlTest {
     }
 
     @Test
-    @DisplayName("todo cliente de la lista tiene alias (también el de un pedido de prueba), sin repetidos ni ajenos")
+    @DisplayName("alias para compradores y registrados, sin pedidos de prueba, repetidos ni ajenos")
     void cubreLaListaDeClientes() {
         pedido(EMPRESA, 50L, 1, false);
         pedido(EMPRESA, 50L, 9, false);
@@ -71,7 +71,7 @@ class AiCopilotAliasClientesSqlTest {
         registrado(50L, EMPRESA, 5);
 
         assertThat(alias.porUsuario(EMPRESA))
-            .containsExactlyInAnyOrderEntriesOf(Map.of(50L, "Cliente 1", 60L, "Cliente 2", 70L, "Cliente 3"));
+            .containsExactlyInAnyOrderEntriesOf(Map.of(50L, "Cliente 1", 70L, "Cliente 2"));
     }
 
     @Test

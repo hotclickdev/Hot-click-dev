@@ -68,9 +68,11 @@ class AiCopilotClientesQueries {
 
     /** Lista de clientes del negocio (compraron al menos una vez, o se registraron con esta empresa). */
     String getClientesData(Long empresaId) {
-        List<Usuario> clientes = usuarioRepository.findClientesByEmpresa(empresaId);
-        if (clientes.isEmpty()) return "Todavía no hay clientes registrados en este negocio.";
         var alias = aliasClientes.porUsuario(empresaId);
+        List<Usuario> clientes = usuarioRepository.findClientesByEmpresa(empresaId).stream()
+            .filter(c -> AiCopilotAliasClientes.esCliente(alias, c.getId()))
+            .toList();
+        if (clientes.isEmpty()) return "Todavía no hay clientes registrados en este negocio.";
 
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("Tenés %d cliente%s:%n", clientes.size(), clientes.size() == 1 ? "" : "s"));

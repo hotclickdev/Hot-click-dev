@@ -24,15 +24,13 @@ class AiCopilotAliasClientes {
         "SELECT id_usuario FROM hot_click_usuario_tb WHERE id_usuario = ? OR correo = ?";
 
     /**
-     * Compradores del negocio y cuentas que el negocio registró. Incluye a todos los de la lista de clientes
-     * ({@code UsuarioRepository.findClientesByEmpresa}), también a quien solo tiene un pedido de prueba: si no,
-     * saldría en la lista como «sin cuenta». Se numera por primera aparición para que un cliente nuevo no
-     * cambie el número de los anteriores.
+     * Compradores del negocio (sin pedidos de prueba) y cuentas que el negocio registró. Se numera por primera
+     * aparición para que un cliente nuevo no cambie el número de los anteriores.
      */
     private static final String SQL = """
         SELECT c.id_usuario FROM (
             SELECT fk_id_usuario_final AS id_usuario, fecha_pedido AS desde FROM hot_click_pedido_tb
-            WHERE fk_id_empresa = ? AND fk_id_usuario_final IS NOT NULL
+            WHERE fk_id_empresa = ? AND fk_id_usuario_final IS NOT NULL AND es_prueba = false
             UNION ALL
             SELECT id_usuario, fecha_registro AS desde FROM hot_click_usuario_tb WHERE fk_id_empresa_registro = ?
         ) c
@@ -53,6 +51,12 @@ class AiCopilotAliasClientes {
             if (!alias.containsKey(id)) alias.put(id, "Cliente " + (++numero));
         }
         return alias;
+    }
+
+    /** Falso para quien solo tiene pedidos de prueba y para la cuenta de ventas de mostrador. */
+    static boolean esCliente(Map<Long, String> alias, Long id) {
+        String nombre = alias.get(id);
+        return nombre != null && !VENTA_MOSTRADOR.equals(nombre);
     }
 
     /** Alias de un comprador; {@code id} puede venir nulo (pedido sin cuenta). */
