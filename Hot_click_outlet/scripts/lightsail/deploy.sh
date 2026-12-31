@@ -37,8 +37,6 @@ fi
 
 git pull --ff-only origin "$BRANCH"
 new="$(git rev-parse --short=12 HEAD)"
-# Versión que Sentry muestra en cada error (el compose la pasa al contenedor).
-export SENTRY_RELEASE="$new"
 echo "Desplegando $prev -> $new"
 
 docker compose -f "$COMPOSE_FILE" build "$SERVICE"
