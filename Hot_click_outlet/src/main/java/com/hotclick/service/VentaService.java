@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.controller.crm.CrmAccessGuard;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.VentaRequestDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
@@ -37,6 +38,7 @@ public class VentaService {
     @Autowired private CarritoRepository           carritoRepository;
     @Autowired private MovimientoStockRepository   movimientoStockRepository;
     @Autowired private EmpresaRepository           empresaRepository;
+    @Autowired private CrmAccessGuard              crmAccessGuard;
 
     /**
      * Crea una venta validando y descontando stock con bloqueo pesimista (SELECT FOR UPDATE).
@@ -61,6 +63,7 @@ public class VentaService {
 
         boolean desdeCarrito = dto.getCarritoId() != null;
         Usuario usuario      = resolverUsuario(dto, correoOperador);
+        exigirClienteDeLaCartera(dto.getClienteId(), usuario, empresaId);
         Bodega  bodega       = resolverBodega(dto, empresaId);
 
         Pedido pedido = new Pedido();
@@ -252,6 +255,14 @@ public class VentaService {
         }
         return usuarioRepository.findByCorreo(correoOperador)
             .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Usuario operador no encontrado", "usuario del token sin cuenta (correo omitido)"));
+    }
+
+    /** Misma regla y mismo 404 que la caja: inexistente y de otro negocio responden igual. Mostrador vale en todos. */
+    private void exigirClienteDeLaCartera(Long clienteId, Usuario cliente, Long empresaId) {
+        if (clienteId == null || Constants.ID_USUARIO_MOSTRADOR.equals(clienteId)) return;
+        if (!crmAccessGuard.clientePerteneceAEmpresa(cliente, empresaId)) {
+            throw new RecursoNoEncontradoException("Cliente no encontrado");
+        }
     }
 
     private String resolverMetodoEnvio(VentaRequestDTO dto) {
