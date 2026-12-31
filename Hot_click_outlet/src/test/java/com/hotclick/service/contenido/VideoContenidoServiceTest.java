@@ -104,6 +104,10 @@ class VideoContenidoServiceTest {
         }
 
         @Override public void eliminar(String clave) { filas.remove(clave); }
+
+        boolean yaRechazado = false;
+
+        @Override public boolean videoRechazado(Long empresaId, String sha256) { return yaRechazado; }
     }
 
     private FfmpegFalso ffmpeg;
@@ -153,6 +157,15 @@ class VideoContenidoServiceTest {
         assertThatThrownBy(() -> service.subir(archivo("a.mp4"), 7L, false)).isInstanceOf(VideoNoDisponibleException.class);
         assertThat(almacen.guardados).isEmpty();
         assertThat(subidas.filas).isEmpty();
+        assertThat(ffmpeg.archivoVisto).isNull();
+    }
+
+    @Test
+    @DisplayName("un video ya rechazado no se puede volver a subir: no se procesa ni se guarda")
+    void videoYaRechazado() {
+        subidas.yaRechazado = true;
+        assertThatThrownBy(() -> service.subir(archivo("a.mp4"), 7L, false)).isInstanceOf(ContenidoRechazoException.class);
+        assertThat(almacen.guardados).isEmpty();
         assertThat(ffmpeg.archivoVisto).isNull();
     }
 

@@ -15,11 +15,12 @@ export default function ContenidoRevisionAdmin() {
   const textoVacio = useRef<HTMLParagraphElement | null>(null)
   // `undefined` = nada pendiente; `null` = enfocar el texto de lista vacía; número = el título de esa tarjeta.
   const [focoPendiente, setFocoPendiente] = useState<number | null | undefined>(undefined)
+  const [estado, setEstado] = useState<'EN_REVISION' | 'PUBLICADO'>('EN_REVISION')
   const { data, isLoading, isFetching, isError, refetch, fetchNextPage, hasNextPage, isFetchNextPageError } = useInfiniteQuery({
-    queryKey: ['contenido', 'admin', 'EN_REVISION'],
+    queryKey: ['contenido', 'admin', estado],
     initialPageParam: 0,
     placeholderData: keepPreviousData,
-    queryFn: ({ pageParam }) => contenidoAdminService.listar('EN_REVISION', pageParam, TAMANO_PAGINA),
+    queryFn: ({ pageParam }) => contenidoAdminService.listar(estado, pageParam, TAMANO_PAGINA),
     // «Ver más» pide solo la página siguiente; con el total cubierto no hay siguiente.
     getNextPageParam: (_ultima, paginas) => (haySiguiente(paginas) ? paginas.length : undefined),
   })
@@ -52,6 +53,13 @@ export default function ContenidoRevisionAdmin() {
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        {(['EN_REVISION', 'PUBLICADO'] as const).map((e) => (
+          <button key={e} type="button" aria-pressed={estado === e} className={estado === e ? BTN_PRIMARIO : BTN_CONTORNO} onClick={() => setEstado(e)}>
+            {t(e === 'PUBLICADO' ? 'contenido.admin.publicados' : 'contenido.admin.porRevisar')}
+          </button>
+        ))}
+      </div>
       {isError && (
         <div className="flex items-center gap-3">
           <p role="alert" className={TEXTO_ERROR}>{t('contenido.admin.errorCarga')}</p>
@@ -59,7 +67,7 @@ export default function ContenidoRevisionAdmin() {
         </div>
       )}
       {items.length === 0 ? (
-        <p tabIndex={-1} ref={textoVacio} className="text-sm text-hc-muted focus:outline-none">{t('contenido.admin.vacio')}</p>
+        <p tabIndex={-1} ref={textoVacio} className="text-sm text-hc-muted focus:outline-none">{t(estado === 'PUBLICADO' ? 'contenido.admin.vacioPublicados' : 'contenido.admin.vacio')}</p>
       ) : (
         <>
           {total !== null && <p className="text-sm font-semibold text-hc-muted">{items.length} / {total}</p>}
@@ -103,6 +111,8 @@ function FilaContenido({
   const { t } = useTranslation()
   const cliente = useQueryClient()
   const c = item.contenido
+  const publicado = c.estado === 'PUBLICADO'
+  const video = item.videoRevisionUrl ?? (publicado ? c.videoArchivoUrl : null)
   const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<'cambio' | 'general' | null>(null)
@@ -146,12 +156,12 @@ function FilaContenido({
           ))}
         </ul>
       )}
-      {item.videoRevisionUrl && (
+      {video && (
         <video
           controls
           preload="metadata"
-          src={item.videoRevisionUrl}
-          poster={item.posterRevisionUrl ?? undefined}
+          src={video}
+          poster={item.posterRevisionUrl ?? c.posterUrl ?? undefined}
           aria-label={t('contenido.admin.videoRevisionAlt')}
           className="w-full rounded-[10px]"
         />
@@ -178,16 +188,18 @@ function FilaContenido({
       </label>
       {error && <p role="alert" className={TEXTO_ERROR}>{error === 'cambio' ? t('contenido.admin.contenidoCambio') : t('contenido.admin.errorDecision')}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BTN_PRIMARIO} disabled={ocupado} onClick={() => void decidir(() => contenidoAdminService.aprobar(c.id, c.actualizadoEn))}>
-          {t('contenido.admin.aprobar')}
-        </button>
+        {!publicado && (
+          <button type="button" className={BTN_PRIMARIO} disabled={ocupado} onClick={() => void decidir(() => contenidoAdminService.aprobar(c.id, c.actualizadoEn))}>
+            {t('contenido.admin.aprobar')}
+          </button>
+        )}
         <button
           type="button"
           className={BTN_CONTORNO}
           disabled={ocupado || motivo.trim().length < 3}
           onClick={() => void decidir(() => contenidoAdminService.rechazar(c.id, motivo.trim()))}
         >
-          {t('contenido.admin.rechazar')}
+          {t(publicado ? 'contenido.admin.retirar' : 'contenido.admin.rechazar')}
         </button>
       </div>
     </li>

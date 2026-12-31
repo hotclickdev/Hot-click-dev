@@ -1,13 +1,18 @@
 package com.hotclick.service.contenido;
 
+import com.hotclick.controller.ContenidoAdminController;
 import com.hotclick.dto.contenido.ContenidoPublicoVista;
 import com.hotclick.dto.contenido.ContenidoRequest;
+import com.hotclick.model.AuditoriaAdmin;
 import com.hotclick.model.Contenido;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Producto;
+import com.hotclick.repository.AuditoriaAdminRepository;
 import com.hotclick.repository.ContenidoRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
+import com.hotclick.security.CompanyScope;
+import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.ImageModerationService;
 import com.hotclick.service.TextModerationService;
 import com.hotclick.service.contacto.ContactoPublicoService;
@@ -15,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -25,6 +31,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -56,7 +63,52 @@ class ContenidoPublicarTest {
         when(contacto.permiteContacto(A)).thenReturn(true);
         service = new ContenidoService(repo, empresas, productos, mock(ImageModerationService.class),
             new TextModerationService(), contacto, mock(AlmacenVideoContenido.class),
-            new ContenidoPersistencia(repo), mock(ContenidoSubidaService.class));
+            new ContenidoPersistencia(repo), mock(ContenidoSubidaService.class), auditoriaEnMemoria());
+    }
+
+    private final List<AuditoriaAdmin> auditadas = new ArrayList<>();
+    private AuditoriaAdminRepository auditoria;
+
+    private AuditoriaAdminRepository auditoriaEnMemoria() {
+        auditoria = mock(AuditoriaAdminRepository.class);
+        when(auditoria.save(any(AuditoriaAdmin.class))).thenAnswer(i -> {
+            auditadas.add(i.getArgument(0));
+            return i.getArgument(0);
+        });
+        when(auditoria.existsByEmpresaIdAndAccionAndFechaAfter(any(), any(), any())).thenAnswer(i -> auditadas.stream()
+            .anyMatch(a -> a.getEmpresaId().equals(i.getArgument(0)) && a.getAccion().equals(i.getArgument(1))
+                && a.getFecha().isAfter(i.getArgument(2))));
+        return auditoria;
+    }
+
+    /** El rechazo entra por el controlador para que la auditoría sea la de verdad. */
+    private void rechazarPublicado(long id) {
+        CompanyScope scope = mock(CompanyScope.class);
+        when(scope.isAdminIT()).thenReturn(true);
+        AuditoriaAdminRegistroService registro = new AuditoriaAdminRegistroService();
+        ReflectionTestUtils.setField(registro, "auditoriaAdminRepository", auditoria);
+        ReflectionTestUtils.setField(registro, "companyScope", scope);
+        Contenido c = vendedor(id, Contenido.PUBLICADO);
+        when(repo.findById(id)).thenReturn(Optional.of(c));
+        when(repo.findByIdAndEmpresaId(id, A)).thenReturn(Optional.of(c));
+        new ContenidoAdminController(service, registro, scope).rechazar(id, java.util.Map.of("motivo", "No cumple"));
+    }
+
+    /** Contenido recién creado por el vendedor, sin motivo de rechazo propio. */
+    private long crearCopia(long id) {
+        List<Contenido> creados = new ArrayList<>();
+        doAnswer(i -> {
+            Contenido c = i.getArgument(0);
+            if (c.getId() == null) {
+                c.setId(id);
+                creados.add(c);
+            }
+            return c;
+        }).when(repo).save(any(Contenido.class));
+        service.crear(A, new ContenidoRequest("detras", "Título", null, List.of("Paso"), List.of(),
+            "https://www.youtube.com/watch?v=abc123def45", null, List.of()));
+        when(repo.findByIdAndEmpresaId(id, A)).thenReturn(Optional.of(creados.get(0)));
+        return id;
     }
 
     private static ContenidoRequest req(String imagen) {
@@ -144,6 +196,56 @@ class ContenidoPublicarTest {
         assertThat(v.estado()).isEqualTo(Contenido.PUBLICADO);
         assertThat(v.publicadoEn()).isNotNull().isNotEqualTo(vieja);
         verify(repo, times(2)).save(any());
+    }
+
+    @Test
+    @DisplayName("lo rechazado vuelve a revisión aunque se edite, y repetir «Publicar» no lo publica")
+    void rechazadoVuelveARevision() {
+        Contenido c = vendedor(5L, Contenido.RECHAZADO);
+        c.setMotivo("No cumple");
+        when(repo.findByIdAndEmpresaId(5L, A)).thenReturn(Optional.of(c));
+        service.actualizar(A, 5L, req(c.getImagenes().get(0)));
+        assertThat(service.publicar(A, 5L).estado()).isEqualTo(Contenido.EN_REVISION);
+        assertThat(service.publicar(A, 5L).estado()).isEqualTo(Contenido.EN_REVISION);
+    }
+
+    @Test
+    @DisplayName("el admin puede retirar algo ya publicado, y después necesita revisión")
+    void retirarPublicado() {
+        Contenido c = vendedor(5L, Contenido.PUBLICADO);
+        when(repo.findById(5L)).thenReturn(Optional.of(c));
+        when(repo.findByIdAndEmpresaId(5L, A)).thenReturn(Optional.of(c));
+        assertThat(service.rechazar(5L, "No cumple").estado()).isEqualTo(Contenido.RECHAZADO);
+        assertThat(service.publicar(A, 5L).estado()).isEqualTo(Contenido.EN_REVISION);
+    }
+
+    @Test
+    @DisplayName("crear una copia de lo rechazado: también pasa por un admin")
+    void copiaDeLoRechazado() {
+        rechazarPublicado(5L);
+        var v = service.publicar(A, crearCopia(6L));
+        assertThat(v.estado()).isEqualTo(Contenido.EN_REVISION);
+        assertThat(v.publicadoEn()).isNull();
+    }
+
+    @Test
+    @DisplayName("borrar lo rechazado y volver a crearlo: el rechazo sigue contando")
+    void borrarYRecrear() {
+        rechazarPublicado(5L);
+        service.eliminar(A, 5L);
+        assertThat(service.publicar(A, crearCopia(6L)).estado()).isEqualTo(Contenido.EN_REVISION);
+    }
+
+    @Test
+    @DisplayName("pasado el plazo, o si el rechazo fue de otro negocio, se publica sin revisión")
+    void rechazoViejoOAjeno() {
+        rechazarPublicado(5L);
+        auditadas.get(0).setFecha(LocalDateTime.now().minusDays(ContenidoService.DIAS_REVISION_TRAS_RECHAZO + 2L));
+        assertThat(service.publicar(A, crearCopia(6L)).estado()).isEqualTo(Contenido.PUBLICADO);
+
+        auditadas.get(0).setFecha(LocalDateTime.now());
+        auditadas.get(0).setEmpresaId(B);
+        assertThat(service.publicar(A, crearCopia(7L)).estado()).isEqualTo(Contenido.PUBLICADO);
     }
 
     // ── productos públicos ────────────────────────────────────────────────────

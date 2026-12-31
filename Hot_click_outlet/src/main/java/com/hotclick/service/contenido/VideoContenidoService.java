@@ -96,6 +96,9 @@ public class VideoContenidoService {
             archivo.transferTo(temporal);
             VideoContenidoValidador.validarTamano(Files.size(temporal));
             String sha256 = sha256(temporal);
+            if (subidas.videoRechazado(empresaId, sha256)) {
+                throw new ContenidoRechazoException("Ese video ya fue rechazado y no se puede volver a subir");
+            }
             String clave = ContenidoReglas.prefijoVideos(empresaId) + UUID.randomUUID() + "." + ext;
             SondaVideo sonda = sondear(temporal);
             VideoContenidoValidador.validarSonda(sonda, ext);
