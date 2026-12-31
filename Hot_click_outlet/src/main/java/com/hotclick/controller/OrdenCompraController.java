@@ -87,7 +87,7 @@ public class OrdenCompraController {
         } catch (RecursoNoEncontradoException e) {
             throw e; // 404 del GlobalExceptionHandler
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[Compras] Error al crear la orden: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al crear la orden"));
@@ -110,7 +110,7 @@ public class OrdenCompraController {
         } catch (RecursoNoEncontradoException e) {
             throw e;
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[Compras] Error al recibir mercancía: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al recibir mercancía"));
@@ -126,7 +126,7 @@ public class OrdenCompraController {
         } catch (RecursoNoEncontradoException e) {
             throw e;
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
