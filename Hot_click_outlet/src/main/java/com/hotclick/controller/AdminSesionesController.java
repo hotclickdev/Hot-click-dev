@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Acción manual de un ADMIN al encender el 2FA obligatorio (ver docs/security/2fa-mfa.md). */
+/** Acción manual de un ADMIN al encender el 2FA obligatorio. */
 @RestController
 @RequestMapping("/api/admin/sesiones-admin")
 @PreAuthorize("hasRole('ADMIN')")

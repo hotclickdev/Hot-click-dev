@@ -31,6 +31,7 @@ public class ConsentimientoController {
         this.clientIpResolver = clientIpResolver;
     }
 
+    @com.hotclick.security.PermiteLector // acción personal / de comprador
     @PostMapping
     public ResponseEntity<Map<String, Object>> registrar(
             @RequestBody Map<String, String> body,
