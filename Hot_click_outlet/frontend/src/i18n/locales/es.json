@@ -1161,8 +1161,8 @@
     "primerApellido": "Primer apellido",
     "segundoApellido": "Segundo apellido",
     "negocio": {
-      "seoTitulo": "Registrá tu emprendimiento — Vendé en HOTCLICK Costa Rica",
-      "seoDescripcion": "Creá tu tienda en HOTCLICK. Empezás con el plan Emprendedor sin costo de alta; comisiones y planes se ven al registrarte.",
+      "seoTitulo": "Registrá tu emprendimiento — Vendé en HotClick Costa Rica",
+      "seoDescripcion": "Creá tu tienda en HotClick. Empezás con el plan Emprendedor sin costo de alta; comisiones y planes se ven al registrarte.",
       "badge": "Registro de emprendimiento",
       "tituloRegistra": "Registrá tu",
       "tituloNegocio": "negocio",
@@ -2124,6 +2124,30 @@
       "referenciasLista": "Referencias: {{texto}}"
     },
     "vendedor": {
+      "barra": {
+        "productos": "Productos",
+        "tienda": "Tienda",
+        "menu": "Menú Principal",
+        "reportes": "Reportes",
+        "opciones": "Opciones",
+        "aria": "Navegación del vendedor"
+      },
+      "bodegas": {
+        "titulo": "Mis Bodegas",
+        "subtitulo": "Dónde guardás tu inventario",
+        "nueva": "+ Nueva bodega",
+        "cargando": "Cargando bodegas",
+        "vacioTitulo": "Todavía no tenés bodegas",
+        "vacioMensaje": "Creá la primera para saber dónde guardás tu inventario.",
+        "sinUbicacion": "Sin ubicación",
+        "principal": "Principal",
+        "detalle": "{{ubicacion}} · {{total}} productos",
+        "marcarMapa": "Marcar en el mapa",
+        "cambiarPin": "Cambiar pin",
+        "errorPin": "No se pudo guardar el pin. Probá de nuevo.",
+        "mapaDe": "Mapa de {{nombre}}",
+        "abrirMapa": "Abrir en Google Maps"
+      },
       "metodoCobro": {
         "tipoAria": "Tipo de método",
         "cargando": "Cargando métodos de cobro…",
@@ -3116,6 +3140,8 @@
       "pestanaFotos": "Fotos",
       "pestana": "Contenido en revisión",
       "pestanas": "Vista de moderación",
+      "cargando": "Cargando contenido en revisión…",
+      "verMas": "Ver más",
       "vacio": "No hay contenido en revisión.",
       "errorCarga": "No se pudo cargar el contenido en revisión.",
       "negocio": "Negocio {{id}}",
@@ -4052,6 +4078,7 @@
       "limpiar": "Limpiar",
       "limpiarFactura": "Limpiar factura",
       "facturaAria": "Factura",
+      "quitarProducto": "Quitar {{nombre}}",
       "vacio": "Tocá un producto para agregarlo a la factura",
       "descuentoColon": "Descuento ₡",
       "descuentoTope": "El descuento no puede pasar del subtotal (₡{{max}}). Lo dejamos en ese máximo.",
@@ -4061,6 +4088,8 @@
       "primerProducto": "Agregar mi primer producto",
       "buscarPlaceholder": "Buscar producto o escanear código",
       "sinProductosCategoria": "Sin productos en esta categoría",
+      "todasCategorias": "Todos",
+      "categoriaSinNombre": "Categoría",
       "lectura": {
         "ninguno": "No encontramos «{{texto}}». No se agregó nada.",
         "varios": "Hay varios productos para «{{texto}}». No se agregó ninguno: buscalo y tocá el correcto.",
@@ -4750,6 +4779,7 @@
       "enviando": "Enviando…",
       "reenviarCodigo": "Reenviar código",
       "reenviarEn": "Reenviar en {{s}} s",
+      "codigoNuevoEnviado": "Te enviamos un código nuevo a {{correo}}. Vence en 5 minutos.",
       "vuelta": {
         "hoy": "¡Bienvenido de vuelta!",
         "ayer": "¡Volviste! Te extrañamos.",
@@ -5250,7 +5280,15 @@
     "error": "No se pudo marcar el pedido como enviado.",
     "titulo": "Enviar pedido",
     "tituloPedido": "Pedido",
-    "cargando": "Cargando pedido…"
+    "cargando": "Cargando pedido…",
+    "confirmarPago": "Confirmar pago recibido",
+    "confirmar": {
+      "pago": "¿Ya te llegaron {{monto}} de este pedido? Revisá tu cuenta antes de confirmar: no se puede deshacer.",
+      "pagoSi": "Sí, ya llegó el pago",
+      "cobro": "¿Ya cobraste {{monto}} en efectivo y entregaste el pedido? No se puede deshacer.",
+      "cobroSi": "Sí, cobré y entregué",
+      "volver": "No, volver"
+    }
   },
   "cuenta": {
     "hola": "Hola, {{nombre}}",
@@ -5644,7 +5682,12 @@
     "motivoMin": "Mínimo {{min}} caracteres. Por ejemplo, el número de ticket y qué va a corregir.",
     "confirmarEscritura": "Habilitar cambios",
     "habilitando": "Habilitando…",
-    "errorEscritura": "No se pudo habilitar el modo escritura."
+    "errorEscritura": "No se pudo habilitar el modo escritura.",
+    "verComoTitulo": "Ver como el negocio",
+    "entrar": "Entrar al negocio",
+    "entrando": "Entrando…",
+    "errorEntrar": "No se pudo entrar como ese negocio.",
+    "cajaSoloLectura": "Modo solo lectura: habilitá el modo escritura para abrir la caja."
   },
   "negocioRapido": {
     "aceptar": {
@@ -5977,6 +6020,14 @@
     "titulo": "Apariencia de tu tienda",
     "editarDatosTienda": "Editar datos de la tienda",
     "verTiendaPublica": "Ver mi tienda pública",
+    "visibilidadPublica": {
+      "aviso": "Tu tienda está oculta del catálogo público. Publicala para que los compradores puedan encontrarte.",
+      "publicar": "Publicar tienda en el catálogo",
+      "pausar": "Pausar tienda en el catálogo",
+      "publicada": "Tu tienda ya se muestra en el catálogo",
+      "pausada": "Tu tienda quedó pausada en el catálogo",
+      "error": "No se pudo cambiar la visibilidad de tu tienda"
+    },
     "subtitulo": "Personalizá tu tienda: logo, nombre, colores, patrón e imagen de fondo. Nada cambia hasta que guardés.",
     "cargando": "Cargando la apariencia…",
     "errorCargar": "No se pudo cargar la apariencia de tu tienda.",

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import useAuthStore from '@/store/authStore'
 import { useVerificarCorreoOtp } from '@/hooks/useVerificarCorreoOtp'
@@ -10,6 +10,17 @@ export default function VerificacionCorreoBanner() {
   const userEmail = useAuthStore((s) => s.userEmail)
   const [abierto, setAbierto] = useState(false)
   const otp = useVerificarCorreoOtp(userEmail ?? '')
+  const envioInicial = useRef(false)
+
+  // Los códigos vencen en 5 min: al abrir el formulario por primera vez se envía uno nuevo
+  // (el del registro puede haber vencido). Después solo se reenvía con el botón.
+  const alternar = () => {
+    if (!abierto && !envioInicial.current) {
+      envioInicial.current = true
+      void otp.reenviar()
+    }
+    setAbierto((v) => !v)
+  }
 
   if (correoVerificado || otp.verificado) return null
 
@@ -26,7 +37,7 @@ export default function VerificacionCorreoBanner() {
         <span role="status">{t('comprador.app.verificaCorreo')}</span>
         <button
           type="button"
-          onClick={() => setAbierto((v) => !v)}
+          onClick={alternar}
           aria-expanded={abierto}
           aria-controls={abierto ? 'verif-correo-form' : undefined}
           className={`font-semibold underline ${focoVisible}`}
@@ -70,6 +81,7 @@ export default function VerificacionCorreoBanner() {
                 ? t('comprador.app.reenviarEn', { s: otp.segundosReenvio })
                 : t('comprador.app.reenviarCodigo')}
           </button>
+          {otp.aviso ? <span className="w-full text-xs" role="status">{otp.aviso}</span> : null}
           {otp.error ? <span id={errorId} role="alert" className="w-full text-xs">{otp.error}</span> : null}
         </form>
       ) : null}

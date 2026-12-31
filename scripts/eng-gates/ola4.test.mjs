@@ -195,6 +195,30 @@ describe('D8 secrets-in-docs', () => {
     assert.ok(!body.includes(['AKIA', 'IOSFODNN7EXAMPLE'].join('')));
     assert.ok(body.includes('NO se reimprimen'));
   });
+
+  it('manual.html: hallazgo detectado y el marcador reemplazar no genera hallazgo', () => {
+    assert.equal(isDoc('docs/manual.html'), true);
+    assert.equal(isDoc('manual.html'), true);
+    const marcador = ['secret_key', 'REEMPLAZA_CON_TU_CLIENT_SECRET_SANDBOX'].join(' = ');
+    const soloMarcador = runSecretsDocs({ files: ['manual.html'], readFile: () => marcador });
+    assert.equal(soloMarcador.findings.length, 0);
+    assert.equal(isDoc('Hot_click_outlet/frontend/index.html'), false);
+    const result = runSecretsDocs({
+      files: ['manual.html'],
+      readFile: () => `aws key ${['AKIA', 'IOSFODNN7EXAMPLE'].join('')} y ${marcador} en el manual`,
+    });
+    assert.equal(result.findings.length, 1);
+    assert.equal(result.findings[0].path, 'manual.html');
+    assert.ok(!result.findings[0].redacted.includes(['AKIA', 'IOSFODNN7EXAMPLE'].join('')));
+  });
+
+  it('html limpio en docs/ sin hallazgos', () => {
+    const result = runSecretsDocs({
+      files: ['docs/guia.html'],
+      readFile: () => '<html><body><h1>Manual de marca</h1><p>Colores, tipografias y logotipo.</p></body></html>',
+    });
+    assert.equal(result.findings.length, 0);
+  });
 });
 
 describe('D11 api-contract', () => {
@@ -296,12 +320,12 @@ describe('E5 playwright-area', () => {
     } finally {
       if (prev === undefined) delete process.env.E5_EXECUTE; else process.env.E5_EXECUTE = prev;
     }
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     assert.match(wf, /E5_EXECUTE: \$\{\{ github\.event_name == 'pull_request' && '1'/);
   });
 
   it('workflow E5 ejecuta de verdad las specs mock (no solo lista) y es bloqueante', () => {
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     assert.match(wf, /E5_EXECUTE:/);
     const m = wf.match(/- name: Specs Playwright mock \(E5\)[\s\S]*?(?=\n      - name:|\n*$)/);
     assert.ok(m, 'falta el paso de ejecución de specs mock');
@@ -315,11 +339,11 @@ describe('E5 playwright-area', () => {
   });
 
   it('workflow E5: actions fijadas a SHA (sin tags flotantes) y SHAs exactos', () => {
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     const PIN = {
       'pnpm/action-setup': ['73e46992e05b19abd31f2f3c20e0e7370d762115', 'v6', 2],
       'actions/setup-node': ['249970729cb0ef3589644e2896645e5dc5ba9c38', 'v6', 1],
-      'actions/upload-artifact': ['ea165f8d65b6e75b540449e92b4886f43607fa02', 'v4', 1],
+      'actions/upload-artifact': ['cf430e030ddbb5b0abf93d22962f4752f3646cd9', 'v7.0.2', 1],
     };
     for (const [action, [sha, tag, n]] of Object.entries(PIN)) {
       const usos = [...wf.matchAll(new RegExp(`uses:\\s*${action}@(\\S+)(?: # (\\S+))?`, 'g'))];
@@ -335,7 +359,7 @@ describe('E5 playwright-area', () => {
   });
 
   it('workflow E5: «Comentar fallo specs mock» usa failure() && steps.run.outcome == failure', () => {
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     const m = wf.match(/- name: Comentar fallo specs mock[\s\S]*?(?=\n      - name:|\n*$)/);
     assert.ok(m, 'falta el paso Comentar fallo specs mock');
     assert.match(m[0], /\n        if: \$\{\{ failure\(\) && steps\.run\.outcome == 'failure' \}\}\n/);

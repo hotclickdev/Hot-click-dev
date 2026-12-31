@@ -15,6 +15,9 @@ describe('textos del vendedor en en/pt', () => {
     ['register.negocio.hacerDespues', 'Do this later', 'Fazer isso depois'],
     ['register.invitacion.titulo', 'Team invitation', 'Convite para a equipe'],
     ['admin.vendedor.reportes.masVendidos', 'Best sellers', 'Mais vendidos'],
+    ['admin.vendedor.barra.menu', 'Main menu', 'Menu principal'],
+    ['admin.vendedor.bodegas.titulo', 'My warehouses', 'Meus depósitos'],
+    ['admin.vendedor.bodegas.marcarMapa', 'Mark on the map', 'Marcar no mapa'],
   ]
 
   it.each(casos)('%s existe en en y pt', (clave, en, pt) => {
@@ -31,6 +34,10 @@ describe('textos del vendedor en en/pt', () => {
     ['features/encargos/EncargoRespuestaPasos.tsx', '¿Qué querés hacer?'],
     ['app/VendedorAvisos.tsx', 'Tu negocio está pendiente de aprobación'],
     ['components/pos/productSearch/ProductGrid.tsx', 'Sin productos en esta categoría'],
+    ['prototipo/compartido/SellerBottomNav.tsx', 'Menú Principal\''],
+    ['prototipo/compartido/BodegasPage.tsx', 'Dónde guardás tu inventario'],
+    ['prototipo/compartido/BodegasListaVista.tsx', '+ Nueva bodega'],
+    ['prototipo/compartido/PinBodegaLista.tsx', 'Marcar en el mapa\''],
   ]
 
   it.each(fuentes)('%s ya no tiene el texto fijo en español', (archivo, texto) => {

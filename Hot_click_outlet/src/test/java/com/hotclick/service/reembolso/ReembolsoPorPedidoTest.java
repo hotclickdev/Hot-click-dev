@@ -608,6 +608,20 @@ class ReembolsoPorPedidoTest {
     }
 
     @Test
+    @DisplayName("A se completa entre el preparar de B y su GET: B también se reembolsa")
+    void otroReembolsoCompletadoEntrePrepararYGetNoRechazaB() {
+        java.util.concurrent.atomic.AtomicBoolean yaCorrioA = new java.util.concurrent.atomic.AtomicBoolean();
+        doAnswer(inv -> {
+            if (yaCorrioA.compareAndSet(false, true)) service.reembolsar(321L);
+            return intentActual();
+        }).when(onvo).obtenerPaymentIntent(INTENT);
+
+        assertThat(service.reembolsar(322L).status()).isEqualTo(200);
+        assertThat(postsEnCentimos).containsExactly(TOTAL_A * 100L, TOTAL_B * 100L);
+        assertThat(pago.getMontoReembolsado()).isEqualTo(TOTAL_A + TOTAL_B);
+    }
+
+    @Test
     @DisplayName("A1: el GET de B falla mientras A está EN_VUELO: B responde 409 y la fila sigue EN_VUELO")
     void a1GetFallaConOtraEnVuelo() {
         doAnswer(inv -> {

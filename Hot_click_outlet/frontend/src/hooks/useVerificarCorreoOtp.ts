@@ -4,6 +4,7 @@ import { useToast } from '@/components/ui/Toast'
 import { mensajeErrorAuth } from '@/pages/auth/authHelpers'
 import { crearEnfriamientoReenvio } from '@/hooks/enfriamientoReenvio'
 import useAuthStore from '@/store/authStore'
+import i18n from '@/i18n'
 
 /** Verificación de correo por OTP, reutilizable fuera del flujo de EmprendimientoForm. */
 export function useVerificarCorreoOtp(correo: string) {
@@ -14,6 +15,7 @@ export function useVerificarCorreoOtp(correo: string) {
   const [reenvioLoad, setReenvioLoad] = useState(false)
   const [otpFalló, setOtpFalló] = useState(false)
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
   const [codigoVerif, setCodigoVerif] = useState('')
   const [verificado, setVerificado] = useState(false)
   const [segundosReenvio, setSegundosReenvio] = useState(0)
@@ -53,6 +55,7 @@ export function useVerificarCorreoOtp(correo: string) {
     detenerTemporizador()
     setSegundosReenvio(0) // eslint-disable-line react-hooks/set-state-in-effect -- reset al cambiar el correo
     setVerificado(false)
+    setAviso('') // el aviso nombra el correo anterior
   }, [correo])
 
   // Al volver a escribir el código, el error previo deja de estar pegado al campo.
@@ -91,7 +94,7 @@ export function useVerificarCorreoOtp(correo: string) {
       return
     }
     reenviandoRef.current = true
-    setReenvioLoad(true); setError('')
+    setReenvioLoad(true); setError(''); setAviso('')
     const generacion = generacionRef.current
     try {
       await authService.reenviarCodigoNegocio()
@@ -100,10 +103,13 @@ export function useVerificarCorreoOtp(correo: string) {
       setCodigoVerif('')
       enfriamiento.current.iniciar()
       arrancarTemporizador()
+      setAviso(i18n.t('comprador.app.codigoNuevoEnviado', { correo }))
       toast({ message: `Código reenviado a ${correo}`, type: 'success' })
     } catch (err: unknown) {
       if (generacion !== generacionRef.current) return
-      toast({ message: mensajeErrorAuth(err, 'Error al reenviar el código') || 'Error al reenviar el código', type: 'error' })
+      const msg = mensajeErrorAuth(err, 'Error al reenviar el código') || 'Error al reenviar el código'
+      setError(msg)
+      toast({ message: msg, type: 'error' })
     } finally {
       reenviandoRef.current = false
       setReenvioLoad(false)
@@ -111,7 +117,7 @@ export function useVerificarCorreoOtp(correo: string) {
   }
 
   return {
-    loading, reenvioLoad, otpFalló, error, codigoVerif, verificado, segundosReenvio,
+    loading, reenvioLoad, otpFalló, error, aviso, codigoVerif, verificado, segundosReenvio,
     setCodigoVerif, setOtpFalló, verificar, reenviar,
   }
 }

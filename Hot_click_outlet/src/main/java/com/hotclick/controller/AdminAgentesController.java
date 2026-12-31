@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Optional;
 
@@ -73,7 +73,7 @@ public class AdminAgentesController {
                 Map.of(
                         "liveInspectAvailable", false,
                         "hint", AgentesCatalogService.HINT_SIN_REPO),
-                LocalDateTime.now(Constants.ZONA_CR).toString());
+                OffsetDateTime.now(Constants.ZONA_CR).toString());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 }

@@ -1,7 +1,7 @@
 import { Helmet } from 'react-helmet-async'
 import { isBrowser } from '@/utils/browser'
 
-const SITE_NAME = 'HOTCLICK'
+const SITE_NAME = 'HotClick'
 const SITE_URL = 'https://hotclick.lat'
 const DEFAULT_IMAGE = '/og-image.png'
 
