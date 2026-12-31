@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 import { EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import { useCatalogoVendedor } from './useCatalogoVendedor'
@@ -18,6 +19,9 @@ export default function EliminarProductoPage() {
   const nombre = producto?.nombre ?? 'este producto'
   const [error, setError] = useState<string | null>(null)
   const [eliminando, setEliminando] = useState(false)
+  const puedeEditar = usePuede('editar')
+
+  if (!puedeEditar) return <Navigate to={ruta('productos')} replace />
 
   async function eliminar() {
     if (!id) return
