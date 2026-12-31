@@ -1,1 +1,0 @@
-import{Q as e,X as t,ir as n,qn as r}from"./arranque-B2o3q9il.js";function i(e){return t((e.startsWith(`/emprendedor`)?e.slice(r.length):e).replace(/^\/opciones\//,`/`))}function a(){let t=n(e=>e.capacidades);return n=>e(t,i(n))}export{a as t};

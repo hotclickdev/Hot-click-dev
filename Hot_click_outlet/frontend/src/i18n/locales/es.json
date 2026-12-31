@@ -3183,6 +3183,8 @@
       "pestanaFotos": "Fotos",
       "pestana": "Contenido en revisión",
       "pestanas": "Vista de moderación",
+      "cargando": "Cargando contenido en revisión…",
+      "verMas": "Ver más",
       "vacio": "No hay contenido en revisión.",
       "errorCarga": "No se pudo cargar el contenido en revisión.",
       "negocio": "Negocio {{id}}",
@@ -5710,7 +5712,12 @@
     "motivoMin": "Mínimo {{min}} caracteres. Por ejemplo, el número de ticket y qué va a corregir.",
     "confirmarEscritura": "Habilitar cambios",
     "habilitando": "Habilitando…",
-    "errorEscritura": "No se pudo habilitar el modo escritura."
+    "errorEscritura": "No se pudo habilitar el modo escritura.",
+    "verComoTitulo": "Ver como el negocio",
+    "entrar": "Entrar al negocio",
+    "entrando": "Entrando…",
+    "errorEntrar": "No se pudo entrar como ese negocio.",
+    "cajaSoloLectura": "Modo solo lectura: habilitá el modo escritura para abrir la caja."
   },
   "negocioRapido": {
     "aceptar": {

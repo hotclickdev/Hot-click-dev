@@ -1,1 +1,0 @@
-import{yt as e}from"./arranque-B2o3q9il.js";var t={listar:(t=0,n=100)=>e.get(`/admin/billing/empresas`,{params:{page:t,size:n}}),detalle:t=>e.get(`/admin/billing/empresas/${t}`)};export{t};

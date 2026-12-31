@@ -230,8 +230,12 @@ public class ExtraccionController {
         } catch (com.hotclick.exception.ImagenOcupadaException e) {
             return ocupada(e);
         } catch (Exception e) {
-            log.error("Error en detalles-producto: {}", e.getMessage());
-            return ResponseEntity.ok(ResponseDTO.success("Análisis completado", new ExtraccionService.DetallesProducto()));
+            // Falla del análisis: nunca 200 con detalles vacíos; error genérico sin texto interno (ESC-3).
+            String mensajePublico = com.hotclick.utils.ErrorPublico.mensaje(e);
+            log.error("[extraccion] detalles-producto falló: {}: {}",
+                e.getClass().getSimpleName(), mensajePublico);
+            return ResponseEntity.status(500)
+                .body(ResponseDTO.error(mensajePublico));
         }
     }
 

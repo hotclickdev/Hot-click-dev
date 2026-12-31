@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { contenidoService, type ContenidoVista } from '@/services/contenidoService'
+import { usePuede } from '@/utils/capacidades'
 import { BTN_CONTORNO, BTN_PRIMARIO, CHIP_ESTADO, ENLACE, TARJETA, TEXTO_ERROR } from './estilos'
 import { useBaseContenido } from './useBaseContenido'
 
@@ -17,6 +18,7 @@ export default function ContenidoListaPage() {
   const { t } = useTranslation()
   const base = useBaseContenido()
   const cliente = useQueryClient()
+  const puedeEditar = usePuede('editar')
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   const [porBorrar, setPorBorrar] = useState<ContenidoVista | null>(null)
   const { data, isLoading, isError, refetch } = useQuery({
@@ -36,7 +38,7 @@ export default function ContenidoListaPage() {
           <h1 className="font-display text-[22px] font-bold leading-tight text-hc-text">{t('contenido.titulo')}</h1>
           <p className="mt-0.5 text-sm text-hc-muted">{t('contenido.subtitulo')}</p>
         </div>
-        <Link to={`${base}/contenido/nuevo`} className={BTN_PRIMARIO}>{t('contenido.nuevo')}</Link>
+        {puedeEditar && <Link to={`${base}/contenido/nuevo`} className={BTN_PRIMARIO}>{t('contenido.nuevo')}</Link>}
       </header>
 
       {aviso && AVISO_TONO[aviso] && (
@@ -83,7 +85,7 @@ export default function ContenidoListaPage() {
                 {c.estado === 'RECHAZADO' && c.motivo && (
                   <p className={TEXTO_ERROR}>{t('contenido.motivoRechazo', { motivo: c.motivo })}</p>
                 )}
-                {porBorrar?.id === c.id ? (
+                {puedeEditar && (porBorrar?.id === c.id ? (
                   <div role="alert" className="flex flex-col gap-2">
                     <p className="text-sm text-hc-text">{t('contenido.borrarPregunta', { titulo: c.titulo })}</p>
                     {borrar.isError && <p className={TEXTO_ERROR}>{t('contenido.errorBorrar')}</p>}
@@ -99,7 +101,7 @@ export default function ContenidoListaPage() {
                       {t('contenido.borrar')}
                     </button>
                   </div>
-                )}
+                ))}
               </div>
             </li>
           )

@@ -55,4 +55,28 @@ class FacturacionEmisionSupportTest {
             .hasMessageContaining("activo");
         verifyNoInteractions(consecutivos);
     }
+
+    @Test
+    @DisplayName("Nota de crédito u otro tipo, o venta deshecha: falla sin reservar consecutivo")
+    void tipoAjenoOVentaDeshechaNoReservanConsecutivo() {
+        ConsecutivoFiscalService consecutivos = mock(ConsecutivoFiscalService.class);
+        CompanyScope scope = mock(CompanyScope.class);
+        when(scope.isAdminIT()).thenReturn(true);
+        FacturacionEmisionSupport support = new FacturacionEmisionSupport(mock(ComprobanteFiscalRepository.class),
+            consecutivos, mock(ClaveNumericaService.class), scope, mock(PedidoRepository.class),
+            mock(EmpresaRepository.class));
+        Pedido pedido = new Pedido();
+        pedido.setId(5L);
+        pedido.setEmpresa(new Empresa());
+
+        assertThatThrownBy(() -> support.emitir(pedido, ComprobanteFiscal.TIPO_N_CREDITO))
+            .isInstanceOf(IllegalArgumentException.class);
+        for (String estado : List.of("CANCELADO", "REEMBOLSO_PENDIENTE", "REVISION_SOBREVENTA", "ANULADO", "DEVUELTO")) {
+            pedido.setEstadoPedido(estado);
+            assertThatThrownBy(() -> support.emitir(pedido, ComprobanteFiscal.TIPO_TIQUETE))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(estado);
+        }
+        verifyNoInteractions(consecutivos);
+    }
 }
