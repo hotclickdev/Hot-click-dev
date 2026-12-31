@@ -55,7 +55,7 @@ if (findings.length && !verdict.skipped) {
     '',
     verdict.reason,
     '',
-    'Referencias: `DEVELOPER_GOLDEN_RULES.md`, `IDORCrosstenantAttackTest`, `F28TenantIsolationTest`.',
+    'Referencias: `docs/architecture/DEVELOPER_GOLDEN_RULES.md`, `IDORCrosstenantAttackTest`, `F28TenantIsolationTest`.',
     '',
   ];
   for (const item of findings) {

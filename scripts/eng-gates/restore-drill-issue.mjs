@@ -8,7 +8,7 @@ const body = [
   '## S8 P0 — Restore drill falló',
   '',
   'El restore contra Postgres **throwaway** en GitHub Actions no pasó.',
-  'Esto no escribió a producción. El backup sin restore verificado es un DR incompleto (`DISASTER_RECOVERY_PLAN.md`).',
+  'Esto no escribió a producción. El backup sin restore verificado es un DR incompleto (`docs/infra/recuperacion-desastres.md`).',
   '',
   runUrl ? `Corrida: ${runUrl}` : 'Corrida: (sin URL)',
   '',

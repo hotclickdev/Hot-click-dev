@@ -1,6 +1,6 @@
 # Recuperación ante desastres (runbook vigente)
 
-Reemplaza a `DISASTER_RECOVERY_PLAN.md` (2026-06), que describe Supabase, Render y Stripe: **ya no aplica**.
+Reemplaza a `docs/archivo/DISASTER_RECOVERY_PLAN.md` (2026-06), que describe Supabase, Render y Stripe: **ya no aplica**.
 Infraestructura actual: un servidor Linux con Docker Compose (contenedores `hotclick` y `hotclick-postgres`, volumen `hotclick_pgdata`, Nginx con TLS), archivos en almacenamiento S3/OCI, pagos con ONVO, código en GitHub. Respaldos fuera del servidor en Google Drive del dueño (`docs/infra/respaldo-drive.md`).
 
 ## Objetivos
