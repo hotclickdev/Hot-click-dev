@@ -83,7 +83,7 @@ jobs:
           echo "::error::el backend no arrancó"; tail -n 80 "$RUNNER_TEMP/backend.log"; exit 1
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 11.1.2
 
@@ -113,7 +113,7 @@ jobs:
 
       - name: Subir reporte
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-fullstack-report
           retention-days: 3

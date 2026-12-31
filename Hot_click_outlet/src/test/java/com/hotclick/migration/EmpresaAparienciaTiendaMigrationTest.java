@@ -8,7 +8,7 @@ import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("V308 - apariencia de la tienda en hot_click_empresa_tb: aditiva, idempotente y espejada en Actualizado.sql")
+@DisplayName("V308 - apariencia de la tienda en hot_click_empresa_tb: aditiva e idempotente")
 class EmpresaAparienciaTiendaMigrationTest {
 
     private static final Path MIGRACION =
@@ -26,11 +26,5 @@ class EmpresaAparienciaTiendaMigrationTest {
         assertThat(codigo(MIGRACION)).isEqualTo(tabla + "tema_tienda VARCHAR(40) NULL; "
             + tabla + "fondo_tienda_url VARCHAR(500) NULL; "
             + tabla + "fondo_tienda_modo VARCHAR(12) NOT NULL DEFAULT 'cubrir';");
-    }
-
-    @Test
-    @DisplayName("El mismo SQL está en Actualizado.sql")
-    void espejadaEnActualizado() throws Exception {
-        assertThat(codigo(Path.of("Actualizado.sql"))).contains(codigo(MIGRACION));
     }
 }

@@ -12,6 +12,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.LongSupplier;
 
 @Service
 public class BccrService {
@@ -33,11 +35,40 @@ public class BccrService {
     private final AtomicLong cacheTime = new AtomicLong(0);
     private static final long CACHE_TTL_MS = 60 * 60 * 1000L; // 1 hora
 
+    /** Si el BCCR falló hace menos de 60 s, no se reintenta en cada llamada. */
+    private static final long ESPERA_FALLO_MS = 60 * 1000L;
+    private final AtomicLong falloEn = new AtomicLong(0);
+    private final ReentrantLock consultando = new ReentrantLock();
+    /** Reloj inyectable para pruebas. */
+    LongSupplier reloj = System::currentTimeMillis;
+
     public int getTipoCambioVenta() {
-        long now = System.currentTimeMillis();
-        if (cachedTc.get() > 0 && (now - cacheTime.get()) < CACHE_TTL_MS) {
+        long ahora = reloj.getAsLong();
+        if (cachedTc.get() > 0 && (ahora - cacheTime.get()) < CACHE_TTL_MS) {
             return cachedTc.get();
         }
+        if (ahora - falloEn.get() < ESPERA_FALLO_MS) {
+            return fallback;
+        }
+        // Single-flight: una sola consulta a la vez. Los demás no esperan: usan el respaldo.
+        if (!consultando.tryLock()) {
+            return fallback;
+        }
+        try {
+            ahora = reloj.getAsLong();
+            if (cachedTc.get() > 0 && (ahora - cacheTime.get()) < CACHE_TTL_MS) {
+                return cachedTc.get();
+            }
+            if (ahora - falloEn.get() < ESPERA_FALLO_MS) {
+                return fallback;
+            }
+            return consultar(ahora);
+        } finally {
+            consultando.unlock();
+        }
+    }
+
+    private int consultar(long ahora) {
         try {
             String hoy = LocalDate.now(Constants.ZONA_CR).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
             String url = String.format(BCCR_URL, hoy, hoy);
@@ -45,11 +76,14 @@ public class BccrService {
             int tc = parseTcFromXml(xml);
             if (tc > 0) {
                 cachedTc.set(tc);
-                cacheTime.set(now);
+                cacheTime.set(ahora);
                 log.info("BCCR TC actualizado: {}", tc);
                 return tc;
             }
+            falloEn.set(ahora);
+            log.warn("BCCR respondió sin dato, uso fallback {} durante 60 s", fallback);
         } catch (Exception e) {
+            falloEn.set(ahora);
             log.warn("Error consultando BCCR, usando fallback {}: {}", fallback, e.getMessage());
         }
         return fallback;
