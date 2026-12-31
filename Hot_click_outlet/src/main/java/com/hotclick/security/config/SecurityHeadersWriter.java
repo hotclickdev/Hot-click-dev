@@ -54,6 +54,8 @@ final class SecurityHeadersWriter {
                 "connect-src 'self' " + bucket + " https://*.clerk.accounts.dev https://clerk.hotclick.lat https://*.protect.clerk.com:* https://api.clerk.com https://clerk-telemetry.com https://www.google-analytics.com https://region1.google-analytics.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.ingest.us.sentry.io https://*.clarity.ms https://c.bing.com https://nominatim.openstreetmap.org; " +
                 "frame-src " + ONVO_SDK_ORIGIN + " https://www.youtube.com https://www.youtube-nocookie.com https://www.tiktok.com https://www.instagram.com https://*.clerk.accounts.dev https://clerk.hotclick.lat https://challenges.cloudflare.com https://*.protect.clerk.com https://www.facebook.com https://www.openstreetmap.org; " +
                 "frame-ancestors 'self'; " +
+                // default-src no cubre el destino de los formularios. ONVO va porque su SDK corre en la página.
+                "form-action 'self' " + ONVO_SDK_ORIGIN + "; " +
                 "object-src 'none'; " +
                 "base-uri 'self';"
             );

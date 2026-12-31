@@ -343,7 +343,7 @@ describe('E5 playwright-area', () => {
     const PIN = {
       'pnpm/action-setup': ['73e46992e05b19abd31f2f3c20e0e7370d762115', 'v6', 2],
       'actions/setup-node': ['249970729cb0ef3589644e2896645e5dc5ba9c38', 'v6', 1],
-      'actions/upload-artifact': ['ea165f8d65b6e75b540449e92b4886f43607fa02', 'v4', 1],
+      'actions/upload-artifact': ['cf430e030ddbb5b0abf93d22962f4752f3646cd9', 'v7.0.2', 1],
     };
     for (const [action, [sha, tag, n]] of Object.entries(PIN)) {
       const usos = [...wf.matchAll(new RegExp(`uses:\\s*${action}@(\\S+)(?: # (\\S+))?`, 'g'))];
