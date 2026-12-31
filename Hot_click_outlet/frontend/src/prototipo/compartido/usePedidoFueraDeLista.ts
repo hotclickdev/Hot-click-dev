@@ -19,6 +19,8 @@ export function pedidoDesdeEntidad(entidad: PedidoEntidad): PedidoEmprendedor {
   const { usuarioFinal, clienteNombre, items, ...resto } = entidad
   const pedido = {
     ...resto,
+    // La entidad trae además `estado` numérico (BaseEntity); el del pedido es `estadoPedido`.
+    estado: entidad.estadoPedido,
     nombreCliente: clienteNombre?.trim() || usuarioFinal?.nombre || '—',
     clienteCorreo: usuarioFinal?.correo ?? undefined,
     clienteTel: entidad.clienteTel?.trim() || usuarioFinal?.telefono || undefined,
@@ -45,7 +47,8 @@ export function usePedidoFueraDeLista(id: string | undefined, buscar: boolean) {
     let vivo = true
     orderService.getById(id)
       .then(({ data }) => {
-        const entidad = (data as { data?: PedidoEntidad } | undefined)?.data
+        // El interceptor de `api` ya abrió el ResponseDTO: `data` es la entidad.
+        const entidad = data as PedidoEntidad | undefined
         if (vivo) setResultado({ id, pedido: entidad ? pedidoDesdeEntidad(entidad) : undefined })
       })
       .catch((err: unknown) => {
