@@ -160,6 +160,8 @@ describe('la ventana de retiro por teclado', () => {
     fireEvent.click(screen.getByRole('button', { name: t('pos.retiroTg.entregar') }))
 
     expect((await screen.findByRole('alert')).textContent).toBe(t('pos.retiroTg.invalido'))
+    // El aviso se pinta antes de que el efecto vuelva a escuchar Escape; sin esto falla a veces en CI.
+    await act(async () => {})
     tecla('Escape')
     expect(onClose).toHaveBeenCalledTimes(1)
   })
