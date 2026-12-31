@@ -124,7 +124,7 @@ public class SpaController {
     public ResponseEntity<String> sectorPage(@PathVariable String slug) {
         return seoPublicoService.sector(slug)
             .map(sector -> html(spaSeoSupport.injectSector(indexHtmlContent, sector)))
-            .orElseGet(() -> htmlNoIndex("Sector no encontrado | HOTCLICK",
+            .orElseGet(() -> htmlNoIndex("Sector no encontrado | HotClick",
                 "Este sector no está publicado en HotClick.", "/comprar/" + slug));
     }
 
@@ -134,7 +134,7 @@ public class SpaController {
     public ResponseEntity<String> categoriaPage(@PathVariable String slug) {
         return categoriaPublicaService.resumen(slug)
             .map(categoria -> html(spaSeoSupport.injectCategoria(indexHtmlContent, categoria)))
-            .orElseGet(() -> htmlNoIndex("Categoría no encontrada | HOTCLICK",
+            .orElseGet(() -> htmlNoIndex("Categoría no encontrada | HotClick",
                 "Esta categoría no existe en HotClick.", "/categorias"));
     }
 
@@ -146,7 +146,7 @@ public class SpaController {
     @GetMapping(value = "/marca/{id:\\d{1,18}}", produces = MediaType.TEXT_HTML_VALUE)
     @ResponseBody
     public ResponseEntity<String> marcaPage(@PathVariable String id) {
-        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Marca | HOTCLICK",
+        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Marca | HotClick",
             "Marcas y productos en HotClick, la tienda en línea de Costa Rica.", "/categorias"));
     }
 
@@ -192,10 +192,10 @@ public class SpaController {
             && !tieneValor(request, "search") && !tieneValor(request, "q") && !tieneValor(request, "marcas")
             && !"1".equals(request.getParameter("ai")) && !"para_vos".equals(request.getParameter("sort"));
         if (soloMarca) {
-            return html(spaSeoSupport.injectLandingPlan(indexHtmlContent, "Productos de la marca | HOTCLICK",
+            return html(spaSeoSupport.injectLandingPlan(indexHtmlContent, "Productos de la marca | HotClick",
                 "Productos de esta marca en HotClick, la tienda en línea de Costa Rica.", "/productos?marcaId=" + marcaId));
         }
-        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Resultados | HOTCLICK",
+        return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Resultados | HotClick",
             "Resultados de búsqueda en HotClick.", "/categorias"));
     }
 
@@ -209,7 +209,7 @@ public class SpaController {
     public ResponseEntity<String> provinciaPage(@PathVariable String provincia) {
         return seoPublicoService.provincia(provincia)
             .map(p -> html(spaSeoSupport.injectProvincia(indexHtmlContent, p)))
-            .orElseGet(() -> htmlNoIndex("Provincia no encontrada | HOTCLICK",
+            .orElseGet(() -> htmlNoIndex("Provincia no encontrada | HotClick",
                 "No hay tiendas publicadas en esta provincia.", "/tiendas/" + provincia));
     }
 
@@ -257,7 +257,7 @@ public class SpaController {
     /**
      * Páginas públicas indexables sin datos propios en el servidor: el mismo index.html, pero con el canonical, og:url
      * y hreflang de su ruta (QA 2026-11-30, B2: todas decían https://hotclick.lat/ y Google podía tomarlas como la home).
-     * Title, description y robots los pone la página; el bloque fijo se quita al pintarlos (metaInicialesSeo.ts).
+     * El title sale de TITULOS_PUBLICOS; description y robots los pone la página; el bloque fijo se quita al pintarlos (metaInicialesSeo.ts).
      */
     @GetMapping(value = {
         "/descubri",
@@ -276,8 +276,27 @@ public class SpaController {
     })
     @ResponseBody
     public ResponseEntity<String> paginaPublica(HttpServletRequest request) {
-        return html(spaSeoSupport.conUrlDeRuta(indexHtmlContent, request.getRequestURI()));
+        String ruta = request.getRequestURI();
+        String html = spaSeoSupport.conUrlDeRuta(indexHtmlContent, ruta);
+        return html(spaSeoSupport.conTitulo(html, TITULOS_PUBLICOS.get(ruta.replaceAll("(?<=.)/$", ""))));
     }
+
+    /** Título del HTML inicial de cada página pública: el mismo que pinta React en español (N-052). */
+    private static final Map<String, String> TITULOS_PUBLICOS = Map.ofEntries(
+        Map.entry("/descubri", "Descubrí productos | HotClick"),
+        Map.entry("/categorias", "Categorías | HotClick"),
+        Map.entry("/ayuda", "Centro de ayuda — HotClick"),
+        Map.entry("/nosotros", "Sobre nosotros — HotClick Marketplace Costa Rica"),
+        Map.entry("/contacto", "Contacto — HotClick Marketplace Costa Rica"),
+        Map.entry("/informacion", "Cómo comprar, envíos y garantía — HotClick"),
+        Map.entry("/privacidad", "Política de Privacidad — HotClick Costa Rica"),
+        Map.entry("/terminos", "Términos y Condiciones — HotClick Costa Rica"),
+        Map.entry("/cookies", "Política de Cookies — HotClick Costa Rica"),
+        Map.entry("/envios", "Envíos a todo Costa Rica — HotClick"),
+        Map.entry("/devoluciones", "Política de devoluciones — HotClick Costa Rica"),
+        Map.entry("/acuerdo-vendedores", "Acuerdo de Vendedores — HotClick Costa Rica"),
+        Map.entry("/servicios", "Servicios HotClick — Búsqueda de productos y garantías en Costa Rica")
+    );
 
     /**
      * Blog: mientras no haya artículos publicados el listado sale con noindex (QA 2026-11-30, M2). El sitemap también
@@ -390,7 +409,7 @@ public class SpaController {
     /** Artículo inexistente o sin publicar: HTTP 404 + SPA con noindex (QA 2026-11-30, B6). */
     private ResponseEntity<String> blogNoEncontrado(String slug) {
         String path = slug.matches("[a-z0-9-]{1,120}") ? "/blog/" + slug : "/blog";
-        return htmlNoIndex("Artículo no encontrado | HOTCLICK", "Este artículo no existe o ya no está publicado.", path);
+        return htmlNoIndex("Artículo no encontrado | HotClick", "Este artículo no existe o ya no está publicado.", path);
     }
 
     /** Soft-404 de producto: HTTP 404 + SPA con noindex para que el cliente muestre UI. */

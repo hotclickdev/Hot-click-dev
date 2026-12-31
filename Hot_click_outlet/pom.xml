@@ -27,7 +27,7 @@
         <netty.version>4.1.137.Final</netty.version>
         <!-- Selenium: el BOM de Spring Boot fija los módulos (api, chrome-driver, remote...) con esta
              propiedad. Subir solo la versión de selenium-java deja un classpath mezclado. -->
-        <selenium.version>4.54.0</selenium.version>
+        <selenium.version>4.55.0</selenium.version>
         <!-- GHSA-hjgg-fgrg-v37h (CVE-2026-118028, RewriteValve) afecta 10.1.20 a 10.1.61 y se corrige
              en 10.1.62. 10.1.63 corrige además CVE-2026-133325 (crítica, TLS). -->
         <tomcat.version>10.1.63</tomcat.version>
@@ -263,7 +263,7 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
-            <version>2.25.60</version>
+            <version>2.59.16</version>
         </dependency>
 
         <!-- Sentry — monitoreo de errores en tiempo real -->

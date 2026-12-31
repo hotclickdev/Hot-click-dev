@@ -176,6 +176,44 @@ class MailProviderSelectorTest {
     }
 
     @Test
+    void sendgridReintentaUnaVezSiNoAceptoElCorreo() throws Exception {
+        for (int estado : new int[] {429, 503}) {
+            sg = mock(SendGrid.class);
+            ResendEmailService s = build("sendgrid", "", false);
+            when(sg.api(any(Request.class)))
+                .thenReturn(new Response(estado, "", java.util.Map.of()))
+                .thenReturn(new Response(202, "", java.util.Map.of()));
+            s.send("a@example.test", "Hola", "<p>x</p>");
+            verify(sg, times(2)).api(any(Request.class));
+        }
+    }
+
+    @Test
+    void sendgridReintentaSinConexionYSoloUnaVez() throws Exception {
+        ResendEmailService s = build("sendgrid", "", false);
+        when(sg.api(any(Request.class))).thenThrow(new java.net.ConnectException("rechazada"));
+        assertThatThrownBy(() -> s.send("a@example.test", "Hola", "<p>x</p>"))
+            .isInstanceOf(IntegracionExternaException.class);
+        verify(sg, times(2)).api(any(Request.class));
+    }
+
+    @Test
+    void sendgridNoReintentaSiElCorreoPudoSalir() throws Exception {
+        ResendEmailService s = build("sendgrid", "", false);
+        when(sg.api(any(Request.class))).thenThrow(new java.net.SocketTimeoutException("lectura"));
+        assertThatThrownBy(() -> s.send("a@example.test", "Hola", "<p>x</p>"))
+            .isInstanceOf(IntegracionExternaException.class);
+        verify(sg).api(any(Request.class));
+
+        sg = mock(SendGrid.class);
+        ResendEmailService s500 = build("sendgrid", "", false);
+        when(sg.api(any(Request.class))).thenReturn(new Response(500, "", java.util.Map.of()));
+        assertThatThrownBy(() -> s500.send("a@example.test", "Hola", "<p>x</p>"))
+            .isInstanceOf(IntegracionExternaException.class);
+        verify(sg).api(any(Request.class));
+    }
+
+    @Test
     void perfilDevUsaNoopPorDefecto() throws Exception {
         Properties p = new Properties();
         try (var in = getClass().getResourceAsStream("/application-dev.properties")) {

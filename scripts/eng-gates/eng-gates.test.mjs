@@ -73,13 +73,12 @@ test('E1 fails when entity schema changes without migration', () => {
   const verdict = evaluateFlyway({
     changedFiles: ['Hot_click_outlet/src/main/java/com/hotclick/model/Pedido.java'],
     diffFiles,
-    actualizadoExists: true,
     skip: false,
   });
   assert.equal(verdict.ok, false);
 });
 
-test('E1 passes when migration is present and reminds Actualizado.sql', () => {
+test('E1 passes when migration is present', () => {
   const verdict = evaluateFlyway({
     changedFiles: [
       'Hot_click_outlet/src/main/java/com/hotclick/model/Pedido.java',
@@ -93,11 +92,9 @@ test('E1 passes when migration is present and reminds Actualizado.sql', () => {
       ' class Pedido {}',
       '',
     ].join('\n')),
-    actualizadoExists: true,
     skip: false,
   });
   assert.equal(verdict.ok, true);
-  assert.equal(verdict.reminders.length, 1);
 });
 
 test('E1 skips schema-less model edits', () => {
@@ -111,7 +108,6 @@ test('E1 skips schema-less model edits', () => {
       ' class Pedido {}',
       '',
     ].join('\n')),
-    actualizadoExists: true,
     skip: false,
   });
   assert.equal(verdict.ok, true);
@@ -269,6 +265,8 @@ test('E3 compila sin VITE_*, igual que el static/ que se commitea', async () => 
   const { readFileSync } = await import('node:fs');
   const flujo = readFileSync(new URL('../../.github/workflows/gate-spa.yml', import.meta.url), 'utf8');
   assert.doesNotMatch(flujo, /^\s*VITE_[A-Z_]+:/m);
+  assert.match(flujo, /runs-on: windows-latest/);
+  assert.match(flujo, /core\.autocrlf true/);
 });
 
 test('E11 requires named tests per family', () => {
