@@ -136,8 +136,8 @@ public class InvitacionEquipoService {
         nuevo.setFechaRegistro(LocalDateTime.now(Constants.ZONA_CR));
         nuevo.setEmpresa(empresa);
         nuevo.getRoles().add(rol);
-        Usuario saved = usuarioRepository.save(nuevo);
-        activarMembresia(saved, empresa, inv);
+        usuarioRepository.save(nuevo);
+        activarMembresia(nuevo, empresa, inv);
     }
 
     /**

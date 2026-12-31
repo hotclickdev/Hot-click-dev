@@ -104,10 +104,10 @@ public class PropietarioNegocioService {
             "Dueño nuevo: usuario " + u.getId() + ". Motivo: " + motivo);
         // Una invitación de dueño vieja no puede quitarle el negocio después a quien se asigna ahora.
         revocarInvitacionesDeDueno(empresa.getId());
+        // u es una entidad administrada por esta transacción: el rol nuevo se guarda al confirmar.
         if (!TraspasoPropietario.tieneRol(u, Constants.ROL_EMPRENDEDOR)) {
             u.getRoles().add(roles.findByNombreRol(Constants.ROL_EMPRENDEDOR)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Rol EMPRENDEDOR no configurado")));
-            usuarios.save(u);
         }
         traspaso.dejarComoUnicoDueno(u, empresa);
         return Map.of(RESULTADO, ASIGNADO);

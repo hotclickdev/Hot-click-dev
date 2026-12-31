@@ -45,26 +45,22 @@ public class TraspasoPropietario {
         fila.setRolEnEmpresa(CapacidadesEquipo.PROPIETARIO);
         miembros.save(fila);
 
-        List<MiembroEmpresa> anteriores = miembros.findByEmpresaIdAndEstado(empresa.getId(), 1).stream()
-            .filter(m -> CapacidadesEquipo.PROPIETARIO.equals(m.getRolEnEmpresa()))
-            .filter(m -> !nuevo.getId().equals(m.getUsuario().getId()))
-            .toList();
-        anteriores.forEach(m -> m.setRolEnEmpresa(CapacidadesEquipo.ADMIN));
-        miembros.saveAll(anteriores);
+        miembros.saveAll(FilasEquipo.degradarOtrosDuenos(
+            miembros.findByEmpresaIdAndEstado(empresa.getId(), 1), nuevo.getId()));
 
         // Dueños antiguos: sin fila en miembro_empresa, PropietarioGuard los toma como dueños por usuario.empresa.
-        miembros.saveAll(duenosSinFila(empresa.getId()).stream()
+        List<Usuario> antiguos = duenosSinFila(empresa.getId()).stream()
             .filter(u -> !nuevo.getId().equals(u.getId()))
-            .map(u -> new MiembroEmpresa(u, empresa, CapacidadesEquipo.ADMIN))
-            .toList());
+            .toList();
+        miembros.saveAll(FilasEquipo.comoAdmin(antiguos, empresa));
     }
 
     /** Vendedores con {@code usuario.empresa} en este negocio y sin ninguna fila de equipo (activa o no). */
     public List<Usuario> duenosSinFila(Long empresaId) {
-        return usuarios.findByEmpresaIdConRoles(empresaId).stream()
+        List<Usuario> vendedores = usuarios.findByEmpresaIdConRoles(empresaId).stream()
             .filter(u -> tieneRol(u, Constants.ROL_EMPRENDEDOR) && !esCuentaPlataforma(u))
-            .filter(u -> miembros.findByUsuarioIdAndEmpresaId(u.getId(), empresaId).isEmpty())
             .toList();
+        return FilasEquipo.sinFila(vendedores, miembros.findByEmpresaId(empresaId));
     }
 
     public static boolean esCuentaPlataforma(Usuario u) {
