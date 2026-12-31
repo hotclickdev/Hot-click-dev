@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.service.hacienda.MontoExacto;
 import com.hotclick.dto.OrdenCompraDTO;
 import com.hotclick.dto.OrdenCompraRespuestaDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
@@ -167,6 +168,9 @@ public class OrdenCompraService {
             }
             int cant = itemDto.getCantidad() != null ? itemDto.getCantidad() : 1;
             int precio = itemDto.getPrecioUnitario() != null ? itemDto.getPrecioUnitario() : 0;
+            if (cant < 1 || precio < 0) {
+                throw new IllegalArgumentException("La cantidad debe ser al menos 1 y el precio no puede ser negativo.");
+            }
             OrdenCompraItem item = new OrdenCompraItem();
             item.setOrden(orden);
             item.setProducto(producto);
@@ -174,7 +178,7 @@ public class OrdenCompraService {
             item.setPrecioUnitario(precio);
             item.setCantidadRecibida(0);
             orden.getItems().add(item);
-            total += cant * precio;
+            total = MontoExacto.aInt(total + (long) cant * precio);
         }
         return total;
     }

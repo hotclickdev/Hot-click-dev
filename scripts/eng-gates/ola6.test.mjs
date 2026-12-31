@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   CHUNK_WARN_BYTES,
@@ -33,7 +34,7 @@ import {
   xmlLocalNames,
   xsdRequiredElements,
 } from './ola6-lib.mjs';
-import { collectScriptThresholds, runK6Hikari } from './k6-hikari-regression.mjs';
+import { buildS6IssueBody, collectScriptThresholds, defaultK6, runK6Hikari } from './k6-hikari-regression.mjs';
 import { runBundleLintCi } from './bundle-lint-ci.mjs';
 import { runGodClassExtract } from './god-class-extract.mjs';
 import { runHaciendaXml, scanHacienda } from './hacienda-xml-drift.mjs';
@@ -54,14 +55,14 @@ describe('S6 k6 / Hikari', () => {
     assert.ok(merged.p95 <= 1500);
   });
 
-  it('niega producción y mockea si no hay secreto', () => {
+  it('niega producción y no inventa URL si no hay secreto', () => {
     assert.equal(isProductionBaseUrl('https://hotclick.lat'), true);
     assert.equal(isProductionBaseUrl('http://203.0.113.10:8080'), true);
     assert.equal(isProductionBaseUrl('http://127.0.0.1:8080'), false);
     assert.equal(isProductionBaseUrl('http://192.168.1.20:8080'), false);
     assert.equal(isProductionBaseUrl('https://hot-click-dev.onrender.com'), false);
-    const mock = resolveK6Target({});
-    assert.equal(mock.mode, 'mock');
+    const sinUrl = resolveK6Target({});
+    assert.equal(sinUrl.mode, 'sin-url');
     const refused = resolveK6Target({ K6_BASE_URL: 'https://www.hotclick.lat/api' });
     assert.equal(refused.mode, 'refused-prod');
     const staging = resolveK6Target({ K6_BASE_URL: 'https://hot-click-dev.onrender.com' });
@@ -87,14 +88,58 @@ describe('S6 k6 / Hikari', () => {
     assert.equal(parseHikariPoolSize('spring.datasource.hikari.maximum-pool-size=10\n'), 10);
   });
 
-  it('runK6Hikari abre issue sin secreto (instrucciones) y no pega prod', async () => {
-    const result = await runK6Hikari({
-      env: {},
-      smokeFn: async () => ({ p95_ms: 5, error_rate: 0, hikari_awaiting: 0, tool: 'test' }),
+  it('sin secreto o con prod negada no mide, no llama a nada y abre issue', async () => {
+    for (const env of [{}, { K6_BASE_URL: 'https://hotclick.lat' }]) {
+      const result = await runK6Hikari({
+        env,
+        smokeFn: async () => assert.fail('no debe correr smoke'),
+      });
+      assert.equal(result.measured, false);
+      assert.equal(result.shouldIssue, true);
+      assert.match(result.reason, /NO SE MIDIÓ/);
+      assert.match(buildS6IssueBody({ ...result, ranAt: 'x' }), /NO SE MIDIÓ LA APLICACIÓN/);
+    }
+  });
+
+  it('sin ninguna respuesta correcta no cuenta como medido', async () => {
+    const sinRespuesta = [
+      { p95_ms: 0, error_rate: 0, requests: 0 },
+      { p95_ms: 12, error_rate: 1, requests: 8 },
+    ];
+    for (const metrics of sinRespuesta) {
+      const result = await runK6Hikari({
+        env: { K6_BASE_URL: 'https://staging.example.test' },
+        smokeFn: async () => metrics,
+      });
+      assert.equal(result.measured, false);
+      assert.equal(result.comparison, null);
+      assert.match(result.reason, /NO SE MIDIÓ.*staging\.example\.test/);
+    }
+  });
+
+  it('k6 con umbrales cruzados (salida 99) conserva su medición', () => {
+    const spawn = (_cmd, args) => {
+      writeFileSync(args[args.indexOf('--summary-export') + 1], JSON.stringify({
+        metrics: {
+          http_reqs: { count: 30 },
+          http_req_duration: { 'p(95)': 9000 },
+          http_req_failed: { value: 0 },
+        },
+      }));
+      return { status: 99 };
+    };
+    const result = defaultK6('https://staging.example.test', 'smoke.js', spawn);
+    assert.deepEqual(result.metrics, { p95_ms: 9000, error_rate: 0, requests: 30 });
+  });
+
+  it('el comando falla cuando no midió', () => {
+    // Entorno vacío a propósito: sin URL no hay red y sin token no se toca GitHub.
+    const run = spawnSync(process.execPath, [`${REPO_ROOT}/scripts/eng-gates/k6-hikari-regression.mjs`], {
+      env: { PATH: '' },
+      encoding: 'utf8',
     });
-    assert.equal(result.target.mode, 'mock');
-    assert.equal(result.shouldIssue, true);
-    assert.match(result.reason, /K6_BASE_URL|mock/i);
+    assert.equal(run.status, 1);
+    assert.match(run.stdout, /::error title=S6 no midió/);
   });
 
   it('staging over baseline → issue; bajo baseline no', async () => {

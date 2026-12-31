@@ -2,6 +2,7 @@ package com.hotclick.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -167,6 +168,7 @@ public class PaymentCheckoutRequest {
 
         @NotNull(message = "La cantidad es requerida")
         @Min(value = 1, message = "La cantidad debe ser al menos 1")
+        @Max(value = CrearPedidoRequest.MAX_CANTIDAD, message = "La cantidad es demasiado alta")
         private Integer cantidad;
 
         /**

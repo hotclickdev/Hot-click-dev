@@ -9,6 +9,9 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  # Lunes 06:00 en Costa Rica: avisa de fallos publicados sin que haya cambios; el panel muestra esta corrida.
+  schedule:
+    - cron: '0 12 * * 1'
   workflow_dispatch:
 
 permissions:
