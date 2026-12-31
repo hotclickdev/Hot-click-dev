@@ -168,7 +168,10 @@ const SUFIJO_MINIATURA = '_t.webp'
 /** Solo las fotos de producto en WebP tienen miniatura (`ImageModerationService` guarda `<clave>_t.webp` solo para `productos/<uuid>.webp`). */
 const CLAVE_CON_MINIATURA = /^productos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i
 
-/** Fotos antiguas: solo tienen miniatura después de correr `scripts/miniaturas-fotos-antiguas.sh`. */
+/**
+ * Fotos JPG/PNG (antiguas, o nuevas de un navegador sin WebP, capturas e importaciones): solo tienen miniatura después
+ * de correr `scripts/miniaturas-fotos-antiguas.sh`, que hay que repetir de vez en cuando.
+ */
 const CLAVE_ANTIGUA = /^productos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpe?g|png)$/i
 
 /** Apagado por defecto: encenderlo sin haber generado las miniaturas solo suma un pedido fallido por foto. */
