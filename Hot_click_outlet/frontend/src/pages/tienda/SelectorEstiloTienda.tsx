@@ -42,13 +42,15 @@ type Props = {
   ayuda?: string
   /** `false` oculta la vista previa propia (cuando la pantalla ya muestra la tienda real). */
   conVistaPrevia?: boolean
+  /** Solo lectura (soporte): no se puede elegir otro patrón. */
+  soloLectura?: boolean
 }
 
 /**
  * Elección del estilo de la tienda con chips y vista previa. Solo cambia las partes de la tienda;
  * los botones y la navegación de HotClick no se tocan.
  */
-export default function SelectorEstiloTienda({ valor, onCambiar, nombreNegocio, categoria, titulo, ayuda, conVistaPrevia = true }: Props) {
+export default function SelectorEstiloTienda({ valor, onCambiar, nombreNegocio, categoria, titulo, ayuda, conVistaPrevia = true, soloLectura = false }: Props) {
   const { t } = useTranslation()
   const idTitulo = useId()
   const tema = TEMAS_TIENDA[resolverEstiloTienda(valor, categoria)]
@@ -57,6 +59,7 @@ export default function SelectorEstiloTienda({ valor, onCambiar, nombreNegocio, 
 
   /** Flechas: pasan al patrón anterior o siguiente y lo eligen (patrón de radiogroup). */
   function moverConFlechas(e: KeyboardEvent<HTMLDivElement>) {
+    if (soloLectura) return
     const paso = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
     if (paso === 0) return
     e.preventDefault()
@@ -89,8 +92,9 @@ export default function SelectorEstiloTienda({ valor, onCambiar, nombreNegocio, 
               role="radio"
               aria-checked={activo}
               tabIndex={clave === (OPCIONES.includes(valor) ? valor : '') ? 0 : -1}
+              disabled={soloLectura}
               onClick={() => onCambiar(clave)}
-              className={`flex min-h-11 flex-col gap-1.5 rounded-[12px] border bg-hc-surface p-1.5 text-left ${activo ? 'border-hc-accent ring-2 ring-hc-accent' : 'border-hc-border'}`}
+              className={`flex min-h-11 flex-col gap-1.5 rounded-[12px] border bg-hc-surface p-1.5 text-left disabled:opacity-40 ${activo ? 'border-hc-accent ring-2 ring-hc-accent' : 'border-hc-border'}`}
             >
               <MuestraPatron tema={temaOpcion} />
               <span className="px-0.5 text-xs font-medium leading-4 text-hc-text">{nombreOpcion}</span>

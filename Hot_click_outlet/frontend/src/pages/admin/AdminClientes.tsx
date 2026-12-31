@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { crmService } from '@/services/crmService'
 import { useToast } from '@/components/ui/Toast'
 import ClienteDetailModal from '@/components/admin/ClienteDetailModal'
-import { esInactivo30d, mensajeErrorCliente, type ClienteCrm } from './clientes/clientesHelpers'
+import { esInactivo30d, etiquetaCliente, mensajeErrorCliente, type ClienteCrm } from './clientes/clientesHelpers'
 import TextoMas from '@/components/ui/TextoMas'
 import type { Id } from '@/types/api'
 import { formatMiles } from '@/utils/format'
@@ -96,12 +96,15 @@ export default function AdminClientes() {
         <div className="rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"
           style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)' }}>
           <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder={t('adminClientes.phName')}
+            aria-label={t('adminClientes.phName')}
             className="px-3 py-2 rounded-lg text-sm outline-none"
             style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
           <input value={telefono} onChange={e => setTelefono(e.target.value)} placeholder={t('adminClientes.phPhone')}
+            aria-label={t('adminClientes.phPhone')}
             className="px-3 py-2 rounded-lg text-sm outline-none"
             style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
           <input value={correo} onChange={e => setCorreo(e.target.value)} placeholder={t('adminClientes.phEmail')}
+            aria-label={t('adminClientes.phEmail')}
             className="px-3 py-2 rounded-lg text-sm outline-none"
             style={{ backgroundColor: 'var(--hc-surface-2)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
           <button type="button" onClick={crear} disabled={!nombre.trim() || saving}
@@ -114,6 +117,7 @@ export default function AdminClientes() {
 
       <div className="flex flex-wrap items-center gap-3">
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('adminClientes.searchPh')}
+          aria-label={t('adminClientes.searchPh')}
           className="w-full max-w-md px-3 py-2 rounded-xl text-sm outline-none"
           style={{ backgroundColor: 'var(--hc-surface)', border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }} />
         <button type="button" onClick={() => setFiltroInactivos((v) => !v)}
@@ -137,7 +141,7 @@ export default function AdminClientes() {
           </p>
         </div>
       ) : (
-        <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--hc-border)' }}>
+        <div className="rounded-xl overflow-x-auto" style={{ border: '1px solid var(--hc-border)' }}>
           <table className="w-full text-sm">
             <thead>
               <tr style={{ backgroundColor: 'var(--hc-surface)', borderBottom: '1px solid var(--hc-border)' }}>
@@ -154,7 +158,10 @@ export default function AdminClientes() {
                     className="cursor-pointer hover:brightness-110 transition-all"
                     style={{ backgroundColor: 'var(--hc-surface)', borderTop: '1px solid var(--hc-border)' }}>
                     <td className="px-4 py-3 font-medium" style={{ color: 'var(--hc-text)' }}>
-                      {c.nombre} {c.apellidoPaterno}
+                      {/* El clic del botón sube a la fila: así se abre con teclado sin cambiar el rol de <tr>. */}
+                      <button type="button" className="text-left font-medium" aria-label={etiquetaCliente(c)}>
+                        {c.nombre} {c.apellidoPaterno}
+                      </button>
                     </td>
                     <td className="px-4 py-3 text-xs" style={{ color: 'var(--hc-muted)' }}>
                       {c.telefono}{c.correo ? ` · ${c.correo}` : ''}

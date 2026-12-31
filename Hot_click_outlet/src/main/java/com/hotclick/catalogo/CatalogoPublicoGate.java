@@ -36,4 +36,12 @@ public final class CatalogoPublicoGate {
     /** WHERE de listado (alias e): activa, visible y con membresía confirmada o sin ese estado. */
     public static final String SQL_LISTADO =
         "e.estado_empresa = 'ACTIVO' AND e.visibilidad_publica = TRUE AND e.es_prueba = FALSE AND " + NATIVA_E;
+
+    /** Igual que {@link #SQL_PRODUCTO}, en JPQL (alias {@code p}). */
+    public static final String JPQL_PRODUCTO =
+        "p.estado = 1 AND p.visibleCatalogo = TRUE AND p.vendido = FALSE";
+
+    /** Igual que {@link #SQL_LISTADO}, en JPQL (alias {@code e}). */
+    public static final String JPQL_LISTADO =
+        "e.estadoEmpresa = 'ACTIVO' AND e.visibilidadPublica = TRUE AND e.esPrueba = FALSE AND " + JPQL_E;
 }
