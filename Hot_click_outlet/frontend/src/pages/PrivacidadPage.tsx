@@ -111,7 +111,7 @@ const secciones = [
             ['Prevenir fraudes y proteger la Plataforma', 'Datos técnicos y de seguridad', 'Seguridad del servicio'],
             ['Responder con asistentes de inteligencia artificial (sección VII)', 'Mensajes y datos del negocio', 'Consentimiento y ejecución del contrato'],
             ['Recordar una compra que quedó sin terminar', 'Correo, productos del carrito', 'Consentimiento'],
-            ['Medir el uso y la publicidad', 'Navegación y avisos de compra', 'La navegación, solo con consentimiento de cookies (ver sección V)'],
+            ['Medir el uso y la publicidad', 'Navegación y avisos de compra', 'La navegación, solo con consentimiento de cookies (ver sección X)'],
             ['Cumplir obligaciones legales', 'Facturas, pagos', 'Obligación legal'],
           ]}
         />

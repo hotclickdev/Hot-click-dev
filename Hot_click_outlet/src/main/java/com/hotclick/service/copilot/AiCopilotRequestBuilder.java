@@ -2,6 +2,10 @@ package com.hotclick.service.copilot;
 
 import com.hotclick.model.AiMensaje;
 import com.hotclick.repository.AiMensajeRepository;
+import com.hotclick.utils.Constants;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -15,16 +19,25 @@ import java.util.Map;
 @Service
 public class AiCopilotRequestBuilder {
 
+    private static final Logger log = LoggerFactory.getLogger(AiCopilotRequestBuilder.class);
     private static final int HISTORY_TURNS = 8; // last N messages sent as context — bounds input tokens
 
     /**
-     * Corte de privacidad (hora de Costa Rica). Los mensajes guardados antes de esta fecha nacieron cuando las
-     * respuestas del Copiloto llevaban nombre, correo y teléfono del comprador: no se reenvían al proveedor de IA.
-     * La fecha va con margen sobre el despliegue de los alias «Cliente N»; si el despliegue se pasa, subirla antes de salir.
+     * Corte de privacidad (hora de Costa Rica): el momento en que arrancó esta versión del servidor. Los mensajes
+     * guardados antes pueden haber nacido cuando las respuestas del Copiloto llevaban nombre, correo y teléfono del
+     * comprador, así que no se reenvían al proveedor de IA. Al ser el arranque no hay fecha que acertar: cubre
+     * cualquier día de despliegue y también una vuelta atrás. El costo es que tras un reinicio el Copiloto no
+     * recuerda la charla anterior (la pantalla del negocio la sigue mostrando).
      */
-    static final LocalDateTime HISTORIAL_ENVIABLE_DESDE = LocalDateTime.of(2027, 1, 5, 0, 0);
+    static final LocalDateTime HISTORIAL_ENVIABLE_DESDE = LocalDateTime.now(Constants.ZONA_CR);
 
     @Autowired private AiMensajeRepository aiMensajeRepository;
+
+    /** Fija el corte al levantar la aplicación y no en la primera pregunta (que para entonces ya estaría guardada). */
+    @PostConstruct
+    void fijarCorte() {
+        log.info("Copiloto: el historial anterior a {} no se reenvía al proveedor de IA", HISTORIAL_ENVIABLE_DESDE);
+    }
 
     /**
      * Solo entran al prompt los mensajes del propio usuario (más los anteriores a V305 si es el dueño): el

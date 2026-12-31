@@ -10,23 +10,29 @@ import java.util.Map;
 
 /**
  * «Cliente N» en lugar del nombre: al proveedor de IA no salen nombres, correos ni teléfonos de compradores.
- * El número sale del orden por id entre los compradores del negocio, así que la misma persona tiene el mismo
- * alias en todas las herramientas que el modelo llame dentro de una respuesta.
+ * El número sale de la primera aparición de cada comprador en el negocio, así que la misma persona tiene el mismo
+ * alias en todas las herramientas y en respuestas posteriores.
  */
 @Component
 class AiCopilotAliasClientes {
 
     private static final String SIN_CUENTA = "Cliente sin cuenta";
 
-    /** Compradores del negocio y cuentas que el negocio registró (mismo universo que la lista de clientes). */
+    /**
+     * Compradores del negocio y cuentas que el negocio registró. Incluye a todos los de la lista de clientes
+     * ({@code UsuarioRepository.findClientesByEmpresa}), también a quien solo tiene un pedido de prueba: si no,
+     * saldría en la lista como «sin cuenta». Se numera por primera aparición para que un cliente nuevo no
+     * cambie el número de los anteriores.
+     */
     private static final String SQL = """
         SELECT c.id_usuario FROM (
-            SELECT fk_id_usuario_final AS id_usuario FROM hot_click_pedido_tb
-            WHERE fk_id_empresa = ? AND fk_id_usuario_final IS NOT NULL AND es_prueba = false
-            UNION
-            SELECT id_usuario FROM hot_click_usuario_tb WHERE fk_id_empresa_registro = ?
+            SELECT fk_id_usuario_final AS id_usuario, fecha_pedido AS desde FROM hot_click_pedido_tb
+            WHERE fk_id_empresa = ? AND fk_id_usuario_final IS NOT NULL
+            UNION ALL
+            SELECT id_usuario, fecha_registro AS desde FROM hot_click_usuario_tb WHERE fk_id_empresa_registro = ?
         ) c
-        ORDER BY c.id_usuario
+        GROUP BY c.id_usuario
+        ORDER BY MIN(c.desde), c.id_usuario
         """;
 
     @Autowired private JdbcTemplate jdbc;

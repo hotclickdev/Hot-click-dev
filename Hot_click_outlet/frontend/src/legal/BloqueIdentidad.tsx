@@ -25,7 +25,9 @@ export default function BloqueIdentidad({
         {sujeto} es <strong>{nombre || id.nombreComercial}</strong>
         {cedula && <>, cédula <strong>{cedula}</strong></>}
         {domicilio && <>, con domicilio en <strong>{domicilio}</strong></>}
-        . Opera con el nombre comercial <strong>{id.nombreComercial}</strong> en el sitio{' '}
+        {nombre && nombre !== id.nombreComercial
+          ? <>. Opera con el nombre comercial <strong>{id.nombreComercial}</strong> en el sitio </>
+          : <>, que opera en el sitio </>}
         <a href={id.sitio} style={{ color: 'var(--hc-accent)' }}>{id.dominio}</a>.
       </p>
       <ul>
