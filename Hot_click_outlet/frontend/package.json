@@ -16,6 +16,7 @@
     "lint:ci": "eslint src/utils/analytics.ts src/utils/ga4.ts src/utils/posthog.ts src/utils/clarity.ts src/utils/initAnalytics.ts src/utils/siteVerification.tsx src/App.tsx src/app/AppChrome.tsx src/main.tsx src/store/authStore.ts vite.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:cobertura": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test tests/smoke.spec.ts",
     "test:e2e:fullstack": "playwright test -c playwright.fullstack.config.ts",
@@ -25,7 +26,6 @@
     "@clerk/react": "~6.7.2",
     "@heroicons/react": "^2.2.0",
     "@marsidev/react-turnstile": "^1.5.3",
-    "@posthog/react": "^1.10.3",
     "@refinedev/core": "5.0.12",
     "@sentry/react": "^10.59.0",
     "@simplewebauthn/browser": "^13.3.0",
@@ -85,6 +85,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "4.1.12",
     "eslint": "^10.2.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
@@ -96,6 +97,6 @@
     "typescript-eslint": "^8.77.0",
     "vite": "8.1.7",
     "vite-plugin-pwa": "^1.3.0",
-    "vitest": "3.2.6"
+    "vitest": "4.1.12"
   }
 }

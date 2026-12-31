@@ -120,6 +120,9 @@ public class WebhookDispatcherService {
         if (port > 0 && Set.of(22, 3306, 5432, 6379, 8500, 9200, 27017).contains(port)) {
             throw new IllegalArgumentException("Puerto interno restringido: " + port);
         }
+        if (uri.getRawUserInfo() != null) {
+            throw new IllegalArgumentException("URL con credenciales no permitida: " + host);
+        }
         return uri;
     }
 

@@ -1,1 +1,0 @@
-import{Er as e}from"./arranque-B8SDJ-ww.js";function t(t){return e(Math.round(t??0))}export{t};

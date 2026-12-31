@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
+import { NAVIGATE_FALLBACK_DENYLIST } from './src/config/pwaNavigateFallback'
 
 const directorioFrontend = path.dirname(fileURLToPath(import.meta.url))
 
@@ -66,7 +67,7 @@ function aliasNsfwjs() {
  * `es.json?resto` (ver `src/i18n/textosEsResto.ts`) como módulo propio: Vite 8 no convierte un JSON con query,
  * ni al compilar ni en el servidor de desarrollo. Un export por grupo, así cada archivo compilado lleva solo los textos que nombra.
  */
-function textosEsResto() {
+export function textosEsResto() {
   const id = '\0textos-es-resto'
   const archivo = path.resolve(directorioFrontend, 'src/i18n/locales/es.json')
   return {
@@ -274,7 +275,7 @@ export default defineConfig({
         // para-negocios/: landing estática servida por Spring (LandingParaNegociosController), no es de la app.
         globIgnores: ['**/node_modules/**', 'brand/**', 'admin/**', 'email/**', 'assets/aviso-desnudez-*', 'assets/modelos/**', 'para-negocios/**'],
         // Sin esto, el SW respondería /para-negocios con el index.html de la SPA.
-        navigateFallbackDenylist: [/^\/para-negocios(\/|$)/],
+        navigateFallbackDenylist: NAVIGATE_FALLBACK_DENYLIST,
         runtimeCaching: reglasRuntimeCaching,
       },
       devOptions: {
