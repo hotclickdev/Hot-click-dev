@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { usePuede } from '@/utils/capacidades'
 import EnvioPropioCampos from './EnvioPropioCampos'
 import { errorTarifaEnvioPropio, type EnvioPropioForm } from './envioPropioHelpers'
 import { guardarEnvioPropioBodega } from './bodegasVendedorApi'
@@ -29,6 +30,7 @@ export function mensajeErrorGuardarEnvioPropio(err: unknown, generico: string): 
 
 /** Editar o apagar el envío propio de una bodega que ya existe (PUT /api/bodegas/{id}). */
 export default function EnvioPropioBodegaLista({ bodegaId, envioPropio = false, tarifa = 0 }: Props) {
+  const puedeEditar = usePuede('editar')
   const { t } = useTranslation()
   const [base, setBase] = useState<EnvioPropioForm>(() => formEnvioPropioDesdeProps(envioPropio, tarifa))
   const [valor, setValor] = useState<EnvioPropioForm>(() => formEnvioPropioDesdeProps(envioPropio, tarifa))
@@ -63,6 +65,8 @@ export default function EnvioPropioBodegaLista({ bodegaId, envioPropio = false, 
       setGuardando(false)
     }
   }
+
+  if (!puedeEditar) return null
 
   return (
     <div>
