@@ -1,7 +1,9 @@
 package com.hotclick.controller.security;
 
 import com.hotclick.model.SecurityAuditLog;
+import com.hotclick.model.Usuario;
 import com.hotclick.repository.SecurityAuditLogRepository;
+import com.hotclick.repository.SecurityUsuarioResumenRepository;
 import com.hotclick.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -24,13 +27,24 @@ class SecurityUsuariosHandler {
 
     @Autowired private SecurityAuditLogRepository auditRepo;
     @Autowired private UsuarioRepository          usuarioRepo;
+    @Autowired private SecurityUsuarioResumenRepository resumenRepo;
 
     @Transactional(readOnly = true)
     ResponseEntity<Map<String, Object>> getUsuariosSeguridadLista(int page, int size) {
         int safePage = Math.max(0, page);
-        int safeSize = Math.min(size, 50);
+        int safeSize = Math.max(1, Math.min(size, 50));
         var pageable = PageRequest.of(safePage, safeSize, Sort.by("fechaUltimoAcceso").descending());
         var usuarios = usuarioRepo.findAll(pageable);
+
+        // Una sola consulta agrupada por correo para toda la página (antes: tres consultas por usuario).
+        List<String> correos = usuarios.getContent().stream()
+            .map(Usuario::getCorreo)
+            .filter(Objects::nonNull)
+            .distinct()
+            .collect(Collectors.toList());
+        Map<String, Object[]> resumen = correos.isEmpty() ? Map.of()
+            : resumenRepo.resumenPorCorreos(correos).stream()
+                .collect(Collectors.toMap(f -> (String) f[0], f -> f));
 
         List<Map<String, Object>> result = usuarios.getContent().stream().map(u -> {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -44,11 +58,10 @@ class SecurityUsuariosHandler {
             m.put("twoFactorEnabled",  Boolean.TRUE.equals(u.getTwoFactorEnabled()));
             m.put("twoFactorMethods",  u.getTwoFactorMethods());
             m.put("roles",             u.getRoles().stream().map(r -> r.getNombreRol()).collect(Collectors.toList()));
-            long loginsOk   = auditRepo.countByEmailAndEventType(u.getCorreo(), "LOGIN_SUCCESS");
-            long loginsFail = auditRepo.countByEmailAndEventType(u.getCorreo(), "LOGIN_FAILED");
-            m.put("loginsExitosos",  loginsOk);
-            m.put("loginsFallidos",  loginsFail);
-            m.put("ipsDistintas",    auditRepo.findDistinctIpsByEmail(u.getCorreo()).size());
+            Object[] fila = u.getCorreo() != null ? resumen.get(u.getCorreo()) : null;
+            m.put("loginsExitosos",  fila != null ? ((Number) fila[1]).longValue() : 0L);
+            m.put("loginsFallidos",  fila != null ? ((Number) fila[2]).longValue() : 0L);
+            m.put("ipsDistintas",    fila != null ? ((Number) fila[3]).intValue() : 0);
             return m;
         }).collect(Collectors.toList());
 

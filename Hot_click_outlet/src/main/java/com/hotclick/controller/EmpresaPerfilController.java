@@ -35,8 +35,8 @@ public class EmpresaPerfilController {
         Long empresaId = empresaIdO403();
         if (empresaId == null) return ResponseEntity.status(403).body(ResponseDTO.error("Sin empresa asociada", java.util.Map.of("codigo", com.hotclick.exception.EmpresaRequeridaException.CODIGO)));
         Map<String, Object> perfil = empresaPerfilService.obtener(empresaId);
-        // H-103: el motivo del rechazo solo lo ve el dueño de ESTE negocio (empresaId sale de la sesión, no del request).
-        if (propietarioGuard.puedeGestionarEmpresa(empresaId)) {
+        // H-103: el motivo del rechazo solo lo ve el dueño de ESTE negocio o soporte (empresaId sale de la sesión, no del request).
+        if (propietarioGuard.puedeLeerDatosDueno(empresaId)) {
             empresaPerfilService.agregarRechazo(empresaId, perfil);
         }
         // N-029 / H-1: cédula, actividad, régimen y datos de Hacienda solo para dueño, ADMIN y soporte.
@@ -64,7 +64,7 @@ public class EmpresaPerfilController {
             empresaPerfilService.subirCertP12(empresaId, file);
             return ResponseEntity.ok(ResponseDTO.success("Certificado subido", Map.of("certSubido", true)));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[empresa/cert-p12] Error: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir el certificado"));
@@ -126,7 +126,7 @@ public class EmpresaPerfilController {
     public ResponseEntity<ResponseDTO> update(@RequestBody Map<String, String> body) {
         Long empresaId = empresaIdO403();
         if (empresaId == null) return ResponseEntity.status(403).body(ResponseDTO.error("Sin empresa asociada", java.util.Map.of("codigo", com.hotclick.exception.EmpresaRequeridaException.CODIGO)));
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario(); // LECTOR/EDITOR: solo dueño
+        if (!propietarioGuard.puedeEditarNegocio(empresaId)) return soloPropietario(); // LECTOR/EDITOR: solo dueño
         return ResponseEntity.ok(ResponseDTO.success("Perfil actualizado", empresaPerfilService.update(empresaId, body)));
     }
 
@@ -145,12 +145,12 @@ public class EmpresaPerfilController {
     public ResponseEntity<ResponseDTO> subirLogo(@RequestParam("file") MultipartFile file) {
         Long empresaId = empresaIdO403();
         if (empresaId == null) return ResponseEntity.status(403).body(ResponseDTO.error("Sin empresa asociada", java.util.Map.of("codigo", com.hotclick.exception.EmpresaRequeridaException.CODIGO)));
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario(); // LECTOR/EDITOR: solo dueño
+        if (!propietarioGuard.puedeEditarNegocio(empresaId)) return soloPropietario(); // LECTOR/EDITOR: solo dueño
         try {
             String url = empresaPerfilService.subirLogo(empresaId, file);
             return ResponseEntity.ok(ResponseDTO.success("Logo subido", url));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[empresa/logo] Error al subir logo: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir el logo"));
@@ -161,12 +161,12 @@ public class EmpresaPerfilController {
     public ResponseEntity<ResponseDTO> subirPortada(@RequestParam("file") MultipartFile file) {
         Long empresaId = empresaIdO403();
         if (empresaId == null) return ResponseEntity.status(403).body(ResponseDTO.error("Sin empresa asociada", java.util.Map.of("codigo", com.hotclick.exception.EmpresaRequeridaException.CODIGO)));
-        if (!propietarioGuard.puedeGestionarEmpresa(empresaId)) return soloPropietario(); // LECTOR/EDITOR: solo dueño
+        if (!propietarioGuard.puedeEditarNegocio(empresaId)) return soloPropietario(); // LECTOR/EDITOR: solo dueño
         try {
             String url = empresaPerfilService.subirPortada(empresaId, file);
             return ResponseEntity.ok(ResponseDTO.success("Portada subida", url));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         } catch (Exception e) {
             log.error("[empresa/portada] Error al subir portada: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al subir la portada"));

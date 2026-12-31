@@ -49,7 +49,9 @@ public class MarketplaceService {
         String termino  = StringUtils.hasText(q)       ? q.trim()       : "";
         String prov     = sanitizer.normalizeGeo(provincia);
         String cant     = sanitizer.normalizeGeo(canton);
-        int    offset   = page * size;
+        // offset con aritmética long: un valor fuera de rango da página vacía (Integer.MAX_VALUE), nunca negativo
+        long   offsetLargo = (long) page * size;
+        int    offset      = offsetLargo < 0 || offsetLargo > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) offsetLargo;
 
         List<CatalogoCardDTO> items = catalogoRepo
                 .buscarConBuyBox(termino, prov, cant, size, offset)

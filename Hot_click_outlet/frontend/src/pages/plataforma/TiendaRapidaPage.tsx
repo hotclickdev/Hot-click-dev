@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { consolaService, objetoDe } from './consola'
 import { texto } from './normalizar'
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga } from './piezas'
 import { camposDelError, erroresPaso1, motivoEnlace, type ErroresPaso1 } from './tiendaRapida'
+import { correoValido, falloCarga } from './tiendaRapidaCarga'
 import EnlaceNoVigente from './EnlaceNoVigente'
 
 type Invitacion = {
@@ -23,7 +24,8 @@ export default function TiendaRapidaPage() {
   const [motivo, setMotivo] = useState<'usado' | 'vencido' | 'noVigente'>('noVigente')
   const [acepto, setAcepto] = useState(false)
   const [invitacion, setInvitacion] = useState<Invitacion | null>(null)
-  const [estado, setEstado] = useState<'carga' | 'listo' | 'error'>('carga')
+  const [estado, setEstado] = useState<'carga' | 'listo' | 'error' | 'red'>('carga')
+  const [intentos, setIntentos] = useState(0)
   const [paso, setPaso] = useState(1)
   const [persona, setPersona] = useState('')
   const [cedula, setCedula] = useState('')
@@ -37,9 +39,23 @@ export default function TiendaRapidaPage() {
   const tokenValido = /^[A-Za-z0-9_-]{20,64}$/.test(token)
 
   useEffect(() => {
+    setMotivo('noVigente')
+    setInvitacion(null)
+    setPaso(1)
+    setPersona('')
+    setCedula('')
+    setCorreo('')
+    setTelefono('')
+    setAcepto(false)
+    setAviso('')
+    setErroresServidor({})
+    setLista(false)
     if (!tokenValido) return
+    let activo = true
+    setEstado('carga')
     consolaService.verRapida(token)
       .then((respuesta) => {
+        if (!activo) return
         const fila = objetoDe(respuesta.data)
         const datos: Invitacion = {
           negocio: texto(fila.negocio, 'Tu tienda'),
@@ -57,19 +73,27 @@ export default function TiendaRapidaPage() {
         setEstado('listo')
       })
       .catch((err: unknown) => {
+        if (!activo) return
         console.error(err)
-        setMotivo(motivoEnlace(err))
-        setEstado('error')
+        if (falloCarga(err) === 'enlace') {
+          setMotivo(motivoEnlace(err))
+          setEstado('error')
+        } else {
+          setEstado('red')
+        }
       })
-  }, [token, tokenValido])
+    return () => { activo = false }
+  }, [token, tokenValido, intentos])
+
+  const guardando = useRef(false)
 
   async function guardar() {
-    if (!invitacion) return
+    if (!invitacion || guardando.current) return
     if (Object.keys(erroresPaso1(persona, cedula)).length > 0) {
       setPaso(1)
       return
     }
-    if (!correo.includes('@')) {
+    if (!correoValido(correo)) {
       setAviso(t('negocioRapido.aceptar.correoFalta'))
       return
     }
@@ -77,6 +101,7 @@ export default function TiendaRapidaPage() {
       setAviso(t('negocioRapido.aceptar.falta'))
       return
     }
+    guardando.current = true
     setOcupado(true)
     setAviso('')
     try {
@@ -101,6 +126,7 @@ export default function TiendaRapidaPage() {
       }
       setAviso(mensajeDe(err, 'No se pudieron guardar los datos.'))
     } finally {
+      guardando.current = false
       setOcupado(false)
     }
   }
@@ -111,6 +137,16 @@ export default function TiendaRapidaPage() {
         <p className="font-display text-sm font-bold tracking-wide text-hc-blue-600">HOTCLICK</p>
         {estado === 'carga' && tokenValido && <Carga />}
         {(estado === 'error' || !tokenValido) && <EnlaceNoVigente motivo={tokenValido ? motivo : 'noVigente'} />}
+        {estado === 'red' && (
+          <section className="hc-escalon-palabra rounded-[16px] border border-hc-n-200 bg-white p-4" style={{ animationDuration: '420ms' }}>
+            <p role="alert" className="rounded-[14px] border border-hc-n-200 bg-hc-surface px-4 py-3 text-sm text-hc-n-600">
+              No pudimos abrir tu enlace. Revisá tu conexión.
+            </p>
+            <button type="button" className={`${BOTON_PRIMARIO} mt-4 w-full`} onClick={() => setIntentos((n) => n + 1)}>
+              Reintentar
+            </button>
+          </section>
+        )}
         {estado === 'listo' && invitacion && invitacion.estado === 'VENCIDA' && (
           <Aviso>{`El plazo de ${invitacion.negocio} ya se cumplió.`}</Aviso>
         )}
@@ -165,7 +201,14 @@ function Formulario(props: {
   const { invitacion, paso } = props
   return (
     <section key={paso} className="hc-escalon-palabra rounded-[16px] border border-hc-n-200 bg-white p-4" style={{ animationDuration: '420ms' }}>
-      <div className="h-1.5 overflow-hidden rounded-full bg-hc-n-100">
+      <div
+        role="progressbar"
+        aria-label="Avance"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={paso === 1 ? 50 : 100}
+        className="h-1.5 overflow-hidden rounded-full bg-hc-n-100"
+      >
         <div className="h-full rounded-full bg-hc-primary transition-all duration-500 ease-out motion-reduce:transition-none" style={{ width: paso === 1 ? '50%' : '100%' }} />
       </div>
       <h1 className="mt-4 font-display text-[28px] font-extrabold leading-8">{invitacion.negocio}</h1>
@@ -197,9 +240,9 @@ function PasoIdentidad({ persona, setPersona, cedula, setCedula, setPaso, errore
   }
   return (
     <div>
-      <Campo etiqueta="Nombre completo" valor={persona} onChange={setPersona} error={errorDe('persona')}
+      <Campo etiqueta="Nombre completo" valor={persona} onChange={setPersona} error={errorDe('persona')} autoComplete="name"
         onBlur={() => setTocado((x) => ({ ...x, persona: true }))} />
-      <Campo etiqueta="Cédula" valor={cedula} onChange={setCedula} error={errorDe('cedula')}
+      <Campo etiqueta="Cédula" valor={cedula} onChange={setCedula} error={errorDe('cedula')} inputMode="numeric" autoComplete="off"
         onBlur={() => setTocado((x) => ({ ...x, cedula: true }))} />
       <button type="button" className={`${BOTON_PRIMARIO} mt-4 w-full`} disabled={!valido} onClick={() => setPaso(2)}>Siguiente</button>
     </div>
@@ -221,8 +264,8 @@ function PasoCuenta({ correo, setCorreo, telefono, setTelefono, acepto, setAcept
   const { t } = useTranslation()
   return (
     <div>
-      <Campo etiqueta="Correo" valor={correo} onChange={setCorreo} />
-      <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} />
+      <Campo etiqueta="Correo" valor={correo} onChange={setCorreo} type="email" autoComplete="email" />
+      <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} type="tel" autoComplete="tel" />
       <p className="mt-3 text-xs text-hc-n-600">{t('negocioRapido.aceptar.claveCorreo')}</p>
       <fieldset className="mt-4 rounded-[14px] border border-hc-n-200 bg-hc-n-50 p-3">
         <legend className="px-1 font-display text-sm font-bold text-hc-n-900">{t('negocioRapido.aceptar.titulo')}</legend>
@@ -245,7 +288,7 @@ function PasoCuenta({ correo, setCorreo, telefono, setTelefono, acepto, setAcept
           <span>{t('negocioRapido.aceptar.casilla')}</span>
         </label>
       </fieldset>
-      {aviso && <p className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
+      {aviso && <p role="alert" className="mt-2 text-sm text-hc-primary-text">{aviso}</p>}
       <div className="mt-4 flex gap-2">
         <button type="button" className={BOTON_SECUNDARIO} onClick={() => setPaso(1)} disabled={ocupado}>Atrás</button>
         <button type="button" className={`${BOTON_PRIMARIO} flex-1`} onClick={onGuardar} disabled={ocupado || !acepto}>
@@ -270,27 +313,31 @@ function Listo({ negocio, correo }: { negocio: string; correo: string }) {
   )
 }
 
-function Campo({ etiqueta, valor, onChange, secreto = false, error, onBlur }: Readonly<{
+function Campo({ etiqueta, valor, onChange, secreto = false, error, onBlur, type, autoComplete, inputMode }: Readonly<{
   etiqueta: string
   valor: string
   onChange: (valor: string) => void
   secreto?: boolean
   error?: string
   onBlur?: () => void
+  type?: string
+  autoComplete?: string
+  inputMode?: 'numeric'
 }>) {
   const id = `campo-${etiqueta.toLowerCase().replace(/\W+/g, '-')}`
   return (
     <label className="mt-3 block text-xs font-semibold text-hc-n-600">
       {etiqueta}
       <input
-        type={secreto ? 'password' : 'text'}
+        type={secreto ? 'password' : type ?? 'text'}
+        inputMode={inputMode}
         value={valor}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        autoComplete={secreto ? 'new-password' : 'on'}
-        className={`mt-1 h-12 w-full rounded-xl border px-3 text-sm outline-none focus:border-hc-blue-600 focus:ring-2 focus:ring-hc-blue-100 ${error ? 'border-hc-red-500' : 'border-hc-n-200'}`}
+        autoComplete={autoComplete ?? (secreto ? 'new-password' : 'on')}
+        className={`mt-1 h-12 w-full rounded-xl border px-3 text-base sm:text-sm outline-none focus:border-hc-blue-600 focus:ring-2 focus:ring-hc-blue-100 ${error ? 'border-hc-red-500' : 'border-hc-n-200'}`}
       />
       {error && <span id={`${id}-error`} role="alert" className="mt-1 block text-xs font-normal text-hc-red-600">{error}</span>}
     </label>

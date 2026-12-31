@@ -17,7 +17,11 @@ function aplicarMetaThemeColor(tema: 'dark' | 'light') {
  */
 export default function HtmlClassManager() {
   const { pathname } = useLocation()
-  const { theme, fontSize, highContrast, reduceMotion, language } = useUiStore()
+  const theme = useUiStore((s) => s.theme)
+  const fontSize = useUiStore((s) => s.fontSize)
+  const highContrast = useUiStore((s) => s.highContrast)
+  const reduceMotion = useUiStore((s) => s.reduceMotion)
+  const language = useUiStore((s) => s.language)
   const [liveMessage, setLiveMessage] = useState('')
   // Idioma ya anunciado: solo se avisa un cambio real (el doble efecto de StrictMode o la carga no anuncian).
   const idiomaAnunciado = useRef(language)

@@ -18,4 +18,7 @@ describe('BAJO 360 px: pie fijo del carrito', () => {
     expect(html).toMatch(/class="sticky bottom-0 z-40 flex /)
     expect(html).not.toContain('aria-hidden')
   })
+  it('deja libre la zona segura inferior (barra de gestos) sin cambiar el relleno base', () => {
+    expect(pintar()).toContain('pb-[calc(24px+env(safe-area-inset-bottom,0px))]')
+  })
 })
