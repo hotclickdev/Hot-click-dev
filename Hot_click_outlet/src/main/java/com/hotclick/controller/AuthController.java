@@ -26,6 +26,19 @@ public class AuthController {
     @Autowired private com.hotclick.service.auth.ReenvioVerificacionService reenvioVerificacionService;
     @Autowired private com.hotclick.service.auth.CerrarTodasSesionesHandler cerrarTodasSesionesHandler;
     @Autowired private com.hotclick.service.auth.AuthElevarAdminHandler elevarAdminHandler;
+    @Autowired private com.hotclick.service.auth.MisSesionesHandler misSesionesHandler;
+
+    // ── Sesiones abiertas (bajo /refresh para que viaje la cookie y se sepa cuál es este equipo) ──
+
+    @GetMapping("/refresh/sesiones")
+    public ResponseEntity<ResponseDTO> misSesiones(HttpServletRequest request) {
+        return misSesionesHandler.listar(request);
+    }
+
+    @PostMapping("/refresh/sesiones/{id}/cerrar")
+    public ResponseEntity<ResponseDTO> cerrarSesionPropia(@PathVariable Long id, HttpServletRequest request) {
+        return misSesionesHandler.cerrar(id, request);
+    }
 
     // ── Entrar como administrador desde la sesión de comprador (cuenta ADMIN/staff, 2FA de app) ──
 

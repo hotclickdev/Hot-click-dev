@@ -4,6 +4,7 @@ import com.hotclick.utils.Constants;
 import com.hotclick.model.RefreshToken;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.RefreshTokenRepository;
+import com.hotclick.security.EtiquetaDispositivo;
 import com.hotclick.security.SecurityEventSeverity;
 import com.hotclick.security.SecurityEventType;
 import jakarta.servlet.http.Cookie;
@@ -52,6 +53,8 @@ public class RefreshTokenService {
     public static final String MOTIVO_LIMITE = "LIMITE_DISPOSITIVOS";
     /** Mismo valor que escribe {@code RefreshTokenRepository.revokeAllByUsuario}. */
     public static final String MOTIVO_TODAS = "TODAS";
+    /** El usuario cerró esa sesión desde la lista de «Sesiones abiertas». */
+    public static final String MOTIVO_CERRADA = "CERRADA_POR_USUARIO";
     /** Código en el 401 del refresh para que el SPA explique por qué se cerró la sesión. */
     public static final String CODIGO_OTRO_DISPOSITIVO = "SESION_OTRO_DISPOSITIVO";
 
@@ -124,6 +127,10 @@ public class RefreshTokenService {
             // H-41: lo cerró el límite de dispositivos, no es un robo; no se tocan las otras sesiones.
             throw new SesionCerradaPorOtroDispositivoException();
         }
+        if (existing.isRevoked() && !existing.isExpired() && MOTIVO_CERRADA.equals(existing.getMotivoRevocacion())) {
+            // La cerró su dueño desde otro equipo: tampoco es reuso.
+            throw new IllegalStateException("Cerraste esta sesión desde otro equipo. Iniciá sesión de nuevo.");
+        }
         if (existing.isRevoked() && !existing.isExpired()) {
             Usuario usuario = existing.getUsuario();
             LocalDateTime now = LocalDateTime.now(Constants.ZONA_CR);
@@ -137,6 +144,35 @@ public class RefreshTokenService {
 
         marcarRevocado(existing, MOTIVO_ROTADO, LocalDateTime.now(Constants.ZONA_CR));
         return persistNew(existing.getUsuario(), existing.getEmpresaActivaId());
+    }
+
+    /** Sesión abierta tal como se le muestra a su dueño. No lleva el token ni su hash. */
+    public record SesionAbierta(Long id, String dispositivo, String ultimaActividad, boolean actual) {}
+
+    /** Sesiones vivas del usuario, la más reciente primero. {@code rawActual} es la cookie de este equipo. */
+    @Transactional(readOnly = true)
+    public List<SesionAbierta> listarAbiertas(Usuario usuario, String rawActual) {
+        String hashActual = rawActual == null ? null : hashToken(rawActual);
+        return repo.findActivasByUsuario(usuario, LocalDateTime.now(Constants.ZONA_CR)).stream()
+            .map(rt -> new SesionAbierta(
+                rt.getId(),
+                rt.getDispositivo(),
+                // Cada renovación emite una fila nueva, así que su emisión es la última actividad.
+                rt.getExpiresAt().minusDays(REFRESH_EXPIRY_DAYS).atZone(Constants.ZONA_CR).toOffsetDateTime().toString(),
+                rt.getToken().equals(hashActual)))
+            .sorted((a, b) -> Long.compare(b.id(), a.id()))
+            .toList();
+    }
+
+    /** Cierra una sesión propia. False si no existe, no es del usuario o ya no estaba abierta. */
+    @Transactional
+    public boolean cerrarUna(Usuario usuario, Long id) {
+        LocalDateTime now = LocalDateTime.now(Constants.ZONA_CR);
+        boolean abierta = repo.findActivasByUsuario(usuario, now).stream().anyMatch(rt -> rt.getId().equals(id));
+        if (abierta) {
+            repo.revocarPorIds(List.of(id), MOTIVO_CERRADA, now);
+        }
+        return abierta;
     }
 
     @Transactional(readOnly = true)
@@ -235,11 +271,17 @@ public class RefreshTokenService {
         rt.setRawToken(raw);
         rt.setUsuario(usuario);
         rt.setEmpresaActivaId(empresaActivaId);
+        rt.setDispositivo(dispositivoDeEstaPeticion());
         rt.setExpiresAt(LocalDateTime.now(Constants.ZONA_CR).plusDays(REFRESH_EXPIRY_DAYS));
         RefreshToken saved = repo.save(rt);
         saved.setRawToken(raw);
         attachCookieToCurrentResponse(raw);
         return saved;
+    }
+
+    private static String dispositivoDeEstaPeticion() {
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        return attrs == null ? null : EtiquetaDispositivo.de(attrs.getRequest().getHeader(HttpHeaders.USER_AGENT));
     }
 
     private void attachCookieToCurrentResponse(String rawToken) {

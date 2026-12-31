@@ -58,6 +58,8 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/auth/reenviar-codigo-negocio",
         "POST /api/auth/reenviar-verificacion",
         "POST /api/auth/refresh",
+        // Cuenta propia: cierra una sesión del usuario del token. Un LECTOR puede cerrar las suyas.
+        "POST /api/auth/refresh/sesiones/{id}/cerrar",
         "POST /api/auth/register",
         "POST /api/auth/registro-empresa",
         "POST /api/auth/reset-password",

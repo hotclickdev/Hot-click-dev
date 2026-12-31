@@ -62,6 +62,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     private static final Pattern RUTAS_CUENTA_PROPIA_SOPORTE = Pattern.compile(
         "^/api/auth/(cambiar-negocio|seleccionar-empresa|nuevo-negocio|upgrade-emprendedor|registro-empresa|change-password|cerrar-todas-sesiones)$"
             + "|^/api/auth/2fa(/.*)?$|^/api/auth/webauthn/(register(/.*)?|credentials(/.*)?)$"
+            + "|^/api/auth/refresh/sesiones(/.*)?$"
             + "|^/api/cuenta/cierre$|^/api/usuarios/\\d+$|^/api/telegram/vincular$|^/api/equipo-invitaciones/aceptar$");
     static final String CODIGO_CUENTA_PROPIA = "IMPERSONACION_CUENTA_PROPIA";
     static final String MSG_CUENTA_PROPIA =
@@ -175,7 +176,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         "^/api/auth/(cambiar-negocio|mis-negocios|seleccionar-empresa|nuevo-negocio|upgrade-emprendedor"
             + "|registro-empresa|change-password|cerrar-todas-sesiones)$"
             + "|^/api/auth/2fa(/.*)?$|^/api/auth/webauthn/(register(/.*)?|credentials(/.*)?)$"
-            + "|^/api/impersonacion(/.*)?$|^/api/cuenta/cierre$");
+            + "|^/api/impersonacion(/.*)?$|^/api/cuenta/cierre$|^/api/auth/refresh/sesiones(/.*)?$");
     static final String CODIGO_SESION_COMPRADOR = "SESION_COMPRADOR";
     static final String MSG_SESION_COMPRADOR =
         "Estás como comprador. Para administrar o cambiar la seguridad de tu cuenta, entrá a administrar desde Mi cuenta.";

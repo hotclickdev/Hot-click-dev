@@ -11,6 +11,6 @@ export {
   membresiaVenta, mensualidadEmprendedor, metodosCobro, misPedidos, multiImagePicker, negocioRapido, nosotros,
   ocasionPagina, ocasionesAdmin, orders, panelPlataforma, paquetesInventario, payment, pedidoDetalle, pedidosVendedor, pos, productoVendedor,
   profile, recuperarCarrito, reembolsoAdmin, reembolsoAdminUi, register, repartidorCobroQr, repartidorRuta,
-  retiroTienda, revisarTestimonio, rutasRepartoAdmin, seoProvincia, solicitudes, suspension, tienda, tiendaEstilo,
+  retiroTienda, revisarTestimonio, rutasRepartoAdmin, seoProvincia, sesionesAbiertas, solicitudes,suspension, tienda, tiendaEstilo,
   trialTarjeta, walletMovimientos, wishlist,
 } from './locales/es.json?resto'
