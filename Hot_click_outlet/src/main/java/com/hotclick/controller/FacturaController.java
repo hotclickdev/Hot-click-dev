@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.dto.ComprobanteEmitido;
+import com.hotclick.dto.ComprobantePorRevisar;
 import com.hotclick.model.ComprobanteFiscal;
 import com.hotclick.service.FacturacionService;
 import com.hotclick.service.facturacion.FacturaConsultaService;
@@ -82,6 +83,19 @@ public class FacturaController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta) {
         exigirLectura();
         return ResponseEntity.ok(consultaService.listar(page, size, estado, fechaDesde, fechaHasta));
+    }
+
+    /** Lista de revisión del admin de HotClick: comprobantes de ventas canceladas, anuladas o devueltas. */
+    @GetMapping("/por-revisar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Page<ComprobantePorRevisar>> porRevisar(
+            @RequestParam(defaultValue = "0")  int page,
+            @RequestParam(defaultValue = "20") int size) {
+        if (!companyScope.isAdminIT()) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                "Solo el admin de HotClick puede ver esta lista.");
+        }
+        return ResponseEntity.ok(consultaService.porRevisar(page, size));
     }
 
     @GetMapping("/{id}")
