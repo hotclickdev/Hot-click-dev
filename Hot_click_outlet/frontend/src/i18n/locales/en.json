@@ -4054,6 +4054,7 @@
       "limpiar": "Clear",
       "limpiarFactura": "Clear ticket",
       "facturaAria": "Ticket",
+      "quitarProducto": "Remove {{nombre}}",
       "vacio": "Tap a product to add it to the ticket",
       "descuentoColon": "Discount ₡",
       "descuentoTope": "The discount can't exceed the subtotal (₡{{max}}). We capped it at that amount.",
@@ -5252,7 +5253,15 @@
     "error": "The order could not be marked as shipped.",
     "titulo": "Send order",
     "tituloPedido": "Order",
-    "cargando": "Loading order…"
+    "cargando": "Loading order…",
+    "confirmarPago": "Confirm payment received",
+    "confirmar": {
+      "pago": "Did you already receive {{monto}} for this order? Check your account before confirming: this can't be undone.",
+      "pagoSi": "Yes, the payment arrived",
+      "cobro": "Did you collect {{monto}} in cash and hand over the order? This can't be undone.",
+      "cobroSi": "Yes, collected and delivered",
+      "volver": "No, go back"
+    }
   },
   "cuenta": {
     "hola": "Hi, {{nombre}}",

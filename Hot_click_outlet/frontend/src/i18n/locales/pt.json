@@ -4054,6 +4054,7 @@
       "limpiar": "Limpar",
       "limpiarFactura": "Limpar fatura",
       "facturaAria": "Fatura",
+      "quitarProducto": "Remover {{nombre}}",
       "vacio": "Toque em um produto para adicioná-lo à fatura",
       "descuentoColon": "Desconto ₡",
       "descuentoTope": "O desconto não pode passar do subtotal (₡{{max}}). Deixamos nesse máximo.",
@@ -5252,7 +5253,15 @@
     "error": "Não foi possível marcar o pedido como enviado.",
     "titulo": "Enviar pedido",
     "tituloPedido": "Pedido",
-    "cargando": "Carregando pedido…"
+    "cargando": "Carregando pedido…",
+    "confirmarPago": "Confirmar pagamento recebido",
+    "confirmar": {
+      "pago": "Você já recebeu {{monto}} deste pedido? Confira sua conta antes de confirmar: não dá para desfazer.",
+      "pagoSi": "Sim, o pagamento chegou",
+      "cobro": "Você já cobrou {{monto}} em dinheiro e entregou o pedido? Não dá para desfazer.",
+      "cobroSi": "Sim, cobrei e entreguei",
+      "volver": "Não, voltar"
+    }
   },
   "cuenta": {
     "hola": "Olá, {{nombre}}",
