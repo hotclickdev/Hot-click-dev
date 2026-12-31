@@ -339,7 +339,7 @@ export function scanTenantDiff(diffFiles) {
             title: clearlyUnsafe
               ? 'Nuevo endpoint parece usar findById(id) de un id de cliente sin filtro de empresa'
               : 'findById/getById sin empresaId en el hunk — riesgo IDOR si el id viene del cliente',
-            hint: 'Preferí findByIdAndEmpresaId(id, empresaId) o CompanyScope.assertCanAccess. Ver DEVELOPER_GOLDEN_RULES.md y IDORCrosstenantAttackTest / F28TenantIsolationTest.',
+            hint: 'Preferí findByIdAndEmpresaId(id, empresaId) o CompanyScope.assertCanAccess. Ver docs/architecture/DEVELOPER_GOLDEN_RULES.md y IDORCrosstenantAttackTest / F28TenantIsolationTest.',
           });
         }
 

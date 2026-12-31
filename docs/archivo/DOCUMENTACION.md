@@ -297,7 +297,7 @@ Hot_click_outlet/
 
 ## 9. Cumplimiento Legal (Ley N.° 8968)
 
-Ver reporte completo en [docs/COMPLIANCE.md](docs/COMPLIANCE.md) y los 8 documentos legales en [docs/legal/](docs/legal/).
+Ver reporte completo en [docs/COMPLIANCE.md](../COMPLIANCE.md) y los 8 documentos legales en [docs/legal/](../legal/).
 
 ### Mecanismo de consentimiento
 
