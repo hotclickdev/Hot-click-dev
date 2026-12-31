@@ -4,9 +4,12 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { authService } from '@/services/authService'
 import { sesionesDe, fechaSesion, type SesionAbierta } from './sesionesHelpers'
 
-type Estado = 'cargando' | 'lista' | 'error'
+type Estado = 'cargando' | 'lista' | 'error' | 'oculto'
 
-/** «Sesiones abiertas»: cada equipo con la cuenta abierta, con opción de cerrarlo (menos este). */
+/**
+ * «Sesiones abiertas»: cada equipo con la cuenta abierta, con opción de cerrarlo (menos este).
+ * Si el servidor responde 403 (comprador de una cuenta elevada o soporte) la sección no se muestra.
+ */
 export default function SesionesAbiertas() {
   const { t, i18n } = useTranslation()
   const [sesiones, setSesiones] = useState<SesionAbierta[]>([])
@@ -24,7 +27,9 @@ export default function SesionesAbiertas() {
         setSesiones(sesionesDe(data))
         setEstado('lista')
       })
-      .catch(() => { if (activo) setEstado('error') })
+      .catch((e: { response?: { status?: number } }) => {
+        if (activo) setEstado(e.response?.status === 403 ? 'oculto' : 'error')
+      })
     return () => { activo = false }
   }, [marca])
 
@@ -42,6 +47,8 @@ export default function SesionesAbiertas() {
       setMarca((n) => n + 1)
     }
   }
+
+  if (estado === 'oculto') return null
 
   return (
     <>
