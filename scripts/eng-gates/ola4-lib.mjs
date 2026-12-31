@@ -316,6 +316,7 @@ export function looksLikePlaceholder(value) {
   if (/^(placeholder|changeme|your-|xxx+|dummy|example|redacted|\*{3,}|<[^>]+>|\$\{|test-secret-for-ci|whsec_placeholder|ci-mock|pk_test_placeholder)$/i.test(v)) {
     return true;
   }
+  if (/^REEMPLAZA_[A-Z0-9_]+$/.test(v)) return true;
   if (/\[PASSWORD\]|\[PROJECT_REF\]|\[YOUR_|<password>|your-password/i.test(v)) return true;
   if (/@127\.0\.0\.1|@localhost\b/i.test(v) && /:(drill|pass|password|user|test)@/i.test(v)) return true;
   return false;

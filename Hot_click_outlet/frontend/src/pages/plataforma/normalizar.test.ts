@@ -35,6 +35,10 @@ describe('consola de plataforma', () => {
     expect(destinoPlataformaDesdeAdmin('/admin/empresas/no')).toBe('/plataforma/negocios')
     expect(destinoPlataformaDesdeAdmin('/admin/pagos')).toBe('/plataforma/dinero/cobros')
     expect(destinoPlataformaDesdeAdmin('/admin/crm')).toBe('/plataforma/crm')
+    expect(destinoPlataformaDesdeAdmin('/admin/pedidos')).toBe('/plataforma/pedidos')
+    expect(destinoPlataformaDesdeAdmin('/admin/pedidos/9')).toBe('/plataforma/pedidos')
+    expect(destinoPlataformaDesdeAdmin('/admin/recolecciones')).toBe('/plataforma/operacion')
+    expect(destinoPlataformaDesdeAdmin('/admin/encargos')).toBe('/plataforma/operacion/encargos')
     expect(destinoPlataformaDesdeAdmin('/admin/pos')).toBe('/plataforma')
   })
 
