@@ -10,9 +10,11 @@ import com.hotclick.model.ContenidoSubida;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.ImagenModerada;
 import com.hotclick.model.Producto;
+import com.hotclick.repository.AuditoriaAdminRepository;
 import com.hotclick.repository.ContenidoRepository;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.ProductoRepository;
+import com.hotclick.service.AuditoriaAdminRegistroService;
 import com.hotclick.service.ImageModerationService;
 import com.hotclick.service.TextModerationService;
 import com.hotclick.service.contacto.ContactoPublicoService;
@@ -46,6 +48,8 @@ import java.util.stream.Collectors;
  *   <li>Los productos relacionados tienen que ser del mismo negocio.</li>
  *   <li>El estado lo decide el servidor: el vendedor solo pide publicar; nunca se publica algo con una foto o un video
  *       en revisión.</li>
+ *   <li>Después de un rechazo, todo lo que ese negocio pida publicar pasa por un admin durante
+ *       {@value #DIAS_REVISION_TRAS_RECHAZO} días, aunque sea un contenido nuevo.</li>
  *   <li>Lo público es solo PUBLICADO de tiendas visibles.</li>
  * </ul>
  * Los textos del vendedor se guardan tal cual; si alguna vez llegan a una IA, deben pasar por {@code DatosNoConfiables}.
@@ -56,6 +60,9 @@ public class ContenidoService {
     public static final String MENSAJE_EN_REVISION = "En revisión, te avisamos";
     static final String MENSAJE_TEXTO_NO_PERMITIDO = "El contenido de la publicación no está permitido en la plataforma";
 
+    /** Lo mismo que se conserva la auditoría ({@code DataRetentionScheduler}). */
+    static final int DIAS_REVISION_TRAS_RECHAZO = 90;
+
     private final ContenidoRepository repo;
     private final EmpresaRepository empresaRepository;
     private final ProductoRepository productoRepository;
@@ -65,12 +72,13 @@ public class ContenidoService {
     private final AlmacenVideoContenido almacenVideo;
     private final ContenidoPersistencia persistencia;
     private final ContenidoSubidaService subidas;
+    private final AuditoriaAdminRepository auditoria;
 
     public ContenidoService(ContenidoRepository repo, EmpresaRepository empresaRepository,
                             ProductoRepository productoRepository, ImageModerationService moderacion,
                             TextModerationService textModeration, ContactoPublicoService contactoPublico,
                             AlmacenVideoContenido almacenVideo, ContenidoPersistencia persistencia,
-                            ContenidoSubidaService subidas) {
+                            ContenidoSubidaService subidas, AuditoriaAdminRepository auditoria) {
         this.repo = repo;
         this.empresaRepository = empresaRepository;
         this.productoRepository = productoRepository;
@@ -80,6 +88,7 @@ public class ContenidoService {
         this.almacenVideo = almacenVideo;
         this.persistencia = persistencia;
         this.subidas = subidas;
+        this.auditoria = auditoria;
     }
 
     // ── Fotos ─────────────────────────────────────────────────────────────────
@@ -162,8 +171,8 @@ public class ContenidoService {
         boolean fotoEnRevision = c.getImagenes().stream().anyMatch(ImageModerationService::esUrlEnRevision);
         boolean algoEnRevision = fotoEnRevision || c.isVideoEnRevision();
         if (Contenido.PUBLICADO.equals(c.getEstado()) && c.getPublicadoEn() != null && !algoEnRevision) return vista(c);
-        // Con motivo = ya lo rechazó un admin: no vuelve a publicarse sin que lo apruebe.
-        boolean necesitaAdmin = algoEnRevision || c.getMotivo() != null;
+        // Con motivo = ya lo rechazó un admin. La auditoría cubre la copia y el borrar y volver a crear.
+        boolean necesitaAdmin = algoEnRevision || c.getMotivo() != null || tuvoRechazoReciente(empresaId);
         if (Contenido.EN_REVISION.equals(c.getEstado()) && necesitaAdmin) return vista(c);
         if (necesitaAdmin) {
             c.setEstado(Contenido.EN_REVISION);
@@ -173,6 +182,12 @@ public class ContenidoService {
             c.setPublicadoEn(LocalDateTime.now(Constants.ZONA_CR));
         }
         return vista(persistencia.guardar(c));
+    }
+
+    /** Se mira en la auditoría, que el vendedor no puede borrar. */
+    private boolean tuvoRechazoReciente(Long empresaId) {
+        return auditoria.existsByEmpresaIdAndAccionAndFechaAfter(empresaId, AuditoriaAdminRegistroService.CONTENIDO_RECHAZADO,
+            LocalDateTime.now(Constants.ZONA_CR).minusDays(DIAS_REVISION_TRAS_RECHAZO));
     }
 
     private Contenido propio(Long empresaId, Long id) {
