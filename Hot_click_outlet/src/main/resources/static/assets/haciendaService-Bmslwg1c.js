@@ -1,1 +1,0 @@
-import{yt as e}from"./arranque-DdfMoz8l.js";var t={getContribuyente:t=>e.get(`/hacienda/contribuyente/${t}`)};export{t};

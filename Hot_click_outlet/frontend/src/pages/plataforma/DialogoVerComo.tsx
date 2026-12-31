@@ -9,8 +9,6 @@ import type { AuthResponse } from '@/types/auth'
 import { prefijoPorPlan } from '@/utils/planPaths'
 import { BOTON_PRIMARIO, CAMPO } from './piezas'
 
-const FALLO = 'No se pudo entrar como ese negocio.'
-
 type Props = Readonly<{ id: string; plan: string; abierto: boolean; onCerrar: () => void }>
 
 /** Pide el motivo una sola vez y entra a «Ver como el negocio» ya en modo escritura. */
@@ -29,21 +27,21 @@ export function DialogoVerComo({ id, plan, abierto, onCerrar }: Props) {
     try {
       const { data } = await adminService.impersonarEmpresa(id, motivo.trim())
       if (!esSesion(data)) {
-        setError(FALLO)
+        setError(t('impersonacion.errorEntrar'))
         return
       }
       useAuthStore.getState().impersonar(data)
       navigate(prefijoPorPlan(plan))
     } catch (err) {
       console.error(err)
-      setError(mensajeDe(err, FALLO))
+      setError(mensajeDe(err, t('impersonacion.errorEntrar')))
     } finally {
       setEntrando(false)
     }
   }
 
   return (
-    <Modal open={abierto} onClose={onCerrar} title="Ver como el negocio" size="sm">
+    <Modal open={abierto} onClose={onCerrar} title={t('impersonacion.verComoTitulo')} size="sm">
       <form
         className="flex flex-col gap-3 text-sm"
         onSubmit={(e) => {
@@ -67,7 +65,7 @@ export function DialogoVerComo({ id, plan, abierto, onCerrar }: Props) {
         </p>
         {error && <p role="alert" className="text-sm font-semibold text-hc-primary-text">{error}</p>}
         <button type="submit" className={BOTON_PRIMARIO} disabled={!valido || entrando}>
-          {entrando ? 'Entrando…' : 'Entrar al negocio'}
+          {entrando ? t('impersonacion.entrando') : t('impersonacion.entrar')}
         </button>
       </form>
     </Modal>
