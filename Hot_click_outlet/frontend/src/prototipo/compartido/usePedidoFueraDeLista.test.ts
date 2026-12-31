@@ -15,7 +15,10 @@ const entidad = {
 }
 
 describe('pedido que ya no viene en el listado', () => {
-  beforeEach(() => vi.mocked(orderService.getById).mockReset())
+  // Con llaves: si el gancho devolviera el mock, vitest lo llamaría como limpieza al terminar la prueba.
+  beforeEach(() => {
+    vi.mocked(orderService.getById).mockReset()
+  })
 
   it('lee comprador y productos de la entidad', () => {
     const pedido = pedidoDesdeEntidad(entidad)
