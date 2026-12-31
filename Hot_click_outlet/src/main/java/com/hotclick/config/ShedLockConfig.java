@@ -14,7 +14,7 @@ import javax.sql.DataSource;
  * Distributed lock para @Scheduled cuando hay más de una instancia.
  *
  * Sin ShedLock, cada instancia ejecutaría el cron por su cuenta:
- * 3 instancias =3 ejecuciones del mismo job = emails triplicados, datos duplicados.
+ * 3 instancias = 3 ejecuciones del mismo job = emails triplicados, datos duplicados.
  *
  * usingDbTime(): usa el reloj del servidor PostgreSQL para evitar drift entre pods.
  *
