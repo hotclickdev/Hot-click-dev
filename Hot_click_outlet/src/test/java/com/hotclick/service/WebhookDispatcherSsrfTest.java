@@ -173,6 +173,67 @@ class WebhookDispatcherSsrfTest {
             });
     }
 
+    // ── Casos error: bypass de SSRF ───────────────────────────────────────────
+
+    @Test
+    @DisplayName("URL con credenciales user:pass@ → bloqueada")
+    void userInfo_blocked() {
+        assertThatThrownBy(() ->
+            WebhookDispatcherService.validateWebhookUrl("https://user:pass@webhook.site/abc123"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("credenciales");
+    }
+
+    @Test
+    @DisplayName("CGNAT 100.64.0.1 → bloqueado")
+    void cgnat_blocked() {
+        assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://100.64.0.1/hook"))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("ULA IPv6 fd00::1 → bloqueado")
+    void ipv6Ula_blocked() {
+        assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://[fd00::1]/hook"))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("IPv4-mapped ::ffff:127.0.0.1 → bloqueado")
+    void ipv4MappedLoopback_blocked() {
+        assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://[::ffff:127.0.0.1]/hook"))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("0.0.0.1 → bloqueado")
+    void unspecifiedRange_blocked() {
+        assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://0.0.0.1/hook"))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Multicast 224.0.0.1 → bloqueado")
+    void multicast_blocked() {
+        assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://224.0.0.1/hook"))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("NAT64 64:ff9b::127.0.0.1 → bloqueado")
+    void nat64Loopback_blocked() {
+        assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://[64:ff9b::127.0.0.1]/hook"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("privada");
+    }
+
+    @Test
+    @DisplayName("6to4 con IPv4 embebida privada → bloqueado")
+    void sixToFour_blocked() {
+        assertThatThrownBy(() -> WebhookDispatcherService.validateWebhookUrl("http://[2002:7f00:0001::]/hook"))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
     // ── Caso error: URL nula o vacía ──────────────────────────────────────────
 
     @Test
