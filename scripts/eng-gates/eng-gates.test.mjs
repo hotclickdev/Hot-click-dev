@@ -269,6 +269,8 @@ test('E3 compila sin VITE_*, igual que el static/ que se commitea', async () => 
   const { readFileSync } = await import('node:fs');
   const flujo = readFileSync(new URL('../../.github/workflows/gate-spa.yml', import.meta.url), 'utf8');
   assert.doesNotMatch(flujo, /^\s*VITE_[A-Z_]+:/m);
+  assert.match(flujo, /runs-on: windows-latest/);
+  assert.match(flujo, /core\.autocrlf true/);
 });
 
 test('E11 requires named tests per family', () => {

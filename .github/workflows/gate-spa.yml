@@ -20,9 +20,16 @@ permissions:
 jobs:
   spa:
     name: E3 Artefactos static/ vs frontend/src
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Windows con CRLF, como se compila el static/ commiteado: en Linux cambian colores del CSS y saltos en el JS.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Saltos de línea como en Windows
+        run: git config --global core.autocrlf true
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
