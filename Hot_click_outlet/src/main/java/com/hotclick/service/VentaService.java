@@ -60,6 +60,7 @@ public class VentaService {
         }
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Empresa no encontrada", "empresaId=" + empresaId));
+        exigirCarritoDelNegocio(dto.getCarritoId(), empresaId);
 
         boolean desdeCarrito = dto.getCarritoId() != null;
         Usuario usuario      = resolverUsuario(dto, correoOperador);
@@ -235,6 +236,19 @@ public class VentaService {
                 movimientoStockRepository.save(ultimo);
             }
         });
+    }
+
+    /** El carrito de origen debe existir y ser del negocio; inexistente y ajeno dan el mismo 404. */
+    private void exigirCarritoDelNegocio(Long carritoId, Long empresaId) {
+        if (carritoId == null) return;
+        boolean delNegocio = carritoRepository.findById(carritoId)
+            .map(Carrito::getEmpresa)
+            .map(Empresa::getId)
+            .filter(empresaId::equals)
+            .isPresent();
+        if (!delNegocio) {
+            throw new RecursoNoEncontradoException("Carrito no encontrado");
+        }
     }
 
     private void convertirCarrito(Long carritoId, String numeroPedido) {
