@@ -1,1 +1,0 @@
-import{I as e}from"./arranque-CCNnL3bs.js";var t=e;export{t};

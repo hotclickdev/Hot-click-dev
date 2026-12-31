@@ -237,4 +237,13 @@ class OnvoPagoVerificacionTest {
         assertThat(provider.registrarIntentFallido("pi_9", "webhook")).isFalse();
         verify(onvoCapturaService, never()).registrar(any(), any(), any(), any());
     }
+
+    @Test
+    @DisplayName("C6: dos avisos paralelos del intent fallido chocan en el UNIQUE → false (duplicado), no 500")
+    void intentFallidoUniqueConcurrente() {
+        doReturn(Map.of("status", "failed")).when(onvoService).obtenerPaymentIntent("pi_9");
+        when(onvoCapturaService.registrar(anyString(), anyString(), anyString(), anyString()))
+            .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_webhook_evento"));
+        assertThat(provider.registrarIntentFallido("pi_9", "webhook")).isFalse();
+    }
 }
