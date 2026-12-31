@@ -11,10 +11,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import javax.sql.DataSource;
 
 /**
- * Distributed lock para @Scheduled en entornos multi-pod (Render).
+ * Distributed lock para @Scheduled cuando hay más de una instancia.
  *
- * Sin ShedLock, cada pod en Render ejecutaría el cron independientemente:
- * 3 pods = 3 ejecuciones del mismo job = emails triplicados, datos duplicados.
+ * Sin ShedLock, cada instancia ejecutaría el cron por su cuenta:
+ * 3 instancias =3 ejecuciones del mismo job = emails triplicados, datos duplicados.
  *
  * usingDbTime(): usa el reloj del servidor PostgreSQL para evitar drift entre pods.
  *
