@@ -1,5 +1,6 @@
 package com.hotclick.service.copilot;
 
+import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,10 @@ import java.util.Map;
 class AiCopilotAliasClientes {
 
     private static final String SIN_CUENTA = "Cliente sin cuenta";
+    private static final String VENTA_MOSTRADOR = "Venta de mostrador";
+    private static final String CORREO_MOSTRADOR = "mostrador@hotclick.internal";
+    private static final String SQL_MOSTRADOR =
+        "SELECT id_usuario FROM hot_click_usuario_tb WHERE id_usuario = ? OR correo = ?";
 
     /**
      * Compradores del negocio y cuentas que el negocio registró. Incluye a todos los de la lista de clientes
@@ -38,9 +43,15 @@ class AiCopilotAliasClientes {
     @Autowired private JdbcTemplate jdbc;
 
     Map<Long, String> porUsuario(Long empresaId) {
-        List<Long> ids = jdbc.queryForList(SQL, Long.class, empresaId, empresaId);
+        // Las ventas sin cliente cuelgan de una cuenta de relleno: no es una persona y no lleva número.
+        List<Long> mostrador = jdbc.queryForList(SQL_MOSTRADOR, Long.class,
+            Constants.ID_USUARIO_MOSTRADOR, CORREO_MOSTRADOR);
         Map<Long, String> alias = new HashMap<>();
-        for (int i = 0; i < ids.size(); i++) alias.put(ids.get(i), "Cliente " + (i + 1));
+        mostrador.forEach(id -> alias.put(id, VENTA_MOSTRADOR));
+        int numero = 0;
+        for (Long id : jdbc.queryForList(SQL, Long.class, empresaId, empresaId)) {
+            if (!alias.containsKey(id)) alias.put(id, "Cliente " + (++numero));
+        }
         return alias;
     }
 

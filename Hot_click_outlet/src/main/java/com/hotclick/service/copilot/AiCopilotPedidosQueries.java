@@ -17,7 +17,7 @@ class AiCopilotPedidosQueries {
     String getPedidosPendientesData(Long empresaId) {
         // Este texto va al modelo: el comprador sale como «Cliente N», sin nombre ni contacto.
         String sql = """
-            SELECT p.id_pedido, p.estado_pedido, p.total_pedido, p.fecha_pedido,
+            SELECT p.id_pedido, p.numero_pedido, p.estado_pedido, p.total_pedido, p.fecha_pedido,
                    p.fk_id_usuario_final AS id_cliente
             FROM hot_click_pedido_tb p
             WHERE p.fk_id_empresa = ?
@@ -31,8 +31,9 @@ class AiCopilotPedidosQueries {
         java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("%d pedidos pendientes de despachar:%n", pedidos.size()));
-        pedidos.forEach(p -> sb.append(String.format("  #%s [%s] ₡%s — %s%n",
-            p.get("id_pedido"), p.get("estado_pedido"),
+        // El número es el que se ve en el panel; «#id» es el que usan las acciones del Copiloto.
+        pedidos.forEach(p -> sb.append(String.format("  %s (#%s) [%s] ₡%s — %s%n",
+            p.get("numero_pedido"), p.get("id_pedido"), p.get("estado_pedido"),
             fmt.format(p.get("total_pedido")),
             AiCopilotAliasClientes.de(alias, p.get("id_cliente")))));
         return sb.toString();

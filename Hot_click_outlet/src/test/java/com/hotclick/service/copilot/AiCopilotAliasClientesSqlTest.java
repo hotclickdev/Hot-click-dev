@@ -36,7 +36,7 @@ class AiCopilotAliasClientesSqlTest {
         jdbc.execute("CREATE TABLE hot_click_pedido_tb (fk_id_empresa BIGINT, fk_id_usuario_final BIGINT, "
             + "fecha_pedido TIMESTAMP, es_prueba BOOLEAN)");
         jdbc.execute("CREATE TABLE hot_click_usuario_tb (id_usuario BIGINT, fk_id_empresa_registro BIGINT, "
-            + "fecha_registro TIMESTAMP)");
+            + "fecha_registro TIMESTAMP, correo VARCHAR(100))");
         ReflectionTestUtils.setField(alias, "jdbc", jdbc);
     }
 
@@ -45,7 +45,18 @@ class AiCopilotAliasClientesSqlTest {
     }
 
     private void registrado(long usuario, long empresa, int dia) {
-        jdbc.update("INSERT INTO hot_click_usuario_tb VALUES (?,?,?)", usuario, empresa, BASE.plusDays(dia));
+        jdbc.update("INSERT INTO hot_click_usuario_tb VALUES (?,?,?,NULL)", usuario, empresa, BASE.plusDays(dia));
+    }
+
+    @Test
+    @DisplayName("las ventas de mostrador no cuentan como un cliente")
+    void mostradorNoEsUnCliente() {
+        jdbc.update("INSERT INTO hot_click_usuario_tb VALUES (7,NULL,NULL,'mostrador@hotclick.internal')");
+        pedido(EMPRESA, 7L, 1, false);
+        pedido(EMPRESA, 50L, 2, false);
+
+        assertThat(alias.porUsuario(EMPRESA))
+            .containsExactlyInAnyOrderEntriesOf(Map.of(7L, "Venta de mostrador", 50L, "Cliente 1"));
     }
 
     @Test

@@ -73,8 +73,10 @@ class AiCopilotSinDatosClienteTest {
             List.of(fila("nombre_producto", "Taza", "id_cliente", 20L, "veces", 3),
                 fila("nombre_producto", "Taza", "id_cliente", null, "veces", 1)));
         when(jdbc.queryForList(anyString(), eq(EMPRESA))).thenAnswer(inv -> {
-            return List.of(fila("id_pedido", 7L, "estado_pedido", "PAGADO", "total_pedido", 5000, "id_cliente", 20L),
-                fila("id_pedido", 8L, "estado_pedido", "PAGADO", "total_pedido", 900, "id_cliente", null));
+            return List.of(fila("id_pedido", 7L, "numero_pedido", "ORD-A", "estado_pedido", "PAGADO", "total_pedido", 5000,
+                    "id_cliente", 20L),
+                fila("id_pedido", 8L, "numero_pedido", "ORD-B", "estado_pedido", "PAGADO", "total_pedido", 900,
+                    "id_cliente", null));
         });
 
         String lista = clientes.getClientesData(EMPRESA);
@@ -83,7 +85,7 @@ class AiCopilotSinDatosClienteTest {
 
         assertThat(lista).contains("Tenés 2 clientes").contains("- Cliente 3").contains("- Cliente 2");
         assertThat(porProducto).contains("Cliente 2 (3 compras)").contains("Cliente sin cuenta (1 compras)");
-        assertThat(pendientes).contains("#7 [PAGADO]").contains("— Cliente 2").contains("— Cliente sin cuenta");
+        assertThat(pendientes).contains("ORD-A (#7) [PAGADO]").contains("— Cliente 2").contains("— Cliente sin cuenta");
         assertThat(lista + porProducto + pendientes)
             .doesNotContain("Ana", "Bruno", "Nombre Filtrado", "@example.com", "8888-", "null");
     }
