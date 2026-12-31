@@ -6,7 +6,8 @@ import { formatoColon } from '@/theme/formatoColon'
 import { EncabezadoPagina, Miniatura } from './ui'
 import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
 import { usePedidosEmprendedor } from '@/prototipo/emprendedor/hooks/usePedidosEmprendedor'
-import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
+import { usePedidoFueraDeLista } from './usePedidoFueraDeLista'
+import { aPedidoSeller, cancelarPedidoVendedorApi,confirmarPagoVendedorApi, despacharPaqueteApi, marcarPedidoEntregadoApi } from './pedidosVendedorApi'
 import { entregaEnTienda, mensajeErrorDespacho, puedeCancelar, puedeDespachar, puedeMarcarEntregado } from './estadoPedidoVendedor'
 import MarcarEntregadoNegocio from './MarcarEntregadoNegocio'
 import ConfirmarAccionPedido from './ConfirmarAccionPedido'
@@ -37,7 +38,9 @@ export default function PedidoDetallePage() {
   const [errorMarca, setErrorMarca] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [guia, setGuia] = useState('')
-  const pedido = id ? seller.find((item) => item.id === id) : undefined
+  const enLista = id ? seller.find((item) => item.id === id) : undefined
+  const antiguo = usePedidoFueraDeLista(id, !cargando && !error && !enLista)
+  const pedido = enLista ?? (antiguo.pedido ? aPedidoSeller(antiguo.pedido) : undefined)
 
   async function marcarEnviado() {
     if (!id) return
@@ -84,7 +87,7 @@ export default function PedidoDetallePage() {
     setConfirmando(false)
   }
 
-  if (cargando) {
+  if (cargando || antiguo.cargando) {
     return (
       <main className="px-5 py-16">
         <p className="text-sm text-hc-muted">Cargando pedido…</p>
