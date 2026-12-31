@@ -26,8 +26,25 @@ El RTO real se mide en cada simulacro: el script de prueba imprime la duración.
 ## Escenario A: la app no responde pero el servidor está vivo
 
 1. `docker ps` y `docker logs --tail 200 hotclick` (sin copiar datos personales a ningún lado).
-2. Si fue un despliegue: volver a la imagen anterior: `docker tag hot_click_outlet-app:rollback-<fecha> hot_click_outlet-app:latest` y `docker compose -f docker-compose.lightsail.yml up -d --no-deps app`.
-3. Verificar `/api/health` = 200 y el humo de siempre.
+2. Si fue un despliegue: volver a la imagen anterior con `scripts/lightsail/rollback.sh`, o a mano: `docker tag hot_click_outlet-app:rollback-<fecha> hot_click_outlet-app:latest` y `docker compose -f docker-compose.lightsail.yml -f /opt/hotclick/docker-compose.pgvector.yml up -d --no-deps app` (sin el segundo `-f` si ese archivo no existe). Esto cambia solo la imagen: **no deshace migraciones** de la base.
+3. Verificar `/api/health` = 200, `/api/health/db` = 200 (una imagen anterior puede no tener esta segunda ruta) y el humo de siempre.
+
+## Primer despliegue con los scripts nuevos
+
+El primer despliegue que traiga la versión de `deploy.sh` con `--no-deps` **todavía corre el script viejo**: el `git pull` lo hace el propio script y bash sigue ejecutando la versión anterior, que puede recrear la base sin pgvector. Esa vez **no usar `deploy.sh`**. Con respaldo verificado, desde `Hot_click_outlet`:
+
+```bash
+docker tag hot_click_outlet-app:latest hot_click_outlet-app:rollback-$(date -u +%Y-%m-%d-%H%M%S)-$(git rev-parse --short=12 HEAD)
+git pull --ff-only origin master
+docker compose -f docker-compose.lightsail.yml -f /opt/hotclick/docker-compose.pgvector.yml build --pull app
+docker compose -f docker-compose.lightsail.yml -f /opt/hotclick/docker-compose.pgvector.yml up -d --no-deps app
+curl -fsS http://localhost:8080/api/health
+curl -fsS http://localhost:8080/api/health/db
+```
+
+Si `/opt/hotclick/docker-compose.pgvector.yml` no existe en el servidor, quitar el segundo `-f`. Para volver atrás, usar la etiqueta `rollback-*` creada en el primer comando (escenario A, paso 2). Desde el despliegue siguiente, `deploy.sh` ya sirve.
+
+`deploy.sh` deja la marca `.deploy/pendiente` mientras un despliegue no quede sano, para no reemplazar el punto de retorno por la imagen fallida. Si se arregló a mano, borrar la marca.
 
 ## Escenario B: datos borrados o base dañada (servidor vivo)
 
@@ -50,10 +67,22 @@ El RTO real se mide en cada simulacro: el script de prueba imprime la duración.
 2. Instalar Docker, Nginx, certbot, age, rclone y git.
 3. Bajar de Drive el último `config` y `secretos`; descifrarlos en la PC y copiar al servidor: compose, Nginx, cron, units y el `.env` (permisos 600).
 4. `git clone` del repo (o del `bundle` de la capa 5 si GitHub no está disponible) en `/opt/hotclick/app`.
-5. `docker compose ... up -d postgres` y restaurar la base como en B.4, pero directo a `hotclick` (la base está vacía).
+5. Levantar la base **con pgvector**. `docker-compose.lightsail.yml` solo usa `postgres:18-alpine`, que no trae la extensión `vector`; el servidor la agrega con un compose adicional (`/opt/hotclick/docker-compose.pgvector.yml`, incluido en la capa `config`). Restaurarlo en esa ruta. Si no está en el respaldo, crearlo con este contenido:
+   ```yaml
+   services:
+     postgres:
+       image: pgvector/pgvector:pg18
+   ```
+   Desde `Hot_click_outlet`, levantar solo la base, crear la extensión y confirmar que aparece en la lista:
+   ```bash
+   docker compose -f docker-compose.lightsail.yml -f /opt/hotclick/docker-compose.pgvector.yml up -d --wait postgres
+   docker exec hotclick-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE EXTENSION IF NOT EXISTS vector" -c "\dx vector"'
+   ```
+   Si `psql` dice que la base todavía no acepta conexiones, esperar unos segundos y repetirlo.
+   Después, restaurar la base como en B.4, pero directo a `hotclick` (la base no tiene tablas). Ver [`prerrequisitos-bd.md`](prerrequisitos-bd.md).
 6. Archivos: si el almacenamiento S3/OCI sigue vivo, no hay que hacer nada. Si también se perdió: crear buckets nuevos y `rclone copy hccifrado:actual/<bucket> <nuevo>:<bucket>`; actualizar las variables `AWS_S3_*`.
-7. Construir y levantar la app; `certbot` para el certificado; apuntar el DNS a la IP nueva (TTL bajo ayuda).
-8. Verificar health, humo, un pedido de prueba con ONVO en modo prueba, webhooks de ONVO apuntando bien.
+7. Construir y levantar la app, con los mismos `-f` del paso 5 (`up -d --no-deps app`); `certbot` para el certificado; apuntar el DNS a la IP nueva (TTL bajo ayuda).
+8. Verificar `/api/health` y `/api/health/db`, humo, un pedido de prueba con ONVO en modo prueba, webhooks de ONVO apuntando bien.
 9. Reinstalar el respaldo (`respaldo-drive.md`, sección 4) y el monitor.
 
 ## Escenario D: disco lleno
