@@ -25,6 +25,20 @@ class AdminResetFkOrdenTest {
     @Mock org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     @InjectMocks AdminResetController controller;
 
+    @org.junit.jupiter.api.BeforeEach
+    void encender() {
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "borradoDeNegocioHabilitado", true);
+    }
+
+    @Test
+    void apagado_respondeNoEncontradoYNoBorra() {
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "borradoDeNegocioHabilitado", false);
+        when(companyScope.getCurrentEmpresaId()).thenReturn(5L);
+
+        assertThat(controller.resetearDatos(java.util.Map.of("password", "clave")).getStatusCode().value()).isEqualTo(404);
+        verifyNoInteractions(jdbc, passwordEncoder);
+    }
+
     @Test
     void borraEncargoYReporteProductoAntesDePedidoYProducto() {
         when(companyScope.getCurrentEmpresaId()).thenReturn(5L);
