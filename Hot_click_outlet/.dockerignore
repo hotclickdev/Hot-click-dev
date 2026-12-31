@@ -1,7 +1,4 @@
 target/
 *.md
 .git/
-frontend/
-# Secretos y estado del despliegue: nunca entran al contexto de la imagen.
-.env*
-.deploy/
+frontend/node_modules/

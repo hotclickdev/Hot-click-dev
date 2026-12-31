@@ -41,8 +41,7 @@ new="$(git rev-parse --short=12 HEAD)"
 export SENTRY_RELEASE="$new"
 echo "Desplegando $prev -> $new"
 
-# --pull: baja la imagen base vigente; sin él, la caché deja el JRE, Chromium y ffmpeg sin parches.
-docker compose -f "$COMPOSE_FILE" build --pull "$SERVICE"
+docker compose -f "$COMPOSE_FILE" build "$SERVICE"
 docker tag "$IMAGE:latest" "$IMAGE:$new"
 docker compose -f "$COMPOSE_FILE" up -d --no-build "$SERVICE"
 echo "$new" > "$STATE_DIR/current-commit"
