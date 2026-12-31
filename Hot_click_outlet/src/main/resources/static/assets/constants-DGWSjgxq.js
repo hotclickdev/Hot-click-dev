@@ -1,0 +1,1 @@
+import{F as e}from"./arranque-ChMsE80F.js";var t=e;export{t};

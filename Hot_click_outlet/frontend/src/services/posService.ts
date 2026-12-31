@@ -30,6 +30,7 @@ export const posService = {
   cerrarCaja:    (id: Id, dto: JsonBody) => api.put(`/pos/caja/${id}/cerrar`, dto).then(r => r.data),
   getCajaActiva: ()        => api.get('/pos/caja/activo').then(r => r.data),
   getHistorialCaja: ()     => api.get('/pos/caja/historial').then(r => r.data),
+  getFueraDeCierre: ()     => api.get('/pos/caja/fuera-de-cierre').then(r => r.data),
   getBodegas:    ()        => api.get('/bodegas').then(r => r.data),
 
   // QR payment sessions
