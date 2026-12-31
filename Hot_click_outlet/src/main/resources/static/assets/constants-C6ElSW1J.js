@@ -1,1 +1,0 @@
-import{I as e}from"./arranque-DYZp4q0n.js";var t=e;export{t};
