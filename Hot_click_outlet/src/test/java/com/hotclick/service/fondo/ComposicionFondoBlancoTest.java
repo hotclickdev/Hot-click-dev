@@ -1,5 +1,7 @@
 package com.hotclick.service.fondo;
 
+import com.hotclick.exception.ImagenOcupadaException;
+import com.hotclick.service.storage.StorageImageValidator;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -7,6 +9,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.concurrent.Semaphore;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,5 +64,27 @@ class ComposicionFondoBlancoTest {
     void unaRespuestaQueNoEsImagenSeRechaza() {
         assertThatThrownBy(() -> ComposicionFondoBlanco.componerSobreBlanco("hola".getBytes(), 1024))
             .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void sinPermisoDeDecodificacionLanzaImagenOcupada() throws Exception {
+        byte[] foto = png(new BufferedImage(50, 50, BufferedImage.TYPE_INT_RGB));
+        Semaphore semaforo = semaforoGlobal();
+        int permisos = StorageImageValidator.PERMISOS_DECODIFICACION;
+        semaforo.acquire(permisos);
+        try {
+            assertThatThrownBy(() -> ComposicionFondoBlanco.prepararEntrada(foto, 1024))
+                .isInstanceOf(ImagenOcupadaException.class);
+        } finally {
+            semaforo.release(permisos);
+        }
+        assertThat(leer(ComposicionFondoBlanco.prepararEntrada(foto, 1024)).getWidth()).isEqualTo(50);
+        assertThat(semaforo.availablePermits()).isEqualTo(permisos);
+    }
+
+    private static Semaphore semaforoGlobal() throws Exception {
+        java.lang.reflect.Field f = StorageImageValidator.class.getDeclaredField("DECODIFICACIONES");
+        f.setAccessible(true);
+        return (Semaphore) f.get(null);
     }
 }
