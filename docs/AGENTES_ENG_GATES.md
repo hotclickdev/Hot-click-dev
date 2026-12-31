@@ -10,7 +10,7 @@ Los scripts viven en `scripts/eng-gates/` (Node 22, sin dependencias). Tests: `n
 
 | ID | Workflow | Trigger | Qué hace | Skip label |
 | --- | --- | --- | --- | --- |
-| E1 | `gate-flyway.yml` | PR a `master` si cambian entidades `**/model/**` (o `**/entity/**`), migraciones o `Actualizado.sql` | Falla si el diff de JPA parece cambio de esquema y **no** hay `V*__.sql` nuevo/actualizado. Recuerda sincronizar `Actualizado.sql` si existe. **No aplica SQL a prod.** | `skip-flyway-gate` |
+| E1 | `gate-flyway.yml` | PR a `master` si cambian entidades `**/model/**` (o `**/entity/**`) o migraciones | Falla si el diff de JPA parece cambio de esquema y **no** hay `V*__.sql` nuevo/actualizado. No revisa la copia manual del esquema. **No aplica SQL a prod.** | `skip-flyway-gate` |
 | E2 | `gate-tenant.yml` | PR que toca `controller` / `service` / `repository` Java | Escanea el **diff**: `findById(` de ids de cliente, `@Async`/threads que pierden `TenantContext`, `SET`/`LISTEN`/`pg_advisory_*` (PgBouncer). Comenta el PR con líneas. Falla en riesgos altos de endpoint/infra. | `skip-tenant-gate` |
 | E3 | `gate-spa.yml` | PR que toca `Hot_click_outlet/frontend/src/**` o `static/` | Si `frontend/src` cambió y `static/` también → PASS. Si `static/` no vino en el PR → `pnpm build` y FAIL si el bundle queda stale. Docker **no** buildea React. | `skip-spa-gate` |
 | E6 | `dependabot-triage.yml` | Todo PR a `master` (no-op si no es Dependabot) | Auto-label. Patch/minor no críticos → `automerge-candidate`. Majors de `spring-boot*`, `jjwt-*`, `stripe-java` y **cualquier Spring Boot 4.x** → `needs-human`, corta auto-merge, comenta riesgo. | `skip-dependabot-gate` |

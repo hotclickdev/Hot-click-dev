@@ -62,6 +62,7 @@ class InventarioPaqueteServiceTest {
     @Mock InputSanitizer sanitizer;
     @Mock TenantService tenantService;
     @Mock com.hotclick.service.producto.ProductoAltaService productoAltaService;
+    @Mock com.hotclick.service.producto.ProductoCacheEvictor cacheEvictor;
 
     @InjectMocks InventarioPaqueteService service;
 
@@ -335,6 +336,33 @@ class InventarioPaqueteServiceTest {
 
         verify(tenantService).verificarLimiteProductosConCandado(1L);
         verify(productoRepo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("asignar reactivando un producto inactivo limpia la caché del catálogo")
+    void asignar_reactivarInactivo_limpiaCache() {
+        paquete.setEstado(PaqueteInventario.ESTADO_CERRADO);
+        PaqueteLinea linea = new PaqueteLinea();
+        linea.setEstado(PaqueteLinea.ESTADO_LISTO);
+        linea.setBarcode("7777");
+        linea.setNombre("Cargador");
+        linea.setStock(1);
+        paquete.setLineas(new ArrayList<>(List.of(linea)));
+        when(paqueteRepo.findByIdWithLineasForUpdate(10L)).thenReturn(Optional.of(paquete));
+        when(paqueteRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        Empresa empresa = new Empresa();
+        empresa.setId(1L);
+        when(empresaRepo.findById(1L)).thenReturn(Optional.of(empresa));
+        when(productoRepo.findByEmpresaIdAndBarcodeForUpdate(1L, "7777")).thenReturn(Optional.empty());
+        Producto inactivo = new Producto();
+        inactivo.setId(77L);
+        inactivo.setEstado(0);
+        when(productoRepo.findAnyByEmpresaIdAndBarcodeForUpdate(1L, "7777")).thenReturn(Optional.of(inactivo));
+
+        service.asignar(10L, 1L, "admin@test.com");
+
+        verify(productoRepo).save(inactivo);
+        verify(cacheEvictor).evictProducto(inactivo);
     }
 
     @Test

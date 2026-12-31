@@ -12,7 +12,7 @@
 
 ### Cómo funciona `TenantContext.get()`
 
-`TenantContext` ([`com.hotclick.security.TenantContext`](Hot_click_outlet/src/main/java/com/hotclick/security/TenantContext.java)) es, literalmente, un `ThreadLocal<Long>` que guarda el `empresaId` del tenant activo:
+`TenantContext` ([`com.hotclick.security.TenantContext`](../../Hot_click_outlet/src/main/java/com/hotclick/security/TenantContext.java)) es, literalmente, un `ThreadLocal<Long>` que guarda el `empresaId` del tenant activo:
 
 ```java
 public final class TenantContext {
@@ -28,13 +28,13 @@ public final class TenantContext {
 
 **¿Por qué un `ThreadLocal` y no, por ejemplo, una variable de sesión de PostgreSQL (`SET app.tenant_id = ...`)?** Porque Supabase corre PgBouncer en *transaction mode*: la conexión física vuelve al pool al terminar cada transacción, y con ella se pierde cualquier `SET` o `set_config()`. Si intentas resolver el aislamiento de tenant a nivel de sesión de base de datos, te va a funcionar perfecto en local y va a fallar de forma intermitente y aterradora en producción. El `ThreadLocal` en la JVM es la única pieza de estado que sí persiste de forma confiable durante el ciclo de vida de un request — por eso es la pieza central de todo el aislamiento.
 
-Eso también explica por qué existe `CompanyScope` ([`com.hotclick.security.CompanyScope`](Hot_click_outlet/src/main/java/com/hotclick/security/CompanyScope.java)): es la fachada que decide *de dónde* sacar el `empresaId` correcto (JWT, `TenantContext`, o `null` si es `ADMIN_IT`) y expone `assertCanAccess(resourceEmpresaId)` para verificar, de forma explícita, que el recurso que estás devolviendo le pertenece al usuario que lo está pidiendo.
+Eso también explica por qué existe `CompanyScope` ([`com.hotclick.security.CompanyScope`](../../Hot_click_outlet/src/main/java/com/hotclick/security/CompanyScope.java)): es la fachada que decide *de dónde* sacar el `empresaId` correcto (JWT, `TenantContext`, o `null` si es `ADMIN_IT`) y expone `assertCanAccess(resourceEmpresaId)` para verificar, de forma explícita, que el recurso que estás devolviendo le pertenece al usuario que lo está pidiendo.
 
 ### Por qué `findById()` a secas es una vulnerabilidad, no un atajo
 
 Esto es lo más importante que vas a leer en este documento: **`findById()` no sabe qué es un tenant.** Es un método genérico de Spring Data que busca por clave primaria en toda la tabla, sin importar a qué empresa pertenece la fila. Si tu endpoint recibe un `id` por path variable y lo pasas directo a `repository.findById(id)`, estás confiando en que el `id` que llegó por la URL pertenece a la empresa del usuario autenticado — y un atacante (o simplemente un usuario curioso cambiando el número en la URL) puede mandar el `id` de **cualquier otra empresa**.
 
-Esto no es teórico: ya existe en el código un caso donde se hace `findById()` puro y luego se valida el tenant *después*, en una línea aparte ([`PaymentService.java`](Hot_click_outlet/src/main/java/com/hotclick/service/PaymentService.java), checkout de bodega). Funciona porque alguien se acordó de poner el `if` de validación a mano. La próxima persona que copie ese patrón y se olvide del `if` — porque está apurada, porque es su primera semana, porque el code review no lo agarró — abre una fuga de datos entre empresas. **No dependas de la memoria de nadie. Haz que sea imposible escribir la consulta incorrecta.**
+Esto no es teórico: ya existe en el código un caso donde se hace `findById()` puro y luego se valida el tenant *después*, en una línea aparte ([`PaymentService.java`](../../Hot_click_outlet/src/main/java/com/hotclick/service/PaymentService.java), checkout de bodega). Funciona porque alguien se acordó de poner el `if` de validación a mano. La próxima persona que copie ese patrón y se olvide del `if` — porque está apurada, porque es su primera semana, porque el code review no lo agarró — abre una fuga de datos entre empresas. **No dependas de la memoria de nadie. Haz que sea imposible escribir la consulta incorrecta.**
 
 La forma correcta es que el filtro de tenant viva **dentro de la consulta**, no como una validación posterior. `CarritoRepository` ya tiene el patrón correcto:
 
@@ -91,7 +91,7 @@ Esto es peor que un crash. Un `null` no truena tu build, no aparece en un test q
 
 ### Por qué este proyecto nunca usa `@Async` "a pelo"
 
-Para resolver esto, `AsyncConfig` ([`com.hotclick.config.AsyncConfig`](Hot_click_outlet/src/main/java/com/hotclick/config/AsyncConfig.java)) registra `TenantAwareTaskDecorator` en **todos** los executors del proyecto. Ese decorator es el puente: captura el `empresaId` del thread padre antes de que la tarea se encole, y lo vuelve a setear dentro del thread hijo antes de ejecutar tu código — y lo limpia al terminar, para no filtrar el tenant equivocado a la siguiente tarea que reutilice ese thread del pool.
+Para resolver esto, `AsyncConfig` ([`com.hotclick.config.AsyncConfig`](../../Hot_click_outlet/src/main/java/com/hotclick/config/AsyncConfig.java)) registra `TenantAwareTaskDecorator` en **todos** los executors del proyecto. Ese decorator es el puente: captura el `empresaId` del thread padre antes de que la tarea se encole, y lo vuelve a setear dentro del thread hijo antes de ejecutar tu código — y lo limpia al terminar, para no filtrar el tenant equivocado a la siguiente tarea que reutilice ese thread del pool.
 
 ```java
 public class TenantAwareTaskDecorator implements TaskDecorator {
@@ -187,7 +187,7 @@ Este código tiene tres problemas, y los tres son graves:
 
 ### El estándar del proyecto: excepciones tipadas + logging estructurado
 
-Este backend tiene una jerarquía de excepciones de dominio (`PlanLimitException`, `StockInsuficienteException`, `TenantAccessDeniedException`, `IntegracionExternaException`, …) capturadas centralmente en [`GlobalExceptionHandler`](Hot_click_outlet/src/main/java/com/hotclick/config/GlobalExceptionHandler.java). Cada una sabe su propio HTTP status y lleva los datos de contexto que importan para diagnosticar el problema, no solo un `String` de mensaje:
+Este backend tiene una jerarquía de excepciones de dominio (`PlanLimitException`, `StockInsuficienteException`, `TenantAccessDeniedException`, `IntegracionExternaException`, …) capturadas centralmente en [`GlobalExceptionHandler`](../../Hot_click_outlet/src/main/java/com/hotclick/config/GlobalExceptionHandler.java). Cada una sabe su propio HTTP status y lleva los datos de contexto que importan para diagnosticar el problema, no solo un `String` de mensaje:
 
 ```java
 @ResponseStatus(HttpStatus.FORBIDDEN)

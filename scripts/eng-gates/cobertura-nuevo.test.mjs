@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { leerJacoco, leerLcov, lineasNuevas, medir, resumen, unirReportes } from './cobertura-nuevo.mjs';
+import { leerJacoco, leerLcov, lineasNuevas, medir, resumen, resumenTotal, unirReportes } from './cobertura-nuevo.mjs';
+
+test('el total cuenta todas las líneas del reporte unido', () => {
+  const reporte = new Map([['A.java', new Map([[1, true], [2, false]])], ['B.java', new Map([[1, true]])]]);
+  assert.match(resumenTotal(reporte, 'Java'), /66\.7 %\*\* \(2 de 3 líneas\)/);
+  assert.match(resumenTotal(new Map(), 'Java'), /no tiene líneas medibles/);
+});
 
 test('suma las tandas: cubierta en cualquiera cuenta', () => {
   const a = new Map([['A.java', new Map([[1, true], [2, false]])]]);

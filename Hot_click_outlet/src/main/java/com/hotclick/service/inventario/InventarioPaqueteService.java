@@ -74,6 +74,7 @@ public class InventarioPaqueteService {
     private final ImageModerationService moderacion;
     private final InputSanitizer sanitizer;
     private final com.hotclick.service.TenantService tenantService;
+    private final com.hotclick.service.producto.ProductoCacheEvictor cacheEvictor;
 
     public InventarioPaqueteService(
             PaqueteInventarioRepository paqueteRepo,
@@ -87,7 +88,9 @@ public class InventarioPaqueteService {
             StockService stockService,
             ImageModerationService moderacion,
             InputSanitizer sanitizer,
-            com.hotclick.service.TenantService tenantService) {
+            com.hotclick.service.TenantService tenantService,
+            com.hotclick.service.producto.ProductoCacheEvictor cacheEvictor) {
+        this.cacheEvictor = cacheEvictor;
         this.paqueteRepo = paqueteRepo;
         this.lineaRepo = lineaRepo;
         this.empresaRepo = empresaRepo;
@@ -383,6 +386,7 @@ public class InventarioPaqueteService {
                 tenantService.verificarLimiteProductosConCandado(empresa.getId());
                 producto.setEstado(Constants.ESTADO_ACTIVO);
                 productoRepo.save(producto);
+                cacheEvictor.evictProducto(producto);
                 reusarProducto(linea, producto, correoAdmin, codigoPkg);
                 return;
             }
