@@ -90,7 +90,10 @@ public class PosVentaService {
         Hibernate.initialize(saved.getItems());
         evictDashboard(empresaId);
         // C-05: dentro de la transacción; si falla, la venta no queda sin turno.
-        turnoCajaService.actualizarTotales(turno.getId(), saved.getMetodoPago(), totales.totalPedido());
+        // Si el turno se cerró mientras se cobraba, la venta se revierte entera.
+        if (turnoCajaService.actualizarTotales(turno.getId(), saved.getMetodoPago(), totales.totalPedido())) {
+            throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO);
+        }
         // A3: la venta queda ligada a su turno para decidir quién la puede anular.
         ventaTurnoRepository.save(new com.hotclick.model.PosVentaTurno(saved.getId(), turno.getId()));
         telegramNotificacionClienteService.notificarVenta(empresaId, saved.getNumeroPedido(),
@@ -398,13 +401,6 @@ public class PosVentaService {
         Long empresaTurno = turno.getEmpresa() != null ? turno.getEmpresa().getId() : null;
         if (empresaTurno == null || !empresaTurno.equals(empresaId)) {
             throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_TURNO_OTRO_NEGOCIO);
-        }
-        // A3: releer con FOR UPDATE antes de bloquear productos: si el turno se cerró entre la lectura y
-        // ahora, la venta falla entera (transacción revertida) y el lock del turno se toma antes que el de
-        // productos, mismo orden que la anulación (sin ciclo de locks).
-        turno = turnoCajaService.bloquearTurno(turno.getId());
-        if (!"ABIERTO".equals(turno.getEstado())) {
-            throw new IllegalStateException("El turno ya está cerrado");
         }
         return turno;
     }

@@ -130,6 +130,25 @@ class TurnoCajaConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("sumas y cierre a la vez: el cuadre incluye exactamente las ventas que no se rechazaron")
+    void sumasContraCierre_cuadranConLoAceptado() throws Exception {
+        Long turnoId = turnoCajaService.abrirTurno(adminUser.getId(), empresa.getId(), 500).getId();
+        List<Callable<?>> tareas = new ArrayList<>();
+        for (int i = 0; i < HILOS; i++) {
+            tareas.add(() -> turnoCajaService.actualizarTotales(turnoId, "EFECTIVO", 1000));
+        }
+        tareas.add(() -> turnoCajaService.cerrarTurno(turnoId, 500, null).getId());
+
+        List<Object> r = HilosEnParalelo.correr(tareas);
+
+        assertThat(HilosEnParalelo.exitos(r)).as("resultados %s", r).isEqualTo(HILOS + 1L);
+        int aceptadas = (int) r.stream().filter(Boolean.FALSE::equals).count();
+        TurnoCaja t = turnos.findById(turnoId).orElseThrow();
+        assertThat(t.getTotalEfectivo()).isEqualTo(aceptadas * 1000);
+        assertThat(t.getMontoCalculado()).isEqualTo(500 + aceptadas * 1000);
+    }
+
+    @Test
     @DisplayName("cierre entre la lectura y la suma: el turno CERRADO no recibe la venta tardía")
     void ventaTardia_sobreTurnoCerrado_noSuma() throws Exception {
         Long turnoId = turnoCajaService.abrirTurno(adminUser.getId(), empresa.getId(), 500).getId();
@@ -141,7 +160,7 @@ class TurnoCajaConcurrenteTest extends BaseIntegrationTest {
         turnoCajaService.cerrarTurno(turnoId, 500, null);
 
         // La venta tardía corre sobre el turno CERRADO: no muta totales ni transacciones.
-        turnoCajaService.actualizarTotales(turnoId, "EFECTIVO", 1000);
+        assertThat(turnoCajaService.actualizarTotales(turnoId, "EFECTIVO", 1000)).isTrue();
 
         TurnoCaja t = turnos.findById(turnoId).orElseThrow();
         assertThat(t.getEstado()).isEqualTo("CERRADO");

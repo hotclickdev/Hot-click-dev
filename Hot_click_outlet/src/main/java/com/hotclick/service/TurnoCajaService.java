@@ -10,8 +10,6 @@ import com.hotclick.repository.TurnoCajaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.tenant.TenantLimitChecker;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +22,7 @@ import java.util.Optional;
 @Service
 public class TurnoCajaService {
 
-    private static final Logger log = LoggerFactory.getLogger(TurnoCajaService.class);
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TurnoCajaService.class);
 
     @Autowired private TurnoCajaRepository turnoCajaRepository;
     @Autowired private UsuarioRepository   usuarioRepository;
@@ -37,10 +35,10 @@ public class TurnoCajaService {
      * A3: turno bloqueado FOR UPDATE y con valores frescos. Si el turno ya estaba en el contexto de persistencia
      * (p. ej. crearVenta lo leyó con getTurnoActivo), la consulta con bloqueo devolvería la instancia vieja:
      * se refresca bajo PESSIMISTIC_WRITE para no pisar una anulación concurrente.
-     * Orden de bloqueos: las ventas bloquean turno → productos (la venta es una fila nueva, pero también
-     * bloquea los productos para descontar stock); la anulación bloquea venta → turno. No hay ciclo posible.
+     * Orden de bloqueos: las ventas (caja y cobro QR) bloquean productos y después el turno; la anulación
+     * bloquea venta → turno. El turno se toma siempre al final para no cruzarse con los productos.
      */
-    public TurnoCaja bloquearTurno(Long turnoId) {
+    private TurnoCaja bloquearTurno(Long turnoId) {
         TurnoCaja turno = turnoCajaRepository.findByIdForUpdate(turnoId)
             .orElseThrow(() -> new RecursoNoEncontradoException("Turno no encontrado"));
         if (entityManager != null && entityManager.contains(turno)) {
@@ -124,15 +122,17 @@ public class TurnoCajaService {
      * Suma una venta al turno. Sin check de tenant/dueño a propósito: se invoca
      * desde webhooks de pago y desde el polling del cliente en POS QR (sin JWT),
      * y el turnoId ya viene de la sesión POS ligada a la empresa, no del body.
+     *
+     * @return {@code true} si el turno ya estaba cerrado y por eso no se sumó nada.
      */
     @Transactional
-    public void actualizarTotales(Long turnoId, String metodoPago, Integer monto) {
-        if (metodoPago == null || metodoPago.isBlank() || monto == null || monto <= 0) return;
+    public boolean actualizarTotales(Long turnoId, String metodoPago, Integer monto) {
+        if (metodoPago == null || metodoPago.isBlank() || monto == null || monto <= 0) return false;
         TurnoCaja turno = bloquearTurno(turnoId);
         // A3: una venta tardía (p. ej. QR confirmada después del cierre) no suma a un turno CERRADO.
         if (!"ABIERTO".equals(turno.getEstado())) {
-            log.error("[POS] Venta sobre turno CERRADO ignorada: turnoId={}, monto={}", turnoId, monto);
-            return;
+            log.warn("[POS] No se suma a un turno CERRADO: turnoId={}, monto={}", turnoId, monto);
+            return true;
         }
 
         switch (metodoPago.toUpperCase(Locale.ROOT)) {
@@ -143,6 +143,7 @@ public class TurnoCajaService {
         }
         turno.setNumTransacciones(turno.getNumTransacciones() + 1);
         turnoCajaRepository.save(turno);
+        return false;
     }
 
     /** A3: resta una venta anulada de un turno ABIERTO (nunca baja de 0; turnos cerrados no se tocan). */

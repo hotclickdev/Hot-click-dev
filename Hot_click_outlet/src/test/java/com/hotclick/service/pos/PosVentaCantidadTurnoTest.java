@@ -112,7 +112,6 @@ class PosVentaCantidadTurnoTest {
         turno.setId(77L);
         turno.setEmpresa(empresa);
         when(turnoCajaService.getTurnoActivo(5L, 1L)).thenReturn(Optional.of(turno));
-        when(turnoCajaService.bloquearTurno(77L)).thenReturn(turno);
         when(cacheManager.getCache(anyString())).thenReturn(null);
     }
 
@@ -173,26 +172,20 @@ class PosVentaCantidadTurnoTest {
     }
 
     @Test
-    @DisplayName("C-05: turno cerrado tras la lectura → IllegalStateException 'ya está cerrado', sin pedido")
-    void turnoCerrado_rechaza() {
-        TurnoCaja cerrado = new TurnoCaja();
-        cerrado.setId(77L);
-        cerrado.setEmpresa(empresa);
-        cerrado.setEstado("CERRADO");
-        when(turnoCajaService.bloquearTurno(77L)).thenReturn(cerrado);
-        assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("cerrado");
-        sinEfectos();
-    }
-
-    @Test
     @DisplayName("C-05: si falla sumar al turno, la venta falla (no se traga el error)")
     void falloAlActualizarTurno_propaga() {
         org.mockito.Mockito.doThrow(new IllegalStateException("x"))
             .when(turnoCajaService).actualizarTotales(any(), any(), any());
         assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
             .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("turno cerrado mientras se cobraba → la venta falla y no queda ligada al turno")
+    void turnoCerradoAlSumar_rechaza() {
+        when(turnoCajaService.actualizarTotales(any(), any(), any())).thenReturn(true);
+        assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
+            .isInstanceOf(com.hotclick.exception.TurnoCajaRequeridoException.class);
     }
 
     @Test
