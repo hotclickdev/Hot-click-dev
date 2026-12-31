@@ -24,7 +24,7 @@ public class CatalogoClaudeClient {
 
     private static final String ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
     private static final String ANTHROPIC_VERSION = "2023-06-01";
-    private static final int MAX_TOKENS = 4096;
+    private static final int MAX_TOKENS = 16_000;
     private static final String CONTENT = "content";
 
     private static final String SYSTEM_PROMPT = """
@@ -76,7 +76,7 @@ public class CatalogoClaudeClient {
                                 CupoIaHerramientas cupoIa) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10_000);
-        factory.setReadTimeout(60_000);
+        factory.setReadTimeout(180_000);
         this.rest = new RestTemplate(factory);
         this.responseParser = responseParser;
         this.usoRegistrador = usoRegistrador;
@@ -120,6 +120,9 @@ public class CatalogoClaudeClient {
 
         JsonNode root = mapper.readTree(response.getBody());
         usoRegistrador.registrar(empresaId, root.path("usage"));
+        if ("max_tokens".equals(root.path("stop_reason").asText())) {
+            throw new RespuestaIaCortadaException();
+        }
         StringBuilder raw = new StringBuilder();
         for (JsonNode bloque : root.path(CONTENT)) {
             if ("text".equals(bloque.path("type").asText())) {

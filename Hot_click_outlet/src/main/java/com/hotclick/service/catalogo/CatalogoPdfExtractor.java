@@ -179,6 +179,8 @@ public class CatalogoPdfExtractor {
                     // Sin cupo para el siguiente lote: se entrega lo leído; si no hay nada, se avisa del cupo.
                     if (resultado.isEmpty()) throw e;
                     break;
+                } catch (RespuestaIaCortadaException e) {
+                    throw e; // saltar el lote dejaría la vista previa incompleta sin aviso
                 } catch (Exception e) {
                     log.warn("[import-pdf] falló la extracción del lote de páginas {}-{}: {}", inicio + 1, fin, e.getMessage());
                 }
