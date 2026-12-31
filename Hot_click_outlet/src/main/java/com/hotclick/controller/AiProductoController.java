@@ -39,7 +39,7 @@ public class AiProductoController {
                 .body(ResponseDTO.error("No se pudo determinar el contexto de empresa."));
         }
 
-        if (!rateLimiter.tryAcquire("empresa:" + empresaId + ":ia:ficha:burst", 10, 300)) {
+        if (!rateLimiter.tryAcquireEstricto("empresa:" + empresaId + ":ia:ficha:burst", 10, 300)) {
             return ResponseEntity.status(429)
                 .body(ResponseDTO.error("Demasiadas generaciones en poco tiempo. Esperá un momento."));
         }

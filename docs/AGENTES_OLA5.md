@@ -10,12 +10,12 @@ Scripts: `scripts/eng-gates/` (`ola5-lib`, `ai-quota-alert`, `issues-hygiene`, `
 
 | ID | Workflow | Trigger | Qué hace | Skip |
 | --- | --- | --- | --- | --- |
-| **D9** | `ai-quota-alert.yml` | Diario **05:00 America/Costa_Rica** (11:00 UTC) + dispatch | Si no hay URL de DB (`AI_USAGE_DATABASE_URL` / `DATABASE_URL` / `SUPABASE_*`): **skip honesto**. Si hay: `SELECT` a `hot_click_ai_uso_tb` (mismo criterio 80% que `AiControlController`). Issue + Telegram si tenant o plataforma ≥80%. Heurística de `AiQuotaService` si no hay live usage. **No inventa credenciales. No escribe en prod.** | `skip-ai-quota` |
+| **D9** | ~~`ai-quota-alert.yml`~~ **flujo eliminado — sigue solo como script local/selftest**: `scripts/eng-gates/ai-quota-alert.mjs` | — (dispatch/selftest; sin cron) | Si no hay URL de DB (`AI_USAGE_DATABASE_URL` / `DATABASE_URL` / `SUPABASE_*`): **skip honesto**. Si hay: `SELECT` a `hot_click_ai_uso_tb` (mismo criterio 80% que `AiControlController`). Issue + Telegram si tenant o plataforma ≥80%. Heurística de `AiQuotaService` si no hay live usage. **No inventa credenciales. No escribe en prod.** | `skip-ai-quota` |
 | **D10** | `issues-hygiene.yml` | Diario 06:30 CR (12:30 UTC) + dispatch | PRs Dependabot: labels `deps-major` / `deps-patch` / `stale`. Comentario won't-merge si Spring Boot 4 / jjwt major / stripe major van **sin** label de bloqueo. Issues `eng-agent` stale: **comenta primero**; cierra solo tras ping + N días. **No** mass-close de `bug` / `outage` / `prod-errors`. | `skip-issues-hygiene` |
 | **S5** | `design-tokens-drift.yml` | Lunes 08:30 CR (14:30 UTC) + dispatch | Hex y `style={{` en `frontend/src` fuera de `hotclick-tokens.css`. Respeta `.hc-superadmin-theme`. Issue `design-drift` + sugerencia de codemod. **No** PR de rewrite masivo. | `skip-design-tokens` |
 | **S7** | `ley8968-checklist.yml` | Martes 08:00 CR (14:00 UTC) + dispatch | Heurística FE+BE: `/privacidad`, checkbox checkout, consentimiento vendedor, `POST /api/consentimiento` + IP, ARCO. Issue si falta. | `skip-ley8968` |
 | **E12** | `seller-qa-remap.yml` | PR que toca `frontend/src/prototipo/**` / wizard seller + dispatch | Dry-run del mapa de specs de `.cursor/skills/hotclick-seller-qa`. Comenta si se rompe `/emprendedor`·`/pyme`·`/negocio-plus`. Smoke Playwright **opt-in** (`run_smoke`). CI acotado. | `skip-seller-qa` |
-| **E14** | `hotfix-gate.yml` **y** job extra en `ci.yml` | PR a `master` (+ el job de CI siempre, no-op si no es hotfix) | En `hotfix/**`: Issue ligado con `outage`/`prod-errors` (o label) **y** gitleaks verde. Quita `safe-to-automerge` / `automerge-candidate` si falta. `ci.yml` `auto-merge` ahora `needs: [backend, frontend, hotfix-gate]` — el job **no se salta** en PRs normales (PASS no-op) para no romper el auto-merge en silencio. | `skip-hotfix-gate` |
+| **E14** | `hotfix-gate.yml` | PR a `master` (el job corre siempre; no-op si no es hotfix) | En `hotfix/**`: Issue ligado con `outage`/`prod-errors` (o label) **y** gitleaks verde. Quita `safe-to-automerge` / `automerge-candidate` si falta. El job **no se salta** en PRs normales (PASS no-op), así el check `E14` siempre reporta. | `skip-hotfix-gate` |
 | **E18** | `pgbouncer-migration.yml` | PR que agrega/cambia `V*.sql` | FAIL si `pg_advisory_lock`, `SET` de sesión, `LISTEN`/`NOTIFY`, `PREPARE` persistente. Recuerda `IF NOT EXISTS`. Comentario `file:line`. `UPDATE … SET` / `SET NOT NULL` no cuentan. | `skip-pgbouncer-migration` |
 | — | `ola5-selftest.yml` | PR que toca estos scripts/workflows | `bash scripts/eng-gates/ola5-selftest.sh` + parseo YAML | — |
 
@@ -27,7 +27,7 @@ Scripts: `scripts/eng-gates/` (`ola5-lib`, `ai-quota-alert`, `issues-hygiene`, `
 | **S2** weekly Dependabot | D10 no mergea; no quita `needs-human` |
 | **E2** PgBouncer en **Java** del diff | **E18** PgBouncer en **V*.sql** del PR |
 | **E9** health → Issue `outage` | **E14** hotfix exige ese Issue/label + gitleaks |
-| `ci.yml` auto-merge hotfix si backend+frontend verdes | E14 es check extra en el mismo workflow (`needs`) |
+| `ci.yml` backend y frontend | E14 es un check aparte, en `hotfix-gate.yml` |
 | Ola 4 **E5** Playwright por área | **E12** seller remap (dry-run propio; no reemplaza `playwright-area.mjs`) |
 | Ola 4 **D8** secrets-in-docs | Gitleaks de PRs acotado (`gitleaks-scan.sh`); D8 sigue en prosa |
 
