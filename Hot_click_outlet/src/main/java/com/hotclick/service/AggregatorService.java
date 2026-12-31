@@ -23,18 +23,17 @@ import java.util.Set;
  * Motor del Modelo Agregador.
  *
  * Calcula comisiones según el plan de la empresa y acredita el saldo neto
- * al wallet del emprendedor de forma asíncrona, fuera de la TX del webhook.
+ * al wallet del emprendedor. La confirmación de pagos usa
+ * {@link #acreditarVentaEnTransaccion}: la acreditación va en la misma transacción
+ * y, si falla, se revierte junto con la confirmación.
  *
- * === GARANTÍAS DE RESILIENCIA ===
+ * <p>Un pedido tiene a lo sumo un crédito de venta: se revisa el ledger antes de
+ * acreditar y el índice único uq_wallet_tx_credito_por_pedido lo respalda.
  *
- * [BUG-1 CORREGIDO] Idempotencia ante webhooks duplicados:
- *   DataIntegrityViolationException lanzada por WalletService.acreditarVenta
- *   (al fallar el unique index uq_wallet_tx_credito_por_pedido) se captura
- *   aquí como duplicado benigno. No va a la DLQ, no genera alerta.
- *
- * [BUG-2 CORREGIDO] Resiliencia ante fallos transitorios:
- *   Cualquier otro Exception se captura y persiste en hot_click_wallet_dlq_tb
- *   vía WalletDlqTxOps (REQUIRES_NEW). WalletReconciliacionScheduler reintenta.
+ * <p>{@link #acreditarVentaAsync} es la variante fuera de la transacción: trata el
+ * duplicado del índice como benigno y deja cualquier otro fallo en
+ * hot_click_wallet_dlq_tb (WalletDlqTxOps, REQUIRES_NEW), que reintenta
+ * WalletReconciliacionScheduler.
  */
 @Service
 public class AggregatorService {
@@ -176,9 +175,9 @@ public class AggregatorService {
 
     /**
      * Variante asíncrona con DLQ. Desde QA-B02-5 la confirmación de pagos usa
-     * {@link #acreditarVentaEnTransaccion} (atómica); esta queda para reprocesos fuera de la confirmación.
+     * {@link #acreditarVentaEnTransaccion} (atómica); esta queda para reprocesos fuera de la confirmación
+     * y hoy ninguna clase del código principal la llama.
      *
-     * Llamado desde PaymentService.confirmarPedido() después del COMMIT del pago.
      * Ejecuta en el pool taskExecutor (hilo separado, sin TX del llamador).
      */
     @Async("taskExecutor")

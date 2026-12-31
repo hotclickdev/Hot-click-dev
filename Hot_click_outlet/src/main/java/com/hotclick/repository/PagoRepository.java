@@ -196,10 +196,12 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
     @Query("UPDATE Pago p SET p.estadoPago = 'FALLIDO', p.fechaActualizacion = :ahora WHERE p.id = :id AND p.estadoPago = 'PENDIENTE'")
     int marcarFallidoSiPendiente(@Param("id") Long id, @Param("ahora") LocalDateTime ahora);
 
+    /** Bloquea el pago por su token de pasarela hasta el commit: dos avisos del mismo cobro van en fila. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pago p WHERE p.merchantToken = :merchantToken")
     Optional<Pago> findByMerchantTokenForUpdate(@Param("merchantToken") String merchantToken);
 
+    /** Bloquea hasta el commit el pago del pedido. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pago p WHERE p.pedido.id = :pedidoId ORDER BY p.fechaCreacion DESC")
     Optional<Pago> findTopByPedidoIdForUpdate(@Param("pedidoId") Long pedidoId);
@@ -255,6 +257,7 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
     @Query("SELECT p.id FROM Pago p WHERE p.id IN :ids AND p.estadoPago = 'PENDIENTE'")
     List<Long> findIdsPendientesIn(@Param("ids") java.util.Collection<Long> ids);
 
+    /** Bloquea el pago hasta el commit, para que quien cambia su estado decida con el valor vigente. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pago p WHERE p.id = :id")
     Optional<Pago> findByIdForUpdate(@Param("id") Long id);

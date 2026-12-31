@@ -532,6 +532,16 @@ jobs:
         env:
           HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
 
+      # Punto 72: consecutivo fiscal y billetera con varios hilos. Mismo criterio: skipped="0" en cada reporte.
+      - name: Consecutivo fiscal y billetera con varios hilos (PostgreSQL)
+        if: always()
+        run: |
+          mvn -f Hot_click_outlet/pom.xml -Dtest=ConsecutivoFiscalConcurrentePostgresTest,WalletUpsertPostgresTest test --no-transfer-progress
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.service.ConsecutivoFiscalConcurrentePostgresTest.xml
+          grep -q 'skipped="0"' Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.repository.WalletUpsertPostgresTest.xml
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
   frontend:
     name: Build React
     runs-on: ubuntu-latest
