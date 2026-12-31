@@ -5,6 +5,7 @@ import { detalleAlerta, filasDe, idSeguro, ipDeFila, ipValida, texto, tituloAler
 import { Aviso, BOTON_PRIMARIO, BOTON_SECUNDARIO, Carga, Chip, Encabezado, MarcoIcono, Metrica, TARJETA } from './piezas'
 import { HojaConfirmacion } from './HojaConfirmacion'
 import { eventoAcceso } from './textos'
+import EstadoSeguridad from './EstadoSeguridad'
 
 type Hoja = { tipo: 'bloquear' } | { tipo: 'quitar'; ip: string } | null
 
@@ -103,6 +104,7 @@ export default function SeguridadPlataforma() {
         <Metrica icono="seguridad" etiqueta="Alertas abiertas" valor={fallos.includes('alertas') ? '—' : String(alertas.length)} />
         <Metrica icono="moderacion" etiqueta="IPs bloqueadas" valor={fallos.includes('bloqueos') ? '—' : String(ips.length)} />
       </div>
+      <EstadoSeguridad />
       {fallos.map((nombre) => (
         <div key={nombre} className="flex items-center justify-between gap-3">
           <Aviso>{`No se pudo cargar ${nombre}.`}</Aviso>
@@ -177,7 +179,7 @@ export default function SeguridadPlataforma() {
 
 function Movimiento() {
   const [eventos, setEventos] = useState<Fila[]>([])
-  const [sesiones, setSesiones] = useState<Fila[]>([])
+  const [sesiones, setSesiones] = useState<Fila>({})
   const [fallo, setFallo] = useState('')
   const [falloSesiones, setFalloSesiones] = useState(false)
   const [marcaSesiones, setMarcaSesiones] = useState(0)
@@ -195,7 +197,8 @@ function Movimiento() {
         setFallo('No se pudieron cargar los eventos.')
       }
       if (ses.status === 'fulfilled') {
-        setSesiones(filasDe(ses.value.data))
+        // El servidor responde dos conteos, no una lista.
+        setSesiones((ses.value.data ?? {}) as Fila)
         setFalloSesiones(false)
       } else {
         setFalloSesiones(true)
@@ -219,16 +222,11 @@ function Movimiento() {
           <button type="button" className={BOTON_SECUNDARIO} onClick={() => setMarcaSesiones((n) => n + 1)}>Reintentar</button>
         </div>
       ) : (
-        sesiones.length === 0 && <Aviso>No hay sesiones activas en la lista.</Aviso>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Metrica icono="seguridad" etiqueta="Personas activas, últimos 30 minutos" valor={texto(sesiones.activas30min, '—')} />
+          <Metrica icono="seguridad" etiqueta="Personas activas, últimas 24 horas" valor={texto(sesiones.activas24h, '—')} />
+        </div>
       )}
-      <ul className="grid gap-3 sm:grid-cols-2">
-      {sesiones.map((fila) => (
-        <li key={texto(fila.id, texto(fila.email, texto(fila.correo, 'sesion')))} className={TARJETA}>
-          <p className="font-semibold">{texto(fila.email, texto(fila.correo, texto(fila.usuario, 'Sesión')))}</p>
-          <p className="mt-1 text-xs text-hc-n-600">{texto(fila.ip, texto(fila.ipAddress, 'Sin IP'))}</p>
-        </li>
-      ))}
-      </ul>
     </div>
   )
 }
