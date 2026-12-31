@@ -1,1 +1,0 @@
-import{vt as e}from"./arranque-Dui3UM70.js";var t={listar:(t=0,n=100)=>e.get(`/admin/billing/empresas`,{params:{page:t,size:n}}),detalle:t=>e.get(`/admin/billing/empresas/${t}`)};export{t};
