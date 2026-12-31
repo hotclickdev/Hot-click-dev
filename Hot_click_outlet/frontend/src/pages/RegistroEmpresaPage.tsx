@@ -17,7 +17,8 @@ import {
 import RegistroEmpresaAside from './registro-empresa/RegistroEmpresaAside'
 import StepDatosEmpresa from './registro-empresa/StepDatosEmpresa'
 import StepDatosAdmin from './registro-empresa/StepDatosAdmin'
-import { isTokenAlive } from '@/utils/authToken'
+import { useSesionViva } from '@/app/useSesionViva'
+import { PageLoader } from '@/components/ui/Spinner'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { destinoVender, RUTA_PANEL_VENDEDOR, RUTA_REGISTRO_EMPRESA, RUTA_REGISTRAR_NEGOCIO } from '@/utils/destinoVender'
 import { mensajeErrorAuth } from './auth/authHelpers'
@@ -80,7 +81,7 @@ export default function RegistroEmpresaPage() {
   const planQuery = leerPlanQuery(searchParams.toString())
   const planPago = esPlanPago(planQuery)
   const loginStore = useAuthStore((s) => s.login)
-  const token = useAuthStore((s) => s.token)
+  const sesion = useSesionViva()
   const userRole = useAuthStore((s) => s.userRole)
   const empresaId = useAuthStore((s) => s.empresaId)
 
@@ -100,7 +101,8 @@ export default function RegistroEmpresaPage() {
   })
   const ubicacion = useUbicacionDespachoForm()
 
-  const destino = destinoVender({ tokenVivo: isTokenAlive(token), rol: userRole, empresaId })
+  const destino = destinoVender({ tokenVivo: sesion === 'viva', rol: userRole, empresaId })
+  if (sesion === 'renovando') return <PageLoader />
   if (destino !== RUTA_REGISTRO_EMPRESA) {
     return <Navigate to={destino} replace />
   }

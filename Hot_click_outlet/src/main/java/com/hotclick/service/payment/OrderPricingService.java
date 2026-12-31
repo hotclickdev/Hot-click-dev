@@ -1,5 +1,6 @@
 package com.hotclick.service.payment;
 
+import com.hotclick.service.hacienda.MontoExacto;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.model.Bodega;
 import com.hotclick.model.Empresa;
@@ -80,11 +81,11 @@ public class OrderPricingService {
         // Los cupones se retiraron (decisión del dueño): el único descuento del checkout es el de SINPE/efectivo.
         int descuento = 0;
 
-        int base = subtotal - descuento + costoEnvio;
+        int base = MontoExacto.aInt((long) subtotal - descuento + costoEnvio);
         descuento += descuentoSinpeSiAplica(req.getProvider(), bodega, base);
-        int impuesto = com.hotclick.service.hacienda.MontoExacto.aInt(com.hotclick.service.hacienda.CalculadoraIva.ivaACobrar(
+        int impuesto = MontoExacto.aInt(com.hotclick.service.hacienda.CalculadoraIva.ivaACobrar(
             bodega.getEmpresa(), req.isFacturaElectronica(), lineasIva, descuento));
-        int total = Math.max(0, subtotal - descuento + costoEnvio) + impuesto;
+        int total = MontoExacto.aInt(Math.max(0L, (long) subtotal - descuento + costoEnvio) + impuesto);
 
         return new OrderPricingResult(
             costoEnvio, descuento, total, Math.max(0, impuesto));
@@ -100,7 +101,7 @@ public class OrderPricingService {
         }
         Empresa empresa = bodega.getEmpresa();
         BigDecimal pct = empresa.getPctDescuentoSinpe();
-        return com.hotclick.service.hacienda.MontoExacto.aInt(ComisionPrecioMath.descuentoSinpe(base, pct));
+        return MontoExacto.aInt(ComisionPrecioMath.descuentoSinpe(base, pct));
     }
 
     /** La encomienda la cobra la empresa de transporte al retirar en la terminal: no se cobra en el checkout. */

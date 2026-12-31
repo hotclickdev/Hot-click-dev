@@ -37,6 +37,6 @@ describe('api: un 401 de /auth/2fa/* no reintenta con refresh', () => {
     api.defaults.adapter = siempre401
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
     await expect(api.get('/productos')).rejects.toBeTruthy()
-    expect(refresh).toHaveBeenCalledWith('/api/auth/refresh', {}, { withCredentials: true })
+    expect(refresh).toHaveBeenCalledWith('/api/auth/refresh', {}, expect.objectContaining({ withCredentials: true }))
   })
 })
