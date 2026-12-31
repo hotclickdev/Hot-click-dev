@@ -1,7 +1,7 @@
 let contador = 0
 
 /** `randomUUID` solo existe en contextos seguros (https o localhost); `getRandomValues` sirve en cualquiera. */
-function nuevaClave(): string {
+export function nuevaClave(): string {
   if (typeof crypto !== 'undefined') {
     if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
     if (typeof crypto.getRandomValues === 'function') {

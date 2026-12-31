@@ -33,7 +33,7 @@ class PaymentCheckoutTiendaPausadaTest {
         PaymentCheckoutRequest req = new PaymentCheckoutRequest();
         req.setItems(List.of(item));
 
-        var res = controller.checkout(req);
+        var res = controller.checkout(req, null);
 
         assertThat(res.getStatusCode().value()).isEqualTo(409);
         assertThat(((Map<?, ?>) res.getBody()).get("code")).isEqualTo("TIENDA_PAUSADA");

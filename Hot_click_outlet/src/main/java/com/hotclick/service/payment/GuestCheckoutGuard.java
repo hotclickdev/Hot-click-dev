@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -43,6 +44,7 @@ import java.util.function.Supplier;
  *       {@code ventana-minutos}; y tope de unidades por producto en un solo checkout. Excedido → 429.</li>
  * </ol>
  * Estado en memoria por instancia (hoy una sola en Lightsail), igual que {@link ReservaAntiBotService}.
+ * La compra con cuenta usa solo la idempotencia ({@link #ejecutarConCuenta}).
  */
 @Service
 public class GuestCheckoutGuard {
@@ -105,7 +107,21 @@ public class GuestCheckoutGuard {
             int c = i.getCantidad() != null ? i.getCantidad() : 0;
             if (i.getProductoId() != null) porProducto.merge(i.getProductoId(), c, Integer::sum);
         }
-        return idempotente(clave, ip, correo, porProducto, checkout, GuestCheckoutGuard::pedidoIdPago);
+        return idempotente(clave, () -> conCupo(porProducto, ip, correo, checkout, GuestCheckoutGuard::pedidoIdPago));
+    }
+
+    /**
+     * Compra con cuenta: un intento de compra = una clave (header {@code X-Idempotency-Key}). La clave vale solo para
+     * esa cuenta y esa ruta. Sin Turnstile ni topes de invitado; sin clave válida se compra como siempre.
+     */
+    public ResponseEntity<ResponseDTO> ejecutarConCuenta(String cuenta, String ruta, String claveIntento,
+                                                         Supplier<ResponseEntity<ResponseDTO>> checkout) {
+        if (claveIntento == null || claveIntento.isBlank() || claveIntento.length() > 128) return checkout.get();
+        String clave = "c:" + sha(cuenta + '\n' + ruta + '\n' + claveIntento.trim());
+        return idempotente(clave, () -> {
+            ResponseEntity<ResponseDTO> r = checkout.get();
+            return new Resultado(r, pedidoIdPago(r));
+        });
     }
 
     /**
@@ -134,13 +150,11 @@ public class GuestCheckoutGuard {
             new java.util.TreeMap<>(porProducto).forEach((k, v) -> sb.append(k).append('x').append(v).append(';'));
             clave = "t:" + sha(sb.toString());
         }
-        return idempotente(clave, ip, correo, porProducto, checkout,
-            r -> r.getStatusCode().is2xxSuccessful() ? pedidoCreado.get() : null);
+        return idempotente(clave, () -> conCupo(porProducto, ip, correo, checkout,
+            r -> r.getStatusCode().is2xxSuccessful() ? pedidoCreado.get() : null));
     }
 
-    private ResponseEntity<ResponseDTO> idempotente(String clave, String ip, String correo, Map<Long, Integer> porProducto,
-                                                    Supplier<ResponseEntity<ResponseDTO>> checkout,
-                                                    Function<ResponseEntity<ResponseDTO>, Long> pedidoIdDe) {
+    private ResponseEntity<ResponseDTO> idempotente(String clave, Supplier<Resultado> compra) {
         Instant ahora = clock.instant();
         purgarIdempotencia(ahora);
         CompletableFuture<Resultado> mio = new CompletableFuture<>();
@@ -150,7 +164,7 @@ public class GuestCheckoutGuard {
 
         Resultado resultado;
         try {
-            resultado = conCupo(porProducto, ip, correo, checkout, pedidoIdDe);
+            resultado = compra.get();
         } catch (RuntimeException e) {
             idempotencia.remove(clave, nuevo);
             mio.completeExceptionally(e);
@@ -167,7 +181,14 @@ public class GuestCheckoutGuard {
      * devuelve una sesión de pago vieja sobre un pedido cerrado, ni se crea un pedido nuevo en este mismo POST.
      */
     private ResponseEntity<ResponseDTO> reusar(String clave, EnCurso previo) {
-        Resultado r = previo.resultado().join();
+        Resultado r;
+        try {
+            r = previo.resultado().join();
+        } catch (CompletionException e) {
+            // El envío repetido recibe el mismo error que el primero, no uno envuelto.
+            if (e.getCause() instanceof RuntimeException causa) throw causa;
+            throw e;
+        }
         if (!r.respuesta().getStatusCode().is2xxSuccessful()) return r.respuesta();
         if (r.pedidoId() != null && sigueEnPendiente(r.pedidoId())) return r.respuesta();
         idempotencia.remove(clave, previo);
