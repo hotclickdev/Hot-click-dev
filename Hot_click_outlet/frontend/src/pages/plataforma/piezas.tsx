@@ -8,7 +8,7 @@ import { IconoDominio } from './iconos'
  * aprobado. Solo estilos y estructura: ninguna pieza llama a la API.
  */
 
-const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
+export const FOCO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hc-blue-600'
 
 export const TARJETA = 'rounded-[14px] border border-hc-n-200 bg-hc-surface p-4'
 export const TITULO = 'font-display text-base font-bold leading-[22px] text-hc-n-900'
