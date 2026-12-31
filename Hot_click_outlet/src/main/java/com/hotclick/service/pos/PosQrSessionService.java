@@ -389,6 +389,10 @@ public class PosQrSessionService {
             // Sin expirar el checkout en ONVO el cliente podría pagar igual: no se da por cancelado.
             throw new IllegalStateException("No se pudo cancelar el pago con tarjeta en ONVO; reintentá en unos segundos.");
         }
+        // Un pago pudo cerrar la sesión después de leerla: el cambio es condicional para no pisarlo.
+        if (posQrRepo.cancelarSiPendiente(sesion.getId()) != 1) {
+            throw new IllegalStateException(MSG_NO_CANCELABLE);
+        }
         sesion.setEstado(PosQrSesion.ESTADO_CANCELADO);
         sesion.limpiarReceptorFactura();
         posQrRepo.save(sesion);
