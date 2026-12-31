@@ -1,10 +1,9 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import useAuthStore from '@/store/authStore'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
-import type { AuthPersistido } from '@/types/auth'
 import type { ResponseDTO } from '@/types/api'
 import { limpiarDatosCompra } from '@/utils/limpiarDatosCompra'
-import { renovarAccessToken, esRechazoDeRenovacion } from './renovarSesion'
+import { renovarAccessToken, esRechazoDeRenovacion, sincronizarSesion, getStored } from './renovarSesion'
 import { esTokenSoporte } from '@/utils/sesionSoporte'
 import { quitarContentTypeSiFormData } from './apiMultipart'
 import { esCierrePorOtroDispositivo, guardarAvisoOtroDispositivo } from '@/utils/avisoSesionCerrada'
@@ -29,14 +28,6 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true, // cookie HttpOnly hotclick_refresh en /api/auth/refresh
 })
-
-const getStored = (): AuthPersistido => {
-  try {
-    const raw = localStorage.getItem('hotclick-auth')
-    const parsed = raw ? JSON.parse(raw) as { state?: AuthPersistido } : null
-    return parsed?.state ?? {}
-  } catch { return {} }
-}
 
 // Adjunta access token a cada request
 api.interceptors.request.use((config) => {
@@ -98,21 +89,32 @@ api.interceptors.response.use(
       const stored = getStored()
       const hadSession = !!stored.token
 
+      sincronizarSesion()
+      const antes = useAuthStore.getState()
       try {
         const accessToken = await renovarAccessToken()
         if (accessToken) {
+          if (sincronizarSesion()) {
+            // Otra pestaña escribió la sesión mientras tanto: no se pisa. Solo se repite si sigue siendo la misma.
+            const ahora = useAuthStore.getState()
+            const misma = !!ahora.token && ahora.userId === antes.userId && ahora.empresaId === antes.empresaId && !ahora.impersonando
+            return misma ? api(original) : Promise.reject(error)
+          }
           // Se entró a «Ver como» mientras se renovaba al ADMIN: su token se guarda para cuando salga y
           // la petición no se repite, porque saldría con el token de soporte.
           if (useAuthStore.getState().impersonando) {
             useAuthStore.getState().renovarTokenAdmin(accessToken)
             return Promise.reject(error)
           }
+          // Se cerró o cambió la sesión en esta pestaña mientras se renovaba: la respuesta ya no aplica.
+          const { token } = useAuthStore.getState()
+          if (token !== antes.token && token !== accessToken) return Promise.reject(error)
           useAuthStore.getState().updateAccessToken(accessToken)
           original.headers.Authorization = `Bearer ${accessToken}`
           return api(original)
         }
       } catch (refreshErr) {
-        if (!esRechazoDeRenovacion(refreshErr)) return Promise.reject(error)
+        if (!esRechazoDeRenovacion(refreshErr) || sincronizarSesion()) return Promise.reject(error)
         // Refresh falló → logout completo. H-41: si lo cerró el límite de dispositivos, el login lo explica.
         if (esCierrePorOtroDispositivo(refreshErr)) guardarAvisoOtroDispositivo()
       }
