@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.LongSupplier;
 
 /**
@@ -163,6 +164,25 @@ public class ProductoEmbeddingRepository {
         );
     }
 
+    /**
+     * Indica si el producto ya está indexado al día: mismo texto_indexado,
+     * mismo modelo_version que {@link #CURRENT_MODEL} y misma empresa.
+     * Permite saltar la llamada al proveedor de embeddings cuando el guardado
+     * solo cambió campos que no forman el texto (precio, stock, etc.).
+     */
+    public boolean existeIndexadoAlDia(Long productoId, Long empresaId, String textoIndexado) {
+        Integer n = jdbc.queryForObject("""
+            SELECT COUNT(*) FROM hot_click_producto_embedding_tb
+            WHERE  fk_id_producto = ?
+              AND  fk_id_empresa  = ?
+              AND  texto_indexado = ?
+              AND  modelo_version = ?
+            """,
+            Integer.class, productoId, empresaId, textoIndexado, CURRENT_MODEL
+        );
+        return n != null && n > 0;
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     /**
@@ -174,7 +194,7 @@ public class ProductoEmbeddingRepository {
         for (int i = 0; i < vector.length; i++) {
             if (i > 0) sb.append(',');
             // 8 decimales es suficiente para preservar la precisión de un float32
-            sb.append(String.format("%.8f", vector[i]));
+            sb.append(String.format(Locale.ROOT, "%.8f", vector[i]));
         }
         return sb.append(']').toString();
     }
