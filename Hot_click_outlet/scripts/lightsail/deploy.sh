@@ -39,7 +39,8 @@ git pull --ff-only origin "$BRANCH"
 new="$(git rev-parse --short=12 HEAD)"
 echo "Desplegando $prev -> $new"
 
-docker compose -f "$COMPOSE_FILE" build "$SERVICE"
+# --pull: baja la imagen base vigente; sin él, la caché deja el JRE, Chromium y ffmpeg sin parches.
+docker compose -f "$COMPOSE_FILE" build --pull "$SERVICE"
 docker tag "$IMAGE:latest" "$IMAGE:$new"
 docker compose -f "$COMPOSE_FILE" up -d --no-build "$SERVICE"
 echo "$new" > "$STATE_DIR/current-commit"

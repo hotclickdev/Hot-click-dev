@@ -42,6 +42,7 @@ reset; out="$(bash "$DIR/deploy.sh" 2>&1)" && ok "deploy exit 0" || ko "deploy e
 grep -q "docker tag hot_click_outlet-app:latest hot_click_outlet-app:prev-aaaaaaaaaaaa" "$LOG" && ok "tag de backup" || ko "tag de backup"
 [ "$(grep -n 'prev-aaaa' "$LOG" | cut -d: -f1)" -lt "$(grep -n 'git pull' "$LOG" | cut -d: -f1)" ] && ok "backup antes del pull" || ko "backup antes del pull"
 grep -q "git pull --ff-only origin master" "$LOG" && ok "pull ff-only" || ko "pull ff-only"
+grep -q "compose -f docker-compose.lightsail.yml build --pull app" "$LOG" && ok "build con imagen base vigente" || ko "build con imagen base vigente"
 grep -q "docker tag hot_click_outlet-app:latest hot_click_outlet-app:bbbbbbbbbbbb" "$LOG" && ok "imagen con commit" || ko "imagen con commit"
 grep -q "compose -f docker-compose.lightsail.yml up -d --no-build app" "$LOG" && ok "up servicio app" || ko "up servicio app"
 [ "$(cat "$T/app/.deploy/prev-commit")" = aaaaaaaaaaaa ] && ok "prev-commit guardado" || ko "prev-commit guardado"
