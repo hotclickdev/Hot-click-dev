@@ -40,6 +40,8 @@ const sinRed: AxiosAdapter = (config) => Promise.reject(new AxiosError('Network 
 
 // zustand en SSR lee el estado inicial, así que se simula el store; MainLayout solo estorba en el HTML.
 vi.mock('@/layouts/MainLayout', () => ({ default: ({ children }: { children: ReactNode }) => children }))
+// Cerrar sesión (#743) usa el aviso flotante: sin este doble, montar la vista exige su proveedor.
+vi.mock('@/components/ui/Toast', () => ({ useToast: () => () => {} }))
 const auth = vi.hoisted(() => ({ token: 'qa.token' as string | null }))
 vi.mock('@/store/authStore', () => {
   const store = Object.assign((sel: (s: typeof auth) => unknown) => sel(auth), { getState: () => auth })
