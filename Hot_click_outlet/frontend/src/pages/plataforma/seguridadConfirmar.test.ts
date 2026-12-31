@@ -53,7 +53,7 @@ describe('Acceso: los campos y errores se leen bien', () => {
 
 describe('Acceso: un fallo de carga nunca dice que no hay nada', () => {
   it('sesiones e IPs sospechosas muestran que no se pudo cargar, con Reintentar', () => {
-    ver('No se pudieron cargar las sesiones activas.')
+    ver('No se pudieron cargar los inicios de sesión.')
     ver('No se pudieron cargar las IPs sospechosas.')
     expect((src.match(/Reintentar/g) ?? []).length).toBeGreaterThanOrEqual(3)
   })

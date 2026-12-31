@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-Do_n-UkI.js";function t(){return e()}export{t};

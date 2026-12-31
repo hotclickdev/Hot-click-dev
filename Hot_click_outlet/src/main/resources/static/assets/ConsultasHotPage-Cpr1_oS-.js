@@ -1,0 +1,1 @@
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Kn as t,di as n}from"./arranque-DkC7r3GC.js";import"./constants-BfN72C8J.js";import{t as r}from"./ConsultasMuyPronto--3ljvNGe.js";var i=e(n(),1);function a(){return(0,i.jsx)(r,{volverA:`${t}/opciones`})}export{a as default};

@@ -5,17 +5,21 @@ import com.hotclick.model.Plan;
 import com.hotclick.repository.EmpresaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 class TelegramPlanConsulta {
 
     @Autowired private EmpresaRepository empresaRepository;
 
+    // Transaccional: el plan es LAZY y el menú también se arma sin sesión (tras el commit de la vinculación, @Async).
+    @Transactional(readOnly = true)
     boolean tieneCrm(Long empresaId) {
         Plan plan = planDe(empresaId);
         return plan != null && Boolean.TRUE.equals(plan.getTieneCrm());
     }
 
+    @Transactional(readOnly = true)
     boolean tieneIa(Long empresaId) {
         Plan plan = planDe(empresaId);
         if (plan == null) return true;
