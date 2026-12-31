@@ -73,6 +73,7 @@ public class InventarioPaqueteService {
     private final StockService stockService;
     private final ImageModerationService moderacion;
     private final InputSanitizer sanitizer;
+    private final com.hotclick.service.TenantService tenantService;
 
     public InventarioPaqueteService(
             PaqueteInventarioRepository paqueteRepo,
@@ -85,7 +86,8 @@ public class InventarioPaqueteService {
             ProductoAltaService productoAltaService,
             StockService stockService,
             ImageModerationService moderacion,
-            InputSanitizer sanitizer) {
+            InputSanitizer sanitizer,
+            com.hotclick.service.TenantService tenantService) {
         this.paqueteRepo = paqueteRepo;
         this.lineaRepo = lineaRepo;
         this.empresaRepo = empresaRepo;
@@ -97,6 +99,7 @@ public class InventarioPaqueteService {
         this.stockService = stockService;
         this.moderacion = moderacion;
         this.sanitizer = sanitizer;
+        this.tenantService = tenantService;
     }
 
     @Transactional
@@ -275,6 +278,15 @@ public class InventarioPaqueteService {
         }
         Empresa empresa = empresaRepo.findById(empresaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empresa", empresaId));
+        List<String> barcodes = paquete.getLineas().stream()
+                .filter(l -> PaqueteLinea.ESTADO_LISTO.equals(l.getEstado()))
+                .map(PaqueteLinea::getBarcode)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .toList();
+        if (!barcodes.isEmpty()) {
+            productoRepo.findAllByEmpresaIdAndBarcodesForUpdate(empresa.getId(), barcodes);
+        }
         for (PaqueteLinea linea : paquete.getLineas()) {
             if (PaqueteLinea.ESTADO_LISTO.equals(linea.getEstado())) {
                 materializarLinea(linea, empresa, correoAdmin, paquete.getCodigo());
@@ -358,22 +370,24 @@ public class InventarioPaqueteService {
 
     private void materializarLinea(PaqueteLinea linea, Empresa empresa, String correoAdmin, String codigoPkg) {
         if (StringUtils.hasText(linea.getBarcode())) {
-            Optional<Producto> activo = productoRepo.findByEmpresaIdAndBarcode(
+            Optional<Producto> activo = productoRepo.findByEmpresaIdAndBarcodeForUpdate(
                     empresa.getId(), linea.getBarcode());
             if (activo.isPresent()) {
                 reusarProducto(linea, activo.get(), correoAdmin, codigoPkg);
                 return;
             }
-            Optional<Producto> inactivo = productoRepo.findAnyByEmpresaIdAndBarcode(
+            Optional<Producto> inactivo = productoRepo.findAnyByEmpresaIdAndBarcodeForUpdate(
                     empresa.getId(), linea.getBarcode());
             if (inactivo.isPresent()) {
                 Producto producto = inactivo.get();
+                tenantService.verificarLimiteProductosConCandado(empresa.getId());
                 producto.setEstado(Constants.ESTADO_ACTIVO);
                 productoRepo.save(producto);
                 reusarProducto(linea, producto, correoAdmin, codigoPkg);
                 return;
             }
         }
+        tenantService.verificarLimiteProductosConCandado(empresa.getId());
         Producto creado = crearProductoDesdeLinea(linea, empresa, correoAdmin, codigoPkg);
         CatalogoMaestro maestro = resolverMaestroSoloBarcode(creado);
         if (maestro != null) {
