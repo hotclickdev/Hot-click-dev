@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 import {
   MENSAJE_FALTA_UBICACION,
   debeAvisarFaltaUbicacion,
@@ -16,6 +17,8 @@ type Props = Readonly<{ className?: string; to?: string }>
  */
 export default function AvisoFaltaUbicacion({ className = '', to = RUTA_NUEVA_BODEGA }: Props) {
   const { estado } = useUbicacionDespacho()
+  // Crear la bodega pide «editar»: sin permiso queda el aviso, sin el enlace.
+  const puedeEditar = usePuede('editar')
   if (!debeAvisarFaltaUbicacion(estado)) return null
 
   return (
@@ -26,9 +29,11 @@ export default function AvisoFaltaUbicacion({ className = '', to = RUTA_NUEVA_BO
       style={{ background: 'var(--hc-warning-bg)', color: 'var(--hc-warning)', border: '1px solid var(--hc-border)' }}
     >
       <p className="font-semibold">{MENSAJE_FALTA_UBICACION}</p>
-      <Link to={to} className="mt-1 inline-flex min-h-11 items-center font-semibold underline">
-        Cargar ubicación
-      </Link>
+      {puedeEditar && (
+        <Link to={to} className="mt-1 inline-flex min-h-11 items-center font-semibold underline">
+          Cargar ubicación
+        </Link>
+      )}
     </div>
   )
 }

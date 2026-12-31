@@ -108,6 +108,22 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode")
     Optional<Producto> findAnyByEmpresaIdAndBarcode(@Param("empresaId") Long empresaId, @Param("barcode") String barcode);
 
+    /** Igual que findByEmpresaIdAndBarcode, con lock pesimista para no reusar copias viejas en asignaciones concurrentes. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode AND p.estado = 1")
+    Optional<Producto> findByEmpresaIdAndBarcodeForUpdate(@Param("empresaId") Long empresaId, @Param("barcode") String barcode);
+
+    /** Igual que findAnyByEmpresaIdAndBarcode, con lock pesimista antes de reactivar un producto inactivo. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode = :barcode")
+    Optional<Producto> findAnyByEmpresaIdAndBarcodeForUpdate(@Param("empresaId") Long empresaId, @Param("barcode") String barcode);
+
+    /** Bloqueo en lote por (empresa, barcodes) y en orden de id: mismo orden que ventas y otras asignaciones (sin deadlock). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Producto p WHERE p.empresa.id = :empresaId AND p.barcode IN :barcodes ORDER BY p.id")
+    List<Producto> findAllByEmpresaIdAndBarcodesForUpdate(@Param("empresaId") Long empresaId,
+                                                          @Param("barcodes") java.util.Collection<String> barcodes);
+
     /** Otras filas de producto (mismo modelo, distinto color) para mostrar como swatches: del negocio de la
      *  ficha y solo lo que el catálogo público mostraría (CatalogoPublicoGate: activo, visible, sin vender). */
     @Query("SELECT p FROM Producto p LEFT JOIN p.empresa e "

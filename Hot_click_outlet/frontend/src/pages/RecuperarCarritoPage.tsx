@@ -66,7 +66,8 @@ export default function RecuperarCarritoPage() {
     try {
       await abandonedCartService.deleteAbandonedCartByToken(token)
     } catch (err) {
-      console.error('[RecuperarCarrito] no se pudo descartar el carrito abandonado', err)
+      const detalle = (err as { response?: { status?: number } })?.response?.status ?? (err instanceof Error ? err.name : 'error-desconocido')
+      console.error('[RecuperarCarrito] no se pudo descartar el carrito abandonado', detalle)
     }
     if (tope) toast({ message: MENSAJE_MAX_LINEAS_CARRITO, type: 'error' })
     else toast({ message: t('recuperarCarrito.addedToast', { count: items.length }), type: 'success' })

@@ -55,7 +55,8 @@ export function emailCarritoYaCapturado(): boolean {
 }
 
 export function guardarEmailCarritoLocal(email: string): void {
-  localStorage.setItem(KEY_EMAIL_CARRITO, email)
+  void email
+  localStorage.setItem(KEY_EMAIL_CARRITO, '1')
 }
 
 /** Un paquete del carrito: los productos de una misma bodega/vendedor, con su envío estimado. */
