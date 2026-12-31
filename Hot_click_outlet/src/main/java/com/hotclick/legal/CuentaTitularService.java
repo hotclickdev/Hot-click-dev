@@ -23,13 +23,24 @@ public class CuentaTitularService {
     private final UsuarioRepository usuarioRepository;
     private final PedidoRepository pedidoRepository;
     private final SesionesUsuarioService sesionesUsuarioService;
+    private final BorradoDatosCierre borradoDatos;
 
     public CuentaTitularService(UsuarioRepository usuarioRepository,
                                 PedidoRepository pedidoRepository,
-                                SesionesUsuarioService sesionesUsuarioService) {
+                                SesionesUsuarioService sesionesUsuarioService,
+                                BorradoDatosCierre borradoDatos) {
         this.usuarioRepository = usuarioRepository;
         this.pedidoRepository = pedidoRepository;
         this.sesionesUsuarioService = sesionesUsuarioService;
+        this.borradoDatos = borradoDatos;
+    }
+
+    /** Lo que se le responde al titular después de cerrar: qué se borró y qué se conserva. */
+    public String mensajeCierre() {
+        return borradoDatos.activo()
+            ? "Cuenta cerrada. Borramos tu identificación y tus direcciones. Por obligación fiscal conservamos cinco años "
+                + "las facturas y sus datos, y los montos de los pedidos."
+            : "Cuenta cerrada. Los pedidos se conservan por obligación fiscal.";
     }
 
     public Map<String, Object> exportar(Usuario usuario) {
@@ -52,6 +63,8 @@ public class CuentaTitularService {
             return;
         }
         Long id = usuario.getId();
+        // Va primero: con pedidos en curso lanza antes de tocar nada. Apagado por defecto.
+        borradoDatos.aplicar(usuario);
         // La caché de UserDetails del filtro JWT está indexada por el correo con el que se emitió el token: hay que
         // invalidarla con el correo de antes del cierre, que se renombra enseguida.
         String correoPrevio = usuario.getCorreo();
