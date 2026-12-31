@@ -22,6 +22,11 @@ export function esInactivo30d(cliente: Pick<ClienteCrm, 'fechaUltimoAcceso' | 'u
   return Date.now() - new Date(fecha).getTime() > MS_30_DIAS
 }
 
+/** Nombre accesible del cliente: omite los datos que falten en vez de leer "undefined". */
+export function etiquetaCliente(cliente: Pick<ClienteCrm, 'nombre' | 'apellidoPaterno' | 'telefono'>): string {
+  return [cliente.nombre, cliente.apellidoPaterno, cliente.telefono].filter(Boolean).join(' ')
+}
+
 export function mensajeErrorCliente(err: unknown, fallback: string): string {
   if (!err || typeof err !== 'object') return fallback
   const message = (err as { response?: { data?: { message?: unknown } } }).response?.data?.message

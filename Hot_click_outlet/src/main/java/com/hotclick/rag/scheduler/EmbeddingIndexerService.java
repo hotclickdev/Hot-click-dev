@@ -158,7 +158,14 @@ public class EmbeddingIndexerService {
             return;
         }
         try {
-            String  texto  = construirTextoIndexadoDesdeEvento(event);
+            String texto = construirTextoIndexadoDesdeEvento(event);
+            // El texto no incluye precio ni stock: si solo cambiaron esos campos,
+            // el embedding vigente sigue siendo válido y no se gasta cuota del proveedor.
+            if (estaIndexadoAlDia(event, texto)) {
+                log.debug("[embedding] Producto id={} sin cambios de texto — no se vuelve a indexar",
+                    event.getProductoId());
+                return;
+            }
             float[] vector = embeddingService.generarEmbedding(texto);
             embeddingRepo.upsertEmbedding(
                 event.getProductoId(), event.getEmpresaId(), vector, texto);
@@ -167,6 +174,19 @@ public class EmbeddingIndexerService {
         } catch (Exception e) {
             log.warn("[embedding] Fallo al indexar producto id={} desde evento: {}",
                 event.getProductoId(), e.getMessage());
+        }
+    }
+
+    // Si la verificación falla (BD caída, timeout) se indexa igual — el mismo
+    // comportamiento de siempre. Un fallo aquí nunca debe afectar el guardado.
+    private boolean estaIndexadoAlDia(ProductoGuardadoEvent event, String texto) {
+        try {
+            return embeddingRepo.existeIndexadoAlDia(
+                event.getProductoId(), event.getEmpresaId(), texto);
+        } catch (Exception e) {
+            log.debug("[embedding] Chequeo de texto al día falló ({}) — se indexa igual",
+                e.getClass().getSimpleName());
+            return false;
         }
     }
 

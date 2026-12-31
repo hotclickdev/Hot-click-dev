@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { usePuede } from '@/utils/capacidades'
 import { Boton, Campo, EncabezadoPagina } from './ui'
 import { useSellerRuta } from './SellerPlanContext'
 import { crearBodegaVendedor } from './bodegasVendedorApi'
@@ -51,6 +52,7 @@ export function NuevaBodegaPage({
   const [masOpciones, setMasOpciones] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const puedeEditar = usePuede('editar')
   const [centroMapa, setCentroMapa] = useState<readonly [number, number] | null>(null)
   const [avisoPinDivision, setAvisoPinDivision] = useState(false)
   const [nombresExistentes, setNombresExistentes] = useState<string[]>([])
@@ -102,6 +104,9 @@ export function NuevaBodegaPage({
   function textoError(clave: string | undefined): string | undefined {
     return clave ? t(`admin.vendedor.bodega.${clave}`) : undefined
   }
+
+  // Después de todos los hooks: sin permiso de editar no se muestra el alta.
+  if (!puedeEditar) return <Navigate to={volverA} replace />
 
   function setCampo(campo: 'nombre' | 'telefono' | 'encargado') {
     return (valor: string) => setForm((prev) => ({ ...prev, [campo]: valor }))
@@ -219,6 +224,7 @@ export function NuevaBodegaPage({
             longitud={form.ubicacion.longitud ?? null}
             onCambio={fijarPunto}
             centro={centroMapa}
+            sugerenciaBusqueda={[form.ubicacion.distrito, form.ubicacion.canton, form.ubicacion.provincia].filter(Boolean).join(', ')}
           />
         </Suspense>
         <p className="my-3 text-sm text-hc-text" role="status" aria-live="polite">
