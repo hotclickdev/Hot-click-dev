@@ -2124,6 +2124,30 @@
       "referenciasLista": "Referencias: {{texto}}"
     },
     "vendedor": {
+      "barra": {
+        "productos": "Productos",
+        "tienda": "Tienda",
+        "menu": "Menú Principal",
+        "reportes": "Reportes",
+        "opciones": "Opciones",
+        "aria": "Navegación del vendedor"
+      },
+      "bodegas": {
+        "titulo": "Mis Bodegas",
+        "subtitulo": "Dónde guardás tu inventario",
+        "nueva": "+ Nueva bodega",
+        "cargando": "Cargando bodegas",
+        "vacioTitulo": "Todavía no tenés bodegas",
+        "vacioMensaje": "Creá la primera para saber dónde guardás tu inventario.",
+        "sinUbicacion": "Sin ubicación",
+        "principal": "Principal",
+        "detalle": "{{ubicacion}} · {{total}} productos",
+        "marcarMapa": "Marcar en el mapa",
+        "cambiarPin": "Cambiar pin",
+        "errorPin": "No se pudo guardar el pin. Probá de nuevo.",
+        "mapaDe": "Mapa de {{nombre}}",
+        "abrirMapa": "Abrir en Google Maps"
+      },
       "metodoCobro": {
         "tipoAria": "Tipo de método",
         "cargando": "Cargando métodos de cobro…",
@@ -4063,6 +4087,8 @@
       "primerProducto": "Agregar mi primer producto",
       "buscarPlaceholder": "Buscar producto o escanear código",
       "sinProductosCategoria": "Sin productos en esta categoría",
+      "todasCategorias": "Todos",
+      "categoriaSinNombre": "Categoría",
       "lectura": {
         "ninguno": "No encontramos «{{texto}}». No se agregó nada.",
         "varios": "Hay varios productos para «{{texto}}». No se agregó ninguno: buscalo y tocá el correcto.",
