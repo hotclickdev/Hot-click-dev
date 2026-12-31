@@ -181,4 +181,18 @@ class OrdenCompraServiceItemsTest {
             .containsExactly(1L);
         verify(productos, times(2)).findAllById(anyList());
     }
+
+    @Test
+    @DisplayName("total que no cabe en int, cantidad no positiva o precio negativo se rechazan")
+    void montosInvalidos() {
+        nuevoServicio(mock(ProductoRepository.class));
+        when(productos.findAllById(anyList())).thenReturn(List.of(producto(1L, EMPRESA)));
+
+        assertThatThrownBy(() -> agregarItems(List.of(linea(1L, 100_000, 100_000))))
+            .hasMessageContaining("Monto fuera de rango");
+        assertThatThrownBy(() -> agregarItems(List.of(linea(1L, -1, 100))))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> agregarItems(List.of(linea(1L, 1, -100))))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
 }
