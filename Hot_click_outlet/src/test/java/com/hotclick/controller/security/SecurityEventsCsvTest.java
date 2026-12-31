@@ -4,6 +4,8 @@ import com.hotclick.model.SecurityAuditLog;
 import com.hotclick.repository.SecurityAuditLogRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -29,7 +31,8 @@ class SecurityEventsCsvTest {
         when(e.getEndpoint()).thenReturn("/api/x;@y");
         when(e.getUserAgent()).thenReturn("＝SUM(1),\"Mozilla\"");
         SecurityAuditLogRepository repo = mock(SecurityAuditLogRepository.class);
-        when(repo.findByTimestampAfterOrderByTimestampDesc(any())).thenReturn(List.of(e));
+        when(repo.findByTimestampAfterOrderByTimestampDesc(any(), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(e)));
 
         SecurityEventsHandler h = new SecurityEventsHandler();
         ReflectionTestUtils.setField(h, "auditRepo", repo);

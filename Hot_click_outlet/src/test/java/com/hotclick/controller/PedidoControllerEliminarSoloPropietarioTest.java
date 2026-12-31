@@ -51,7 +51,7 @@ class PedidoControllerEliminarSoloPropietarioTest {
     @Test
     @DisplayName("miembro de equipo (EDITOR/ADMIN de equipo) → 403 y no se borra")
     void equipo_403() throws Exception {
-        when(guard.puedeGestionarEmpresa(7L)).thenReturn(false);
+        when(guard.puedeEditarNegocio(7L)).thenReturn(false);
         mvc.perform(delete("/api/pedidos/5")).andExpect(status().isForbidden());
         verify(pedidoService, never()).eliminarPedido(any());
     }
@@ -59,7 +59,7 @@ class PedidoControllerEliminarSoloPropietarioTest {
     @Test
     @DisplayName("propietario → 200 y se borra")
     void propietario_200() throws Exception {
-        when(guard.puedeGestionarEmpresa(7L)).thenReturn(true);
+        when(guard.puedeEditarNegocio(7L)).thenReturn(true);
         mvc.perform(delete("/api/pedidos/5")).andExpect(status().isOk());
         verify(pedidoService).eliminarPedido(5L);
     }

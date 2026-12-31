@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -159,7 +160,7 @@ public class VectorSearchService {
         // Sin la tabla de embeddings (dev sin pgvector) no se llama a Voyage: va directo a keywords.
         if (!embeddingRepo.tablaDisponible()) return List.of();
         try {
-            float[] vector = embeddingService.generarEmbedding(query);
+            float[] vector = embeddingService.generarEmbeddingConsulta(query);
             String vectorStr = toVectorString(vector);
 
             List<Object> params = new ArrayList<>();
@@ -385,7 +386,7 @@ public class VectorSearchService {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < vector.length; i++) {
             if (i > 0) sb.append(',');
-            sb.append(String.format("%.8f", vector[i]));
+            sb.append(String.format(Locale.ROOT, "%.8f", vector[i]));
         }
         return sb.append(']').toString();
     }

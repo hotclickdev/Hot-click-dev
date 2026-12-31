@@ -14,7 +14,7 @@ public class GoogleVisionService {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleVisionService.class);
     private static final String VISION_URL =
-        "https://vision.googleapis.com/v1/images:annotate?key=%s";
+        "https://vision.googleapis.com/v1/images:annotate";
 
     @Value("${google.vision.api-key:}")
     private String apiKey;
@@ -36,8 +36,6 @@ public class GoogleVisionService {
             return new VisionResult();
         }
         try {
-            String url = String.format(VISION_URL, apiKey);
-
             Map<String, Object> imageContent = Map.of("content", imagenBase64);
             List<Map<String, Object>> features = List.of(
                 Map.of("type", "WEB_DETECTION",    "maxResults", 15),
@@ -48,12 +46,13 @@ public class GoogleVisionService {
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("x-goog-api-key", apiKey);
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
 
-            ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.POST, entity, Map.class);
+            ResponseEntity<Map> response = restTemplate.exchange(VISION_URL, HttpMethod.POST, entity, Map.class);
             return parseResponse(response.getBody());
         } catch (Exception e) {
-            log.warn("Vision API no disponible, continuando sin resultados web: {}", e.getMessage());
+            log.warn("Vision API no disponible, continuando sin resultados web: {}", resumenError(e));
             return VisionResult.conFallo();
         }
     }
@@ -62,7 +61,6 @@ public class GoogleVisionService {
     public String extraerTextoOcr(String imagenBase64) {
         if (apiKey == null || apiKey.isBlank()) return "";
         try {
-            String url = String.format(VISION_URL, apiKey);
             Map<String, Object> body = Map.of("requests", List.of(
                 Map.of(
                     "image",    Map.of("content", imagenBase64),
@@ -71,8 +69,9 @@ public class GoogleVisionService {
             ));
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("x-goog-api-key", apiKey);
             ResponseEntity<Map> response = restTemplate.exchange(
-                url, HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
+                VISION_URL, HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
             Map<?, ?> respBody = response.getBody();
             if (respBody == null) return "";
             List<?> responses = (List<?>) respBody.get("responses");
@@ -83,9 +82,16 @@ public class GoogleVisionService {
             String text = (String) fullText.get("text");
             return text != null ? text : "";
         } catch (Exception e) {
-            log.debug("OCR no disponible para imagen: {}", e.getMessage());
+            log.debug("OCR no disponible para imagen: {}", resumenError(e));
             return "";
         }
+    }
+
+    private static String resumenError(Exception e) {
+        if (e instanceof org.springframework.web.client.HttpStatusCodeException h) {
+            return e.getClass().getSimpleName() + " status=" + h.getStatusCode().value();
+        }
+        return e.getClass().getSimpleName();
     }
 
     @SuppressWarnings("unchecked")

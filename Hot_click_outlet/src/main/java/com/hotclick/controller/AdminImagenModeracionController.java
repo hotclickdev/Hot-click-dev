@@ -65,6 +65,7 @@ public class AdminImagenModeracionController {
         String ext = moderacion.extensionDe(id);
         return ResponseEntity.ok()
             .cacheControl(CacheControl.noStore())
+            .header("Cross-Origin-Resource-Policy", "same-origin")
             .header("X-Content-Type-Options", "nosniff")
             .header("Content-Security-Policy", "default-src 'none'")
             .contentType(MediaType.parseMediaType(com.hotclick.service.storage.StorageUrlHelper.contentTypeImagen("x." + ext)))
