@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/BadgeEstado-BSNyTwxy.js
 import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ui as t}from"./arranque-CKYnNdyx.js";var n=e(t(),1),r={exito:`bg-[var(--hc-success-bg)] text-hc-success-text`,alerta:`bg-[var(--hc-warning-bg)] text-hc-warning`,marca:`bg-[var(--hc-danger-bg)] text-hc-primary-text`,info:`bg-[var(--hc-info-bg)] text-hc-accent`};function i({children:e,tono:t=`marca`}){return(0,n.jsx)(`span`,{className:`inline-flex rounded-full px-2 py-0.5 text-[9px] font-medium ${r[t]}`,children:e})}export{i as t};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ui as t}from"./arranque-CYBxyOcB.js";var n=e(t(),1),r={exito:`bg-[var(--hc-success-bg)] text-hc-success-text`,alerta:`bg-[var(--hc-warning-bg)] text-hc-warning`,marca:`bg-[var(--hc-danger-bg)] text-hc-primary-text`,info:`bg-[var(--hc-info-bg)] text-hc-accent`};function i({children:e,tono:t=`marca`}){return(0,n.jsx)(`span`,{className:`inline-flex rounded-full px-2 py-0.5 text-[9px] font-medium ${r[t]}`,children:e})}export{i as t};
+>>>>>>>> 32c8630:Hot_click_outlet/src/main/resources/static/assets/BadgeEstado-B-Skm834.js

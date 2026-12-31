@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/CuentaPlanSeller-B83m54X_.js
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ui as t}from"./arranque-CKYnNdyx.js";import{n,t as r}from"./CuentaPlanPage-B4Sa7F55.js";import{n as i,r as a}from"./SellerPlanContext-3u0YfZcq.js";var o=e(t(),1);function s(){let e=i(),t=a();return(0,o.jsx)(r,{volverA:t(`opciones`),agregarCobroTo:t(`cobro/nuevo`),rutaExitoPlan:t(`plan/actualizado`),planActualApi:n(e.id),variante:`seller`})}export{s as default};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ui as t}from"./arranque-CYBxyOcB.js";import{n,t as r}from"./CuentaPlanPage-DPCNjp2C.js";import{n as i,r as a}from"./SellerPlanContext-DVRzSLJj.js";var o=e(t(),1);function s(){let e=i(),t=a();return(0,o.jsx)(r,{volverA:t(`opciones`),agregarCobroTo:t(`cobro/nuevo`),rutaExitoPlan:t(`plan/actualizado`),planActualApi:n(e.id),variante:`seller`})}export{s as default};
+>>>>>>>> 32c8630:Hot_click_outlet/src/main/resources/static/assets/CuentaPlanSeller-C1cSNja7.js

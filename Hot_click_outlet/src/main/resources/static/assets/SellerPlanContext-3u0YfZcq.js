@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/SellerPlanContext-3u0YfZcq.js
 import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ji as t,ui as n}from"./arranque-CKYnNdyx.js";import{a as r}from"./plan-C7otVl0q.js";var i=e(t(),1),a=e(n(),1),o=(0,i.createContext)(null);function s({plan:e,children:t}){return(0,a.jsx)(o.Provider,{value:e,children:t})}function c(){let e=(0,i.useContext)(o);if(!e)throw Error(`useSellerPlan requiere SellerPlanProvider`);return e}function l(){let{basePath:e}=c();return(t=``)=>r(e,t)}export{c as n,l as r,s as t};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{ji as t,ui as n}from"./arranque-CYBxyOcB.js";import{a as r}from"./plan-D8si_7rX.js";var i=e(t(),1),a=e(n(),1),o=(0,i.createContext)(null);function s({plan:e,children:t}){return(0,a.jsx)(o.Provider,{value:e,children:t})}function c(){let e=(0,i.useContext)(o);if(!e)throw Error(`useSellerPlan requiere SellerPlanProvider`);return e}function l(){let{basePath:e}=c();return(t=``)=>r(e,t)}export{c as n,l as r,s as t};
+>>>>>>>> 32c8630:Hot_click_outlet/src/main/resources/static/assets/SellerPlanContext-DVRzSLJj.js

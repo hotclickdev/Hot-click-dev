@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/copilotService-C_kNMbJk.js
+import{yt as e}from"./arranque-CKYnNdyx.js";var t={getHistorial:()=>e.get(`/admin/ai/historial`),getUso:()=>e.get(`/admin/ai/uso`),getSugerencias:()=>e.get(`/admin/ai/sugerencias`),getProductosSinVenta:()=>e.get(`/admin/ai/productos-sin-venta`),getInsights:()=>e.get(`/admin/ai/insights`),deleteHistorial:()=>e.delete(`/admin/ai/historial`)};export{t};
+========
+import{yt as e}from"./arranque-CYBxyOcB.js";var t={getHistorial:()=>e.get(`/admin/ai/historial`),getUso:()=>e.get(`/admin/ai/uso`),getSugerencias:()=>e.get(`/admin/ai/sugerencias`),getProductosSinVenta:()=>e.get(`/admin/ai/productos-sin-venta`),getInsights:()=>e.get(`/admin/ai/insights`),deleteHistorial:()=>e.delete(`/admin/ai/historial`)};export{t};
+>>>>>>>> 32c8630:Hot_click_outlet/src/main/resources/static/assets/copilotService-SfVyHEug.js

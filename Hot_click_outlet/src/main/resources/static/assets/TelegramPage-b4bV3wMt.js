@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/TelegramPage-Dd5iqoPT.js
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Gn as t,ui as n}from"./arranque-CKYnNdyx.js";import"./constants-B1RPXILF.js";import{t as r}from"./TelegramVinculoPanel-BZtDxirE.js";import{n as i}from"./EmprendedorPageFrame-BW19Fzg7.js";var a=e(n(),1);function o(){return(0,a.jsx)(i,{titulo:`Telegram`,subtitulo:`Avisos de este negocio en tu chat`,volverA:`${t}/opciones/notificaciones`,children:(0,a.jsx)(r,{})})}export{o as default};
+========
+import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Gn as t,ui as n}from"./arranque-CYBxyOcB.js";import"./constants-BcFUvs3G.js";import{t as r}from"./TelegramVinculoPanel-BsU38QaK.js";import{n as i}from"./EmprendedorPageFrame-CFiRqV1d.js";var a=e(n(),1);function o(){return(0,a.jsx)(i,{titulo:`Telegram`,subtitulo:`Avisos de este negocio en tu chat`,volverA:`${t}/opciones/notificaciones`,children:(0,a.jsx)(r,{})})}export{o as default};
+>>>>>>>> 32c8630:Hot_click_outlet/src/main/resources/static/assets/TelegramPage-b4bV3wMt.js

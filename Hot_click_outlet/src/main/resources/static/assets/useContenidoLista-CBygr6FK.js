@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/useContenidoLista-CBygr6FK.js
 import{Mt as e}from"./arranque-CKYnNdyx.js";import{Ot as t}from"./marco-CmJMe4KZ.js";import{f as n}from"./TarjetaContenido-CRrKf_Ua.js";var r=6e4;function i(i,a=!0){let o=e(),s=a&&o,c=t({queryKey:[`contenido-publico`,`lista`,i.tipo??``,i.grupo??``,i.page??0,i.size??12],queryFn:()=>n.listar(i),enabled:s,staleTime:r,retry:!1});return{items:c.data?.items??[],cargando:c.isPending&&s,apagado:!o||c.data===null}}export{i as t};
+========
+import{Mt as e}from"./arranque-CYBxyOcB.js";import{Ot as t}from"./marco-BEg_f8s4.js";import{f as n}from"./TarjetaContenido-CbaLwI7f.js";var r=6e4;function i(i,a=!0){let o=e(),s=a&&o,c=t({queryKey:[`contenido-publico`,`lista`,i.tipo??``,i.grupo??``,i.page??0,i.size??12],queryFn:()=>n.listar(i),enabled:s,staleTime:r,retry:!1});return{items:c.data?.items??[],cargando:c.isPending&&s,apagado:!o||c.data===null}}export{i as t};
+>>>>>>>> 32c8630:Hot_click_outlet/src/main/resources/static/assets/useContenidoLista-DtDUmaJg.js
