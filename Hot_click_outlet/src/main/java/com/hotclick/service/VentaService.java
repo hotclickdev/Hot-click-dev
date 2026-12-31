@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.controller.crm.CrmAccessGuard;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.VentaRequestDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
@@ -12,6 +13,8 @@ import com.hotclick.utils.Constants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +38,7 @@ public class VentaService {
     @Autowired private CarritoRepository           carritoRepository;
     @Autowired private MovimientoStockRepository   movimientoStockRepository;
     @Autowired private EmpresaRepository           empresaRepository;
+    @Autowired private CrmAccessGuard              crmAccessGuard;
 
     /**
      * Crea una venta validando y descontando stock con bloqueo pesimista (SELECT FOR UPDATE).
@@ -56,9 +60,11 @@ public class VentaService {
         }
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Empresa no encontrada", "empresaId=" + empresaId));
+        exigirCarritoDelNegocio(dto.getCarritoId(), empresaId);
 
         boolean desdeCarrito = dto.getCarritoId() != null;
         Usuario usuario      = resolverUsuario(dto, correoOperador);
+        exigirClienteDeLaCartera(dto.getClienteId(), usuario, empresaId);
         Bodega  bodega       = resolverBodega(dto, empresaId);
 
         Pedido pedido = new Pedido();
@@ -222,14 +228,27 @@ public class VentaService {
 
     private void actualizarReferenciaMovimientos(List<PedidoItem> items, String numeroPedido) {
         items.forEach(item -> {
-            List<MovimientoStock> movs = movimientoStockRepository
-                .findByProductoIdOrderByFechaMovimientoDesc(item.getProducto().getId());
-            if (!movs.isEmpty()) {
-                MovimientoStock ultimo = movs.get(0);
+            Page<MovimientoStock> pagina = movimientoStockRepository
+                .findByProductoIdOrderByFechaMovimientoDesc(item.getProducto().getId(), PageRequest.of(0, 1));
+            if (pagina.hasContent()) {
+                MovimientoStock ultimo = pagina.getContent().get(0);
                 ultimo.setReferencia(numeroPedido);
                 movimientoStockRepository.save(ultimo);
             }
         });
+    }
+
+    /** El carrito de origen debe existir y ser del negocio; inexistente y ajeno dan el mismo 404. */
+    private void exigirCarritoDelNegocio(Long carritoId, Long empresaId) {
+        if (carritoId == null) return;
+        boolean delNegocio = carritoRepository.findById(carritoId)
+            .map(Carrito::getEmpresa)
+            .map(Empresa::getId)
+            .filter(empresaId::equals)
+            .isPresent();
+        if (!delNegocio) {
+            throw new RecursoNoEncontradoException("Carrito no encontrado");
+        }
     }
 
     private void convertirCarrito(Long carritoId, String numeroPedido) {
@@ -250,6 +269,14 @@ public class VentaService {
         }
         return usuarioRepository.findByCorreo(correoOperador)
             .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Usuario operador no encontrado", "usuario del token sin cuenta (correo omitido)"));
+    }
+
+    /** Misma regla y mismo 404 que la caja: inexistente y de otro negocio responden igual. Mostrador vale en todos. */
+    private void exigirClienteDeLaCartera(Long clienteId, Usuario cliente, Long empresaId) {
+        if (clienteId == null || Constants.ID_USUARIO_MOSTRADOR.equals(clienteId)) return;
+        if (!crmAccessGuard.clientePerteneceAEmpresa(cliente, empresaId)) {
+            throw new RecursoNoEncontradoException("Cliente no encontrado");
+        }
     }
 
     private String resolverMetodoEnvio(VentaRequestDTO dto) {

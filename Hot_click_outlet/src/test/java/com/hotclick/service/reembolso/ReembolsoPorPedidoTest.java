@@ -289,11 +289,20 @@ class ReembolsoPorPedidoTest {
         long[] ids = {321L, 322L, 323L};
         AtomicInteger ok = new AtomicInteger();
         correrEnParalelo(3, i -> {
-            try {
-                service.reembolsar(ids[i]);
-                ok.incrementAndGet();
-            } catch (ReembolsoException e) {
-                throw new AssertionError("no debía fallar: " + e.getMessage(), e);
+            for (int intento = 0; ; intento++) {
+                try {
+                    service.reembolsar(ids[i]);
+                    ok.incrementAndGet();
+                    return;
+                } catch (ReembolsoException e) {
+                    // Ventana entre reservar y leer el cobro en ONVO: el reembolso de otro pedido del grupo
+                    // puede completarse en medio (fail-closed 409, no se devolvió nada y la fila queda
+                    // RECHAZADO). Se reintenta: la reserva nueva ya ve lo devuelto por los demás.
+                    if (intento >= 2 || e.getStatus() != 409
+                            || !ReembolsoPorPedidoService.MSG_ONVO_DISTINTO.equals(e.getMessage())) {
+                        throw new AssertionError("no debía fallar: " + e.getMessage(), e);
+                    }
+                }
             }
         });
         assertThat(ok.get()).isEqualTo(3);
@@ -596,6 +605,20 @@ class ReembolsoPorPedidoTest {
         assertThat(service.resolverPorWebhook("rf_test_a")).isEqualTo(WebhookResultado.RESUELTO);
         assertThat(pb.getEstadoPedido()).isEqualTo(Constants.PEDIDO_CANCELADO);
         assertThat(pago.getMontoReembolsado()).isEqualTo(TOTAL_B);
+    }
+
+    @Test
+    @DisplayName("A se completa entre el preparar de B y su GET: B también se reembolsa")
+    void otroReembolsoCompletadoEntrePrepararYGetNoRechazaB() {
+        java.util.concurrent.atomic.AtomicBoolean yaCorrioA = new java.util.concurrent.atomic.AtomicBoolean();
+        doAnswer(inv -> {
+            if (yaCorrioA.compareAndSet(false, true)) service.reembolsar(321L);
+            return intentActual();
+        }).when(onvo).obtenerPaymentIntent(INTENT);
+
+        assertThat(service.reembolsar(322L).status()).isEqualTo(200);
+        assertThat(postsEnCentimos).containsExactly(TOTAL_A * 100L, TOTAL_B * 100L);
+        assertThat(pago.getMontoReembolsado()).isEqualTo(TOTAL_A + TOTAL_B);
     }
 
     @Test

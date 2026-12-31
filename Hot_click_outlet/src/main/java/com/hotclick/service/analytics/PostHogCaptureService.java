@@ -2,9 +2,9 @@ package com.hotclick.service.analytics;
 
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
-import com.hotclick.model.Usuario;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -13,12 +13,21 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * Captura server-side de eventos de dinero. El navegador pierde pedido_pagado
  * por adblockers y cierres de pestaña; el webhook no.
+ *
+ * <p>El servidor no conoce el consentimiento de analítica (vive en el navegador), así que el evento va anónimo:
+ * {@code distinct_id} es una huella HMAC del número de pedido (estable para reintentos, sin revelar el número),
+ * sin usuario, correo ni número de pedido.
  */
 @Service
 public class PostHogCaptureService {
@@ -29,14 +38,24 @@ public class PostHogCaptureService {
     private final RestTemplate restTemplate;
     private final String token;
     private final String host;
+    private final byte[] claveHuella;
 
+    @Autowired
     public PostHogCaptureService(
             RestTemplate restTemplate,
             @Value("${posthog.project-token:}") String token,
-            @Value("${posthog.host:https://us.i.posthog.com}") String host) {
+            @Value("${posthog.host:https://us.i.posthog.com}") String host,
+            @Value("${jwt.secret:}") String jwtSecret) {
         this.restTemplate = restTemplate;
         this.token = token == null ? "" : token;
         this.host = host == null || host.isBlank() ? "https://us.i.posthog.com" : host;
+        String material = jwtSecret != null && !jwtSecret.isBlank() ? jwtSecret : this.token;
+        this.claveHuella = (material == null || material.isBlank() ? "hotclick-analitica" : material)
+                .getBytes(StandardCharsets.UTF_8);
+    }
+
+    public PostHogCaptureService(RestTemplate restTemplate, String token, String host) {
+        this(restTemplate, token, host, null);
     }
 
     @Async
@@ -53,15 +72,15 @@ public class PostHogCaptureService {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("api_key", token);
         body.put("event", EVENTO_PEDIDO_PAGADO);
-        body.put("distinct_id", distinctIdDe(pedido));
+        body.put("distinct_id", huella(pedido.getNumeroPedido()));
         body.put("properties", propiedades(pedido, pago));
         return body;
     }
 
     private static Map<String, Object> propiedades(Pedido pedido, Pago pago) {
         Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("$process_person_profile", false); // evento anónimo: PostHog no crea un perfil de persona
         properties.put("monto", pedido.getTotalPedido());
-        properties.put("pedido_id", pedido.getNumeroPedido());
         properties.put("origen", pedido.getOrigen());
         if (pedido.getEmpresaId() != null) {
             properties.put("empresa_id", pedido.getEmpresaId());
@@ -72,6 +91,18 @@ public class PostHogCaptureService {
         return properties;
     }
 
+    private String huella(String numeroPedido) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(claveHuella, "HmacSHA256"));
+            byte[] raw = mac.doFinal(("posthog-pedido|" + (numeroPedido == null ? "" : numeroPedido))
+                    .getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(raw).substring(0, 32);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("no se pudo calcular la huella del pedido", e);
+        }
+    }
+
     private static HttpHeaders jsonHeaders() {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -80,12 +111,5 @@ public class PostHogCaptureService {
 
     private String urlCapture() {
         return host.replaceAll("/$", "") + "/capture/";
-    }
-
-    private static String distinctIdDe(Pedido pedido) {
-        Usuario u = pedido.getUsuarioFinal();
-        if (u != null && u.getId() != null) return String.valueOf(u.getId());
-        String numero = pedido.getNumeroPedido();
-        return numero != null ? "pedido:" + numero : "anonimo";
     }
 }

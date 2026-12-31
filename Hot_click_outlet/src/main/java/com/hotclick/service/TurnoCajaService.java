@@ -22,6 +22,8 @@ import java.util.Optional;
 @Service
 public class TurnoCajaService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TurnoCajaService.class);
+
     @Autowired private TurnoCajaRepository turnoCajaRepository;
     @Autowired private UsuarioRepository   usuarioRepository;
     @Autowired private EmpresaRepository   empresaRepository;
@@ -33,8 +35,9 @@ public class TurnoCajaService {
      * A3: turno bloqueado FOR UPDATE y con valores frescos. Si el turno ya estaba en el contexto de persistencia
      * (p. ej. crearVenta lo leyó con getTurnoActivo), la consulta con bloqueo devolvería la instancia vieja:
      * se refresca bajo PESSIMISTIC_WRITE para no pisar una anulación concurrente.
-     * Orden de bloqueos: las ventas solo bloquean el turno (la venta es una fila nueva); la anulación bloquea
-     * venta → turno. No hay ciclo posible.
+     * Orden de bloqueos: las ventas (caja y cobro QR) bloquean productos y después el turno. La anulación
+     * bloquea venta → turno → productos: al revés que la venta, así que ambas sobre el mismo producto pueden
+     * terminar en un interbloqueo que PostgreSQL resuelve abortando una (pendiente aparte).
      */
     private TurnoCaja bloquearTurno(Long turnoId) {
         TurnoCaja turno = turnoCajaRepository.findByIdForUpdate(turnoId)
@@ -102,6 +105,12 @@ public class TurnoCajaService {
         return buscarTurnoAbierto(usuarioId, companyScope.getCurrentEmpresaIdOrOwn());
     }
 
+    /** Turno ABIERTO del usuario en un negocio concreto (nunca el de otra empresa). */
+    @Transactional(readOnly = true)
+    public Optional<TurnoCaja> getTurnoActivo(Long usuarioId, Long empresaId) {
+        return buscarTurnoAbierto(usuarioId, empresaId);
+    }
+
     /**
      * El mismo usuario puede tener turnos abiertos en varios negocios (p. ej. un ADMIN que entra en soporte):
      * siempre se busca el del negocio del contexto, nunca el de otro.
@@ -114,11 +123,18 @@ public class TurnoCajaService {
      * Suma una venta al turno. Sin check de tenant/dueño a propósito: se invoca
      * desde webhooks de pago y desde el polling del cliente en POS QR (sin JWT),
      * y el turnoId ya viene de la sesión POS ligada a la empresa, no del body.
+     *
+     * @return {@code true} si el turno ya estaba cerrado y por eso no se sumó nada.
      */
     @Transactional
-    public void actualizarTotales(Long turnoId, String metodoPago, Integer monto) {
-        if (metodoPago == null || metodoPago.isBlank() || monto == null || monto <= 0) return;
+    public boolean actualizarTotales(Long turnoId, String metodoPago, Integer monto) {
+        if (metodoPago == null || metodoPago.isBlank() || monto == null || monto <= 0) return false;
         TurnoCaja turno = bloquearTurno(turnoId);
+        // A3: una venta tardía (p. ej. QR confirmada después del cierre) no suma a un turno CERRADO.
+        if (!"ABIERTO".equals(turno.getEstado())) {
+            log.warn("[POS] No se suma a un turno CERRADO: turnoId={}, monto={}", turnoId, monto);
+            return true;
+        }
 
         switch (metodoPago.toUpperCase(Locale.ROOT)) {
             case "EFECTIVO"      -> turno.setTotalEfectivo(turno.getTotalEfectivo() + monto);
@@ -128,6 +144,7 @@ public class TurnoCajaService {
         }
         turno.setNumTransacciones(turno.getNumTransacciones() + 1);
         turnoCajaRepository.save(turno);
+        return false;
     }
 
     /** A3: resta una venta anulada de un turno ABIERTO (nunca baja de 0; turnos cerrados no se tocan). */

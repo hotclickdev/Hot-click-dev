@@ -9,16 +9,25 @@ export function useCompartirTienda(nombre: string) {
 
   return useCallback(async () => {
     const url = window.location.href
-    try {
-      if (navigator.share) {
+    if (navigator.share) {
+      try {
         await navigator.share({ title: nombre, url })
         return
+      } catch (err) {
+        // AbortError: la persona cerró la hoja. InvalidStateError: ya hay una hoja abierta.
+        const evento = err as { name?: string } | null
+        if (evento?.name === 'AbortError' || evento?.name === 'InvalidStateError') return
+        // Otro fallo de la hoja (p. ej. NotAllowedError): copiar el enlace como respaldo.
       }
+    }
+    if (!navigator.clipboard) {
+      toast({ message: t('tienda.enlaceError'), type: 'error' })
+      return
+    }
+    try {
       await navigator.clipboard.writeText(url)
       toast({ message: t('tienda.enlaceCopiado'), type: 'success' })
-    } catch (err) {
-      // El usuario cerró la hoja de compartir: no es un error.
-      if (err instanceof DOMException && err.name === 'AbortError') return
+    } catch {
       toast({ message: t('tienda.enlaceError'), type: 'error' })
     }
   }, [nombre, toast, t])

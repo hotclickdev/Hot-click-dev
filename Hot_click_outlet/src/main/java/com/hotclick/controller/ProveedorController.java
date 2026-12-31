@@ -39,6 +39,7 @@ public class ProveedorController {
     @Autowired private EmpresaRepository     empresaRepository;
     @Autowired private OrdenCompraRepository ordenCompraRepository;
     @Autowired private CompanyScope          companyScope;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
 
     /**
      * El proveedor debe ser del negocio de la sesión (mismo criterio que los gastos): si no existe o es de otro
@@ -127,7 +128,11 @@ public class ProveedorController {
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     @Transactional(readOnly = true)
     public ResponseEntity<?> historialCostos(@PathVariable Long id) {
-        delNegocio(id);
+        Proveedor proveedor = delNegocio(id);
+        // Null solo en las pruebas unitarias que arman el controller a mano.
+        boolean sinCostos = visibilidadEmpleado != null && visibilidadEmpleado.oculta(
+            proveedor.getEmpresa() != null ? proveedor.getEmpresa().getId() : null,
+            com.hotclick.security.VisibilidadEmpleado.Dato.COSTOS);
 
         List<OrdenCompra> ordenes = ordenCompraRepository.findByProveedorIdConDetalles(id);
         List<Map<String, Object>> filas = ordenes.stream()
@@ -138,7 +143,9 @@ public class ProveedorController {
                 fila.put("estadoOrden",  o.getEstado());
                 fila.put("producto",     item.getProducto().getNombreProducto());
                 fila.put("cantidad",     item.getCantidad());
-                fila.put("precioUnitario", item.getPrecioUnitario());
+                // La columna no admite vacío: una compra sin precio queda en 0 y aquí es «sin dato», no un costo.
+                Integer precio = item.getPrecioUnitario();
+                if (!sinCostos) fila.put("precioUnitario", precio != null && precio > 0 ? precio : null);
                 return fila;
             }))
             .collect(Collectors.toList());
@@ -154,7 +161,7 @@ public class ProveedorController {
             proveedorRepository.save(p);
             return ResponseEntity.ok(ResponseDTO.success("Proveedor eliminado", null));
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 }

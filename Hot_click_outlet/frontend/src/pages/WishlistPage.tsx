@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import MainLayout from '@/layouts/MainLayout'
 import useWishlistStore from '@/store/wishlistStore'
 import ProductCard from '@/components/comprador/ProductCard'
 import IconoFigma from '@/components/comprador/IconoFigma'
@@ -9,6 +8,7 @@ import EstadoVacio from '@/components/comprador/estados/EstadoVacio'
 import { IconoCorazon } from '@/components/comprador/estados/iconosEstado'
 import type { Producto } from '@/types/producto'
 import { FONDO_BLANCO_VACIO } from './perfil/cuenta/cuentaEstilos'
+import CuentaShell from './perfil/cuenta/CuentaShell'
 
 /** Favoritos: Figma `30:1224` (con productos) y `45:1799` (vacío). Usa la `ProductCard` compartida. */
 export default function WishlistPage() {
@@ -19,10 +19,10 @@ export default function WishlistPage() {
 
   if (items.length === 0) {
     return (
-      <MainLayout variante="interna" titulo={t('favoritos.titulo')} atras="/perfil" barraInferior>
+      <CuentaShell seccion="favoritos" titulo={t('favoritos.titulo')} movil={{ atras: '/perfil', barraInferior: true }}>
         <div className={FONDO_BLANCO_VACIO}>
           <EstadoVacio
-            nivel="h1"
+            nivel="h2"
             tono="rojo"
             espaciado="cuenta"
             icono={<IconoCorazon />}
@@ -36,24 +36,22 @@ export default function WishlistPage() {
             </p>
           </EstadoVacio>
         </div>
-      </MainLayout>
+      </CuentaShell>
     )
   }
 
   return (
-    <MainLayout
-      variante="interna"
+    <CuentaShell
+      seccion="favoritos"
       titulo={t('favoritos.titulo')}
-      esTituloPrincipal
-      atras="/perfil"
-      barraInferior
-      acciones={<span className="shrink-0 text-[13px] leading-[normal] text-hc-n-600">{cantidad}</span>}
+      movil={{
+        atras: '/perfil',
+        barraInferior: true,
+        acciones: <span className="shrink-0 text-[13px] leading-[normal] text-hc-n-600">{cantidad}</span>,
+      }}
     >
-      <div className="mx-auto w-full max-w-[1200px] px-4 pb-5 pt-[14px] lg:px-8 lg:pb-10 lg:pt-8">
-        <div className="mb-6 hidden items-baseline justify-between lg:flex">
-          <h1 className="font-display text-[28px] font-bold leading-[normal] text-hc-n-900">{t('favoritos.titulo')}</h1>
-          <p className="text-[13px] text-hc-n-600">{cantidad}</p>
-        </div>
+      <div className="px-4 pb-5 pt-[14px] lg:p-0">
+        <p className="mb-4 hidden text-[13px] text-hc-n-600 lg:block">{cantidad}</p>
         <ul className="grid grid-cols-[repeat(auto-fill,167px)] justify-between gap-y-4 lg:justify-start lg:gap-x-4">
           {items.map((item) => (
             <li key={item.id}>
@@ -62,6 +60,6 @@ export default function WishlistPage() {
           ))}
         </ul>
       </div>
-    </MainLayout>
+    </CuentaShell>
   )
 }

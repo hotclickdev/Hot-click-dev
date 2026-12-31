@@ -150,7 +150,7 @@ Al arrancar con perfil `dev`, el sistema crea estas cuentas si no existen y si e
 | PyME | `pyme@hotclick.test` | PYME |
 | Negocio Plus | `negocioplus@hotclick.test` | NEGOCIO_PLUS |
 
-Fuera de las pruebas automatizadas, el arranque puede borrar tiendas y productos que no pertenezcan a estas cuentas. Conserva la administración, las cuentas de prueba y el mostrador del punto de venta. La misma acción está en Configuración, con la frase `ELIMINAR PLATAFORMA`, y en [`scripts/reset_qa_keep_admin.sql`](scripts/reset_qa_keep_admin.sql). Conviene respaldar antes. No elimina archivos, embeddings, identidades de Clerk ni publicaciones externas.
+Fuera de las pruebas automatizadas, el arranque puede borrar tiendas y productos que no pertenezcan a estas cuentas. Conserva la administración, las cuentas de prueba y el mostrador del punto de venta. La misma acción está en Configuración, con la frase `ELIMINAR PLATAFORMA`, y en [`scripts/reset_qa_keep_admin.sql`](scripts/reset_qa_keep_admin.sql), que solo corre en la base `hotclick_dev`. Conviene respaldar antes. No elimina archivos, embeddings, identidades de Clerk ni publicaciones externas.
 
 ---
 
@@ -215,7 +215,7 @@ En cada pull request, además de las pruebas de backend y de interfaz, se exige 
 | [CLAUDE.md](CLAUDE.md) | Comandos, despliegue y restricciones de infraestructura |
 | [Hot_click_outlet/frontend/README.md](Hot_click_outlet/frontend/README.md) | Scripts y build de la interfaz |
 | [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | Cumplimiento, SEO y plataformas externas |
-| [docs/security/](docs/security/) | Identidad, permisos, segundo factor y respuesta a incidentes |
+| [docs/security/](docs/security/) | Dependencias vulnerables, amenazas activas y registro de pentest |
 | [docs/GENERATED_STACK.md](docs/GENERATED_STACK.md) | Versiones leídas del repositorio |
 | [docs/AGENTES_ENG_GATES.md](docs/AGENTES_ENG_GATES.md) | Controles de cada pull request |
 | [DOCUMENTACION.md](DOCUMENTACION.md) | Documento técnico extenso. Si contradice este README o `CLAUDE.md`, prevalecen estos dos |

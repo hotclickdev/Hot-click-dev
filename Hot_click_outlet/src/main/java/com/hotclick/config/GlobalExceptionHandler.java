@@ -10,12 +10,14 @@ import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.exception.TenantNotFoundException;
 import com.hotclick.controller.spa.SpaIndexHtml;
 import com.hotclick.security.config.SpaVisitanteFallback;
+import com.hotclick.service.telegram.TelegramTexto;
 import io.sentry.Sentry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +33,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -185,6 +188,30 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(cuerpo);
     }
 
+    /**
+     * CONC: choque de bloqueo en la base (lock pesimista no obtenido, deadlock o lock_timeout de JPA)
+     * → 409 reintentable, no 500. Incluye {@link org.springframework.dao.CannotAcquireLockException}.
+     */
+    @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)
+    public ResponseEntity<ResponseDTO> handleBloqueoBase(org.springframework.dao.PessimisticLockingFailureException ex) {
+        return respuestaBloqueoBase();
+    }
+
+    /** lock_timeout de JPA fuera del patrón {@code SET LOCAL}: mismo 409 reintentable. */
+    @ExceptionHandler(jakarta.persistence.LockTimeoutException.class)
+    public ResponseEntity<ResponseDTO> handleBloqueoBaseJpa(jakarta.persistence.LockTimeoutException ex) {
+        return respuestaBloqueoBase();
+    }
+
+    /** Texto fijo, sin detalles de la excepción ni de la petición; aviso en el log. */
+    private static ResponseEntity<ResponseDTO> respuestaBloqueoBase() {
+        log.warn("Choque de bloqueo en la base: se responde 409 reintentable");
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .header("Retry-After", "2")
+                .body(ResponseDTO.error("Otra operación está usando estos datos. Intenta de nuevo en unos segundos.",
+                        Map.of("codigo", "BLOQUEO_EN_CURSO")));
+    }
+
     /** FULL-01 / R1: tope global de decodificaciones de imagen ocupado → 503 con Retry-After. */
     @ExceptionHandler(ImagenOcupadaException.class)
     public ResponseEntity<Object> handleImagenOcupada(ImagenOcupadaException ex) {
@@ -280,7 +307,7 @@ public class GlobalExceptionHandler {
         if (ex.getCause() == null) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(ex)));
         }
-        log.error("Unhandled state [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+        registrarNoManejada("Unhandled state", ex);
         Sentry.captureException(ex);
         return ResponseEntity.internalServerError()
                 .body(ResponseDTO.error("Error interno del servidor"));
@@ -356,10 +383,29 @@ public class GlobalExceptionHandler {
     /** Captura cualquier excepción no manejada explícitamente arriba */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ResponseDTO> handleGeneral(Exception ex) {
-        log.error("Unhandled exception [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+        registrarNoManejada("Unhandled exception", ex);
         Sentry.captureException(ex);
         return ResponseEntity.internalServerError()
                 .body(ResponseDTO.error("Error interno del servidor"));
+    }
+
+    /** Los errores de base traen datos de la fila en el mensaje: de esos solo se registran las clases y el stack. */
+    private static void registrarNoManejada(String titulo, Exception ex) {
+        String clase = ex.getClass().getSimpleName();
+        if (vieneDeLaBase(ex)) {
+            log.error("{} [{}]", titulo, clase, TelegramTexto.paraLog(ex));
+        } else {
+            log.error("{} [{}]: {}", titulo, clase, TelegramTexto.paraLog(ex.getMessage()), TelegramTexto.paraLog(ex));
+        }
+    }
+
+    private static boolean vieneDeLaBase(Throwable ex) {
+        Throwable t = ex;
+        for (int i = 0; i < 50 && t != null; i++) {
+            if (t instanceof DataAccessException || t instanceof SQLException) return true;
+            t = t.getCause();
+        }
+        return false;
     }
 
     /** «No value present» de Optional y textos técnicos no se muestran tal cual. */

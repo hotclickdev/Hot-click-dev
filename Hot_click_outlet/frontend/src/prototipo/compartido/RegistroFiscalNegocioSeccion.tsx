@@ -13,6 +13,7 @@ import {
   type SituacionFiscal,
 } from '@/utils/fiscal'
 import { Campo, Chip } from './ui'
+import { AvisoComisionReal } from './AvisoComisionReal'
 import { CertificadoNegocioSeccion } from './CertificadoNegocioSeccion'
 import {
   FORM_FISCAL_INICIAL,
@@ -39,7 +40,8 @@ export function RegistroFiscalNegocioSeccion() {
   const toast = useToast()
   const userRole = useAuthStore((s) => s.userRole)
   const rolEquipo = useAuthStore((s) => s.rolEquipo)
-  const puedeEditar = puedeGestionarCertificado(userRole, rolEquipo)
+  const impersonando = useAuthStore((s) => s.impersonando)
+  const puedeEditar = puedeGestionarCertificado(userRole, rolEquipo, impersonando)
   const [form, setForm] = useState<FormRegistroFiscal>(FORM_FISCAL_INICIAL)
   const [situacion, setSituacion] = useState<SituacionFiscal | null>(null)
   const [estado, setEstado] = useState<EstadoFiscal | null>(null)
@@ -107,6 +109,7 @@ export function RegistroFiscalNegocioSeccion() {
         Son pocos datos. Si marcás que podés hacer facturas, HotClick los verifica con Hacienda y recién ahí se quita el extra de comisión.
       </p>
       {estadoTxt ? <p className="mb-3 text-xs text-hc-muted">{estadoTxt}</p> : null}
+      <AvisoComisionReal version={version} />
 
       <label className="mb-4 flex min-h-11 items-center gap-2 text-sm text-hc-text">
         <input

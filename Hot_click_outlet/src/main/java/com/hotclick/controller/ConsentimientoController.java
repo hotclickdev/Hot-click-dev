@@ -2,6 +2,7 @@ package com.hotclick.controller;
 
 import com.hotclick.model.ConsentimientoLog;
 import com.hotclick.repository.ConsentimientoLogRepository;
+import com.hotclick.security.ClientIpResolver;
 import com.hotclick.security.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -22,12 +23,15 @@ public class ConsentimientoController {
 
     private final ConsentimientoLogRepository repo;
     private final JwtUtil                    jwt;
+    private final ClientIpResolver           clientIpResolver;
 
-    public ConsentimientoController(ConsentimientoLogRepository repo, JwtUtil jwt) {
+    public ConsentimientoController(ConsentimientoLogRepository repo, JwtUtil jwt, ClientIpResolver clientIpResolver) {
         this.repo = repo;
         this.jwt  = jwt;
+        this.clientIpResolver = clientIpResolver;
     }
 
+    @com.hotclick.security.PermiteLector // acción personal / de comprador
     @PostMapping
     public ResponseEntity<Map<String, Object>> registrar(
             @RequestBody Map<String, String> body,
@@ -47,7 +51,7 @@ public class ConsentimientoController {
             } catch (Exception e) { log.warn("token error: {}", e.getMessage()); }
         }
 
-        String ip        = obtenerIp(request);
+        String ip        = clientIpResolver.resolve(request);
         String userAgent = request.getHeader("User-Agent");
         if (userAgent != null && userAgent.length() > 500) {
             userAgent = userAgent.substring(0, 500);
@@ -55,13 +59,5 @@ public class ConsentimientoController {
 
         repo.save(new ConsentimientoLog(usuarioId, tipo, ip, userAgent));
         return ResponseEntity.ok(Map.of("registrado", true));
-    }
-
-    private String obtenerIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

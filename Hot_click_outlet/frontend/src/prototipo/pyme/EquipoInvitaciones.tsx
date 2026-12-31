@@ -88,7 +88,7 @@ function FilaInvitacion({ invitacion, onCambio }: Readonly<{ invitacion: Invitac
           {vence ? ` · ${t('equipoPanel.vence', { fecha: vence })}` : ''}
         </p>
       </div>
-      <span className="shrink-0 rounded-md bg-[var(--hc-surface-2)] px-2.5 py-1 text-[10px] font-semibold text-hc-muted md:text-xs">
+      <span className="shrink-0 rounded-md bg-[var(--hc-surface-2)] px-2.5 py-1 text-xs font-semibold text-hc-muted">
         {t('equipoPanel.estadoPendiente')}
       </span>
       <button

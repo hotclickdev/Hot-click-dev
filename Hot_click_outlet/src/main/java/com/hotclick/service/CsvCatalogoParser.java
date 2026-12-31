@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * ESC-9: CSV con columnas conocidas (la plantilla) se lee sin IA. Así no depende del proveedor de IA
@@ -30,26 +31,34 @@ public final class CsvCatalogoParser {
 
     private CsvCatalogoParser() {}
 
+    /** Cifras con separadores: grupos de tres son miles, uno o dos dígitos al final son decimales. */
+    private static final Pattern NUMERO = Pattern.compile("^(\\d{1,3}(?:[.,]\\d{3})*(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)$");
+
     public static Optional<List<ProductoExtraidoDto>> parsear(String contenido) {
         if (contenido == null) return Optional.empty();
         String texto = contenido.startsWith("\uFEFF") ? contenido.substring(1) : contenido;
-        String[] lineas = texto.split("\\r?\\n");
-        if (lineas.length == 0) return Optional.empty();
-        char sep = lineas[0].indexOf(';') >= 0 && lineas[0].indexOf(',') < 0 ? ';' : ',';
-        List<String> cabecera = campos(lineas[0], sep);
+        texto = texto.replace("\r\n", "\n").replace('\r', '\n');
+        if (texto.isEmpty()) return Optional.empty();
+        Tabla tabla = separarFilas(texto, separador(texto));
+        List<List<String>> filas = tabla.filas();
+        if (filas.isEmpty()) return Optional.empty(); // p. ej. un archivo que solo trae ""
+        List<String> cabecera = filas.get(0);
         Map<String, Integer> col = new HashMap<>();
         for (int i = 0; i < cabecera.size(); i++) {
             String clave = ALIAS.get(normalizar(cabecera.get(i)));
             if (clave != null) col.putIfAbsent(clave, i);
         }
         if (!col.containsKey("nombre") || !col.containsKey("precioVenta")) return Optional.empty();
+        if (tabla.filaSinCerrar() > 0) {
+            throw new IllegalArgumentException("Fila " + tabla.filaSinCerrar() + ": hay una comilla (\") sin cerrar.");
+        }
 
         List<ProductoExtraidoDto> out = new ArrayList<>();
-        for (int n = 1; n < lineas.length; n++) {
-            if (lineas[n].isBlank()) continue;
+        for (int n = 1; n < filas.size(); n++) {
+            List<String> f = filas.get(n);
+            if (f.size() == 1 && f.get(0).isBlank()) continue;
             if (out.size() >= MAX_FILAS) throw new IllegalArgumentException("El CSV tiene más de " + MAX_FILAS + " productos. Dividilo en varios archivos.");
-            List<String> f = campos(lineas[n], sep);
-            int fila = n + 1;
+            int fila = tabla.lineas().get(n);
             ProductoExtraidoDto p = new ProductoExtraidoDto();
             String nombre = valor(f, col, "nombre");
             if (nombre == null) throw new IllegalArgumentException("Fila " + fila + ": falta el nombre del producto.");
@@ -85,36 +94,96 @@ public final class CsvCatalogoParser {
             if (requerido) throw new IllegalArgumentException("Fila " + fila + ": falta " + clave + ".");
             return null;
         }
-        String limpio = v.replace("₡", "").replace(" ", "").replace(",", "");
+        String limpio = v.replaceAll("(?i)CRC", "").replace("₡", "").replace("¢", "")
+            .replaceAll("[\\s\\u00A0\\u202F]", "");
+        if (!NUMERO.matcher(limpio).matches()) {
+            throw new IllegalArgumentException("Fila " + fila + ": «" + v + "» no es un número válido en " + clave + ".");
+        }
         try {
-            double d = Double.parseDouble(limpio);
-            if (d < 0) throw new NumberFormatException();
-            return (int) Math.round(d);
+            int sepIdx = Math.max(limpio.lastIndexOf('.'), limpio.lastIndexOf(','));
+            int decimales = sepIdx < 0 ? 0 : limpio.length() - sepIdx - 1;
+            if (decimales > 2) decimales = 0;
+            long d = Long.parseLong(limpio.replaceAll("[.,]", ""));
+            long escala = 1;
+            for (int i = 0; i < decimales; i++) escala *= 10;
+            long redondeado = (d + escala / 2) / escala;
+            if (redondeado < 0 || redondeado > Integer.MAX_VALUE) throw new NumberFormatException();
+            return (int) redondeado;
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Fila " + fila + ": «" + v + "» no es un número válido en " + clave + ".");
         }
     }
 
-    /** Campos de una línea CSV con comillas dobles ("" escapa una comilla). */
-    static List<String> campos(String linea, char sep) {
-        List<String> out = new ArrayList<>();
+    /** El separador es «;» solo si la primera fila tiene más «;» que «,» fuera de comillas. */
+    static char separador(String texto) {
+        int py = 0;
+        int co = 0;
+        boolean comillas = false;
+        boolean inicioDeCampo = true;
+        for (int i = 0; i < texto.length(); i++) {
+            char c = texto.charAt(i);
+            if (comillas) {
+                comillas = c != '"';
+                continue;
+            }
+            if (c == '\n') break;
+            if (c == '"' && inicioDeCampo) comillas = true;
+            else if (c == ';') py++;
+            else if (c == ',') co++;
+            inicioDeCampo = c == ';' || c == ',' || (inicioDeCampo && Character.isWhitespace(c));
+        }
+        return py > co ? ';' : ',';
+    }
+
+    /** Filas ya separadas en campos, la línea donde empieza cada una y la de una comilla sin cerrar (0 si no hay). */
+    private record Tabla(List<List<String>> filas, List<Integer> lineas, int filaSinCerrar) {}
+
+    /**
+     * Comillas dobles solo al inicio de un campo ("" escapa una comilla). En medio del texto son
+     * literales: las pulgadas de «Pantalla 24"» no pueden juntar esa fila con la siguiente.
+     */
+    private static Tabla separarFilas(String texto, char sep) {
+        List<List<String>> filas = new ArrayList<>();
+        List<Integer> lineas = new ArrayList<>();
+        List<String> fila = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
         boolean comillas = false;
-        for (int i = 0; i < linea.length(); i++) {
-            char c = linea.charAt(i);
+        // Se lleva aparte para no recorrer el campo en cada comilla (costo cuadrático).
+        boolean enBlanco = true;
+        int linea = 1;
+        int inicio = 1;
+        for (int i = 0; i < texto.length(); i++) {
+            char c = texto.charAt(i);
+            if (c == '\n') linea++;
             if (comillas) {
-                if (c == '"' && i + 1 < linea.length() && linea.charAt(i + 1) == '"') { cur.append('"'); i++; }
+                if (c == '"' && i + 1 < texto.length() && texto.charAt(i + 1) == '"') { cur.append('"'); i++; enBlanco = false; }
                 else if (c == '"') comillas = false;
-                else cur.append(c);
-            } else if (c == '"') {
+                else { cur.append(c); enBlanco &= Character.isWhitespace(c); }
+            } else if (c == '"' && enBlanco) {
+                cur.setLength(0);
                 comillas = true;
             } else if (c == sep) {
-                out.add(cur.toString()); cur.setLength(0);
+                fila.add(cur.toString());
+                cur.setLength(0);
+                enBlanco = true;
+            } else if (c == '\n') {
+                fila.add(cur.toString());
+                cur.setLength(0);
+                enBlanco = true;
+                filas.add(fila);
+                lineas.add(inicio);
+                fila = new ArrayList<>();
+                inicio = linea;
             } else {
                 cur.append(c);
+                enBlanco &= Character.isWhitespace(c);
             }
         }
-        out.add(cur.toString());
-        return out;
+        if (comillas || cur.length() > 0 || !fila.isEmpty()) {
+            fila.add(cur.toString());
+            filas.add(fila);
+            lineas.add(inicio);
+        }
+        return new Tabla(filas, lineas, comillas ? inicio : 0);
     }
 }

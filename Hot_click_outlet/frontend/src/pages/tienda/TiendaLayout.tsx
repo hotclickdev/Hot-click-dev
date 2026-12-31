@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import BarraLectura from '@/components/ui/BarraLectura'
 import { Outlet, useLocation, useMatch, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
+import { useTranslation } from 'react-i18next'
 import tiendaService from '@/services/tiendaService'
 import useTiendaStore from '@/store/tiendaStore'
 import Seo from '@/components/seo/Seo'
@@ -24,11 +25,14 @@ type EmpresaTiendaLayout = EmpresaTiendaPublica & { footerTexto?: string | null;
  * según docs/figma-migration/MANUAL_MARCA_FIGMA.
  */
 export default function TiendaLayout() {
+  const { t } = useTranslation()
   const { slug } = useParams()
   const { pathname } = useLocation()
-  const { empresa, setEmpresa, totalItems, totalImporte } = useTiendaStore()
+  const empresa = useTiendaStore((s) => s.empresa)
+  const setEmpresa = useTiendaStore((s) => s.setEmpresa)
+  const cantidadCarrito = useTiendaStore((s) => s.totalItems())
+  const totalCarrito = useTiendaStore((s) => s.totalImporte())
   const [infoEstado, setInfoEstado] = useState('cargando')
-  const cantidadCarrito = totalItems()
   const esPerfil = useMatch({ path: '/tienda/:slug', end: true }) !== null
 
   const cargarInfo = useCallback(() => {
@@ -58,20 +62,21 @@ export default function TiendaLayout() {
     || `Comprá en la tienda de ${nombre} dentro de HotClick, el marketplace de emprendedores de Costa Rica.`
   const productoEnRuta = pathname.match(/\/producto\/(\d+)/)
   const esTransaccional = pathname.includes('/carrito') || pathname.includes('/checkout')
-  const urlCanonica = productoEnRuta
-    ? `https://hotclick.lat/productos/${productoEnRuta[1]}`
-    : `https://hotclick.lat/tienda/${slug}`
 
   return (
     <div className="hc-tenant-theme flex flex-col min-h-screen" style={estiloMarcaTienda(empresa)}>
       {esTransaccional ? (
-        <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
-      ) : (
+        <Helmet>
+          <title>{`${t(pathname.includes('/checkout') ? 'checkout.title' : 'cart.tituloVacio')} | ${nombre} · HotClick`}</title>
+          <meta name="robots" content="noindex, follow" />
+        </Helmet>
+      ) : !productoEnRuta && (
+        // La ficha (/producto/:id) pinta su propio título con el nombre del producto (TiendaProductoPage).
         <Seo
           title={`${nombre} · HotClick`}
           description={descripcionSeo}
           image={empresaVista?.ogImagenUrl || empresaVista?.logoUrl || undefined}
-          url={urlCanonica}
+          url={`https://hotclick.lat/tienda/${slug}`}
         />
       )}
       {empresa && !esTransaccional && !productoEnRuta && (
@@ -103,7 +108,7 @@ export default function TiendaLayout() {
         <Outlet />
       </main>
       <TiendaFooter nombre={nombre} footerTexto={empresaVista?.footerTexto} />
-      {esPerfil && <TiendaBarraPedido slug={slug as string} cantidad={cantidadCarrito} total={totalImporte()} />}
+      {esPerfil && <TiendaBarraPedido slug={slug as string} cantidad={cantidadCarrito} total={totalCarrito} />}
     </div>
   )
 }

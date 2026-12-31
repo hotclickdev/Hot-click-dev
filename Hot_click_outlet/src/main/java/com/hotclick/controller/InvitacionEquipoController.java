@@ -33,6 +33,7 @@ public class InvitacionEquipoController {
         return ResponseEntity.ok(ResponseDTO.success("Ya sos parte del equipo. Iniciá sesión con tu nueva contraseña.", null));
     }
 
+    @com.hotclick.security.PermiteLector // acción personal / de comprador
     @PostMapping("/api/equipo-invitaciones/aceptar")
     public ResponseEntity<ResponseDTO> aceptarCuentaExistente(@RequestBody Map<String, String> body) {
         invitacionService.aceptarCuentaExistente(body.get("token"), companyScope.getCurrentUser());
