@@ -49,12 +49,12 @@ export default function StepDatosAdmin({
           Negocio: <strong style={{ color: 'var(--hc-text)' }}>{form.nombreEmpresa}</strong>
         </span>
       </div>
-      <Input label="Tu nombre completo *" placeholder="Ana García" autoComplete="given-name"
+      <Input label={t('fijos.registro.nombreCompletoReq')} placeholder="Ana García" autoComplete="given-name"
         value={form.nombreAdmin} onChange={onCampo('nombreAdmin')} required maxLength={100} />
       <Input label="Tu correo *" type="email" placeholder="ana@miempresa.com" autoComplete="email"
         value={form.correoAdmin} onChange={onCampo('correoAdmin')} required maxLength={150} />
       <div className="flex items-end gap-2">
-        <Input containerClassName="flex-1" label="Contraseña *" type={verPassword ? 'text' : 'password'}
+        <Input containerClassName="flex-1" label={t('fijos.registro.contrasenaReq')} type={verPassword ? 'text' : 'password'}
           placeholder={`Mínimo ${MIN_PASSWORD} caracteres`} autoComplete="new-password"
           aria-describedby="registro-admin-clave-reglas"
           value={form.passwordAdmin} onChange={onCampo('passwordAdmin')} required minLength={MIN_PASSWORD} maxLength={128} />
@@ -74,7 +74,7 @@ export default function StepDatosAdmin({
       <p id="registro-admin-clave-reglas" className="text-xs leading-relaxed px-1" style={{ color: 'var(--hc-muted)' }}>
         {reglasPassword}
       </p>
-      <PhoneField label="Teléfono personal (opcional)" autoComplete="tel"
+      <PhoneField label={t('fijos.registro.telefonoPersonalOpcional')} autoComplete="tel"
         value={form.telefonoAdmin} onChange={onTelefono} />
 
       <label style={{
