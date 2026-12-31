@@ -308,14 +308,6 @@ public class ReembolsoPorPedidoService {
 
     private static int nz(Integer v) { return v == null ? 0 : v; }
 
-    /** Relee lo ya devuelto del pago y las reservas activas de los demás pedidos: el preparado pudo quedarse viejo. */
-    private Preparado refrescar(Long pedidoId, Preparado p) {
-        Pago pago = pagoRepository.findById(p.pagoId()).orElse(null);
-        if (pago == null) return p;
-        return new Preparado(p.pedidoId(), p.pagoId(), p.intentId(), p.refundIdExistente(), p.numeroPedido(),
-            p.monto(), p.moneda(), p.totalPago(), nz(pago.getMontoReembolsado()), otrosActivos(pago, pedidoId), p.key());
-    }
-
     private Resultado pasarSinpeAManual(Long pedidoId, String operador) {
         Ctx c = bloquear(pedidoId);
         if (!ReembolsoOnvoService.esSinpeOnvo(c.pago())) throw new ReembolsoException(409, ReembolsoOnvoService.MSG_CAMBIO);
@@ -401,16 +393,7 @@ public class ReembolsoPorPedidoService {
             descartarSiSigue(pedidoId, PedidoReembolso.RESERVADO, p.key(), "No se pudo leer el cobro en ONVO.");
             throw new ReembolsoException(502, ReembolsoOnvoService.MSG_EN_DUDA);
         }
-        // El cobro se leyó después de preparar: otro pedido del mismo grupo pudo terminar en medio y los contadores
-        // del preparado quedaron viejos. Se releen el cobro y los contadores juntos y solo se rechaza si el desajuste
-        // sigue igual en una relectura limpia.
-        String problema = problemaDeCobro(refrescar(pedidoId, p), intent);
-        for (int i = 0; problema != null && i < 2; i++) {
-            Preparado fresco = refrescar(pedidoId, p);
-            Map<?, ?> releido = leerIntent(fresco.intentId());
-            if (releido == null) break;
-            problema = problemaDeCobro(fresco, releido);
-        }
+        String problema = problemaDeCobro(p, intent);
         if (problema != null) {
             descartarSiSigue(pedidoId, PedidoReembolso.RESERVADO, p.key(), problema);
             throw new ReembolsoException(problema.equals(ReembolsoOnvoService.MSG_MONTO) ? 422 : 409, problema);
