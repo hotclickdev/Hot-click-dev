@@ -83,10 +83,19 @@ public class FacturacionEmisionSupport {
     }
 
     private static void exigirVentaVigente(Pedido pedido) {
-        String estado = pedido.getEstadoPedido();
-        if (estado != null && ESTADOS_SIN_VENTA.contains(estado)) {
-            throw new IllegalStateException("El pedido está " + estado + ": no se puede facturar.");
+        if (!tieneVenta(pedido)) {
+            throw new IllegalStateException("El pedido está " + pedido.getEstadoPedido() + ": no se puede facturar.");
         }
+    }
+
+    private static boolean tieneVenta(Pedido pedido) {
+        String estado = pedido.getEstadoPedido();
+        return estado == null || !ESTADOS_SIN_VENTA.contains(estado);
+    }
+
+    /** Paquetes de una compra que siguen siendo venta: solo estos entran en el tiquete. */
+    static List<Pedido> conVenta(List<Pedido> pedidos) {
+        return pedidos.stream().filter(FacturacionEmisionSupport::tieneVenta).toList();
     }
 
     @Transactional
@@ -151,7 +160,8 @@ public class FacturacionEmisionSupport {
             return existente.get();
         }
 
-        List<Pedido> pedidos = pedidoRepository.findByCompra_IdOrderByNumeroPaqueteAsc(compraId);
+        // Un paquete cancelado o en revisión por sobreventa no es venta: no se suma ni pide CAByS.
+        List<Pedido> pedidos = conVenta(pedidoRepository.findByCompra_IdOrderByNumeroPaqueteAsc(compraId));
         // Área 7 N2: un pedido cobrado en modo prueba nunca se factura ante Hacienda.
         if (pedidos != null && pedidos.stream().anyMatch(Pedido::isEsPrueba)) {
             log.info("[facturacion] compra={} es de prueba — no se emite el tiquete", compraId);

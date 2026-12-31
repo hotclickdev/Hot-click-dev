@@ -7,6 +7,7 @@ import com.hotclick.repository.ComprobanteFiscalRepository;
 import com.hotclick.repository.PedidoRepository;
 import com.hotclick.service.FirmaDigitalService;
 import com.hotclick.service.XmlFacturaBuilder;
+import com.hotclick.service.hacienda.CalculadoraIva;
 import com.hotclick.service.hacienda.XmlFacturaSchemaValidator;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,11 +58,34 @@ public class ComprobanteXmlPreparer {
     private String xmlDe(ComprobanteFiscal cf, Empresa empresa) {
         if (cf.getCompra() != null && cf.getCompra().getId() != null) {
             List<Pedido> paquetes = pedidoRepository.findByCompra_IdOrderByNumeroPaqueteAsc(cf.getCompra().getId());
-            return xmlBuilder.construir(cf, empresa, paquetes);
+            return xmlBuilder.construir(cf, empresa, paquetesDelComprobante(cf, empresa, paquetes));
         }
         if (cf.getPedido() == null) {
             throw new IllegalStateException("El comprobante no tiene compra ni pedido");
         }
         return xmlBuilder.construir(cf, empresa, cf.getPedido());
+    }
+
+    /**
+     * El XML debe llevar los mismos paquetes con que se calculó el total al crear el comprobante.
+     * Todos, si el total cuadra (uno cancelado después no cambia lo emitido); si no, solo los que
+     * siguen siendo venta. Si ninguno cuadra, no se envía.
+     */
+    private static List<Pedido> paquetesDelComprobante(ComprobanteFiscal cf, Empresa empresa, List<Pedido> todos) {
+        List<Pedido> vigentes = FacturacionEmisionSupport.conVenta(todos);
+        if (vigentes.size() == todos.size() || cuadra(cf, empresa, todos)) {
+            return todos;
+        }
+        if (cuadra(cf, empresa, vigentes)) {
+            return vigentes;
+        }
+        throw new IllegalStateException(
+            "Los paquetes de la compra ya no cuadran con el total del comprobante: requiere revisión.");
+    }
+
+    private static boolean cuadra(ComprobanteFiscal cf, Empresa empresa, List<Pedido> paquetes) {
+        boolean esFactura = ComprobanteFiscal.TIPO_FACTURA.equals(cf.getTipo());
+        return cf.getTotalFactura() != null
+            && CalculadoraIva.resumen(empresa, esFactura, paquetes).totalComprobante() == cf.getTotalFactura();
     }
 }
