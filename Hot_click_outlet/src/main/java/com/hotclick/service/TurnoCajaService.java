@@ -29,6 +29,7 @@ public class TurnoCajaService {
     @Autowired private EmpresaRepository   empresaRepository;
     @Autowired private CompanyScope        companyScope;
     @Autowired private TenantLimitChecker  limitChecker;
+    @Autowired private com.hotclick.security.PropietarioGuard propietarioGuard;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
     /**
@@ -164,7 +165,10 @@ public class TurnoCajaService {
         turnoCajaRepository.save(turno);
     }
 
-    /** Tenant + dueño del turno para el cierre (ADMIN_IT puede cerrar cualquiera de su scope). */
+    /**
+     * Tenant + quién cierra: el cajero del turno, el propietario del negocio con su propia sesión (p. ej. si el
+     * cajero ya no está en el equipo) o ADMIN_IT. Soporte y el resto del equipo no.
+     */
     private void assertPuedeOperarTurno(TurnoCaja turno) {
         Long empresaId = turno.getEmpresa() != null ? turno.getEmpresa().getId() : null;
         companyScope.assertCanAccessNullable(empresaId);
@@ -172,9 +176,14 @@ public class TurnoCajaService {
             return;
         }
         Long uid = companyScope.getCurrentUserId();
-        if (uid == null || turno.getUsuario() == null || !uid.equals(turno.getUsuario().getId())) {
-            throw new SecurityException("Solo el cajero del turno puede operar este turno");
+        if (uid != null && turno.getUsuario() != null && uid.equals(turno.getUsuario().getId())) {
+            return;
         }
+        if (propietarioGuard.esPropietarioSinSoporte(empresaId)) {
+            log.info("[POS] El propietario cierra un turno ajeno: turnoId={}, usuarioId={}", turno.getId(), uid);
+            return;
+        }
+        throw new SecurityException("Solo el cajero del turno o el propietario del negocio puede operar este turno");
     }
 
     @Transactional(readOnly = true)

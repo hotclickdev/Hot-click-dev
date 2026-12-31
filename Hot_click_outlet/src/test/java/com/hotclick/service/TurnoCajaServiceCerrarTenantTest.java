@@ -8,6 +8,7 @@ import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.TurnoCajaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.PropietarioGuard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ class TurnoCajaServiceCerrarTenantTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private EmpresaRepository empresaRepository;
     @Mock private CompanyScope companyScope;
+    @Mock private PropietarioGuard propietarioGuard;
 
     @InjectMocks private TurnoCajaService service;
 
@@ -98,6 +100,19 @@ class TurnoCajaServiceCerrarTenantTest {
         assertThatThrownBy(() -> service.cerrarTurno(1L, 0, null))
             .isInstanceOf(SecurityException.class);
         verify(turnoCajaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("propietario del negocio → cierra la caja de otro cajero")
+    void propietario_cierraTurnoAjeno() {
+        when(companyScope.getCurrentUserId()).thenReturn(99L);
+        when(propietarioGuard.esPropietarioSinSoporte(10L)).thenReturn(true);
+        when(turnoCajaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        TurnoCaja cerrado = service.cerrarTurno(1L, 0, null);
+
+        assertThat(cerrado.getEstado()).isEqualTo("CERRADO");
+        assertThat(cerrado.getUsuario()).isSameAs(cajero);
     }
 
     @Test
