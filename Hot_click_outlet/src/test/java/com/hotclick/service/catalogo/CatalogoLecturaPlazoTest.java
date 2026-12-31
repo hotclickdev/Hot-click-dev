@@ -5,7 +5,6 @@ import com.hotclick.service.ai.ClaudeUsoRegistrador;
 import com.hotclick.service.ai.CupoIaHerramientas;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 import org.springframework.http.HttpEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.ResourceAccessException;
@@ -14,17 +13,15 @@ import org.springframework.web.client.RestTemplate;
 import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -52,9 +49,16 @@ class CatalogoLecturaPlazoTest {
         return conexion;
     }
 
-    private static UrlExternaSegura.Respuesta pagina() {
-        return new UrlExternaSegura.Respuesta(
-            "<html><body>catálogo</body></html>".getBytes(StandardCharsets.UTF_8), "text/html", URL);
+    /** Extractor con la descarga fija; {@code restanteMs} es el plazo que queda al terminar de descargar. */
+    private static CatalogoUrlExtractor extractor(CatalogoClaudeClient client,
+                                                  CatalogoHeadlessBrowserRenderer navegador, int restanteMs) {
+        return new CatalogoUrlExtractor(client, navegador) {
+            @Override
+            String descargarHtml(String rawUrl) {
+                PlazoLectura.iniciar(restanteMs);
+                return "<html><body>catálogo</body></html>";
+            }
+        };
     }
 
     @Test
@@ -102,16 +106,26 @@ class CatalogoLecturaPlazoTest {
         when(client.extraerConClaude(anyString(), anyString(), eq(7L)))
             .thenReturn(List.<ProductoExtraidoDto>of())
             .thenThrow(new RespuestaIaCortadaException());
-        CatalogoUrlExtractor extractor = new CatalogoUrlExtractor(client, navegador);
-        UrlExternaSegura.Respuesta respuesta = pagina();
+        CatalogoUrlExtractor extractor = extractor(client, navegador, PlazoLectura.TOTAL_MS);
 
-        try (MockedStatic<UrlExternaSegura> red = mockStatic(UrlExternaSegura.class)) {
-            red.when(() -> UrlExternaSegura.descargar(anyString(), anyInt(), anyInt(), anyString()))
-                .thenReturn(respuesta);
+        assertThatThrownBy(() -> extractor.extraerDeUrl(URL, 7L))
+            .isInstanceOf(RespuestaIaCortadaException.class)
+            .hasMessageContaining("demasiado grande");
+    }
 
-            assertThatThrownBy(() -> extractor.extraerDeUrl(URL, 7L))
-                .isInstanceOf(RespuestaIaCortadaException.class)
-                .hasMessageContaining("demasiado grande");
-        }
+    @Test
+    @DisplayName("sin plazo para el peor caso del navegador: avisa y no lo arranca")
+    void navegadorSinMargen() throws Exception {
+        CatalogoClaudeClient client = mock(CatalogoClaudeClient.class);
+        CatalogoHeadlessBrowserRenderer navegador = mock(CatalogoHeadlessBrowserRenderer.class);
+        when(navegador.navegadorDisponible()).thenReturn(true);
+        when(client.extraerConClaude(anyString(), anyString(), eq(7L)))
+            .thenReturn(List.<ProductoExtraidoDto>of());
+        CatalogoUrlExtractor extractor = extractor(client, navegador, 50_000);
+
+        assertThatThrownBy(() -> extractor.extraerDeUrl(URL, 7L))
+            .isInstanceOf(RespuestaIaCortadaException.class)
+            .hasMessageContaining("tardó más");
+        verify(navegador, never()).renderizarConNavegador(anyString());
     }
 }

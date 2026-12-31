@@ -24,8 +24,8 @@ public class CatalogoUrlExtractor {
 
     private static final int MAX_TEXT_CHARS = 14_000;
     private static final int MAX_TEXT_CHARS_JSON = 40_000;
-    /** Lo que puede tardar el navegador antes de devolver la página. */
-    private static final int MARGEN_NAVEGADOR_MS = 20_000;
+    /** Peor caso del navegador: 20 s de turno, 20 s de carga y 4 s de espera fija, más el arranque. */
+    private static final int MARGEN_NAVEGADOR_MS = 45_000;
     private static final List<String> SELECTORES_JSON_HIDRATACION = List.of(
         "script#__NEXT_DATA__",
         "script#__NUXT_DATA__"
@@ -97,7 +97,8 @@ public class CatalogoUrlExtractor {
 
     static final int MAX_HTML_BYTES = 5 * 1024 * 1024;
 
-    private String descargarHtml(String rawUrl) throws Exception {
+    /** Paquete-privado para que las pruebas no salgan a la red. */
+    String descargarHtml(String rawUrl) throws Exception {
         UrlExternaSegura.Respuesta r = UrlExternaSegura.descargar(
             rawUrl, MAX_HTML_BYTES, 12_000, "Mozilla/5.0 (compatible; HotClickBot/1.0)");
         Document doc = Jsoup.parse(new java.io.ByteArrayInputStream(r.cuerpo()), null, r.urlFinal());
