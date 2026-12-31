@@ -1,6 +1,7 @@
 package com.hotclick.legal;
 
 import com.hotclick.model.Pedido;
+import com.hotclick.model.PedidoEntrega;
 import com.hotclick.model.Usuario;
 import com.hotclick.repository.PedidoEntregaRepository;
 import com.hotclick.repository.PedidoRepository;
@@ -76,8 +77,11 @@ public class BorradoDatosCierre {
 
         // La columna es obligatoria y única: queda un marcador que no es una cédula y libera la real.
         usuario.setIdentificacion("DEL-" + id);
-        pedidos.forEach(this::limpiarPedido);
-        pedidoRepository.saveAll(pedidos);
+        // Lo leído aquí está gestionado por la transacción del cierre: los cambios se guardan al confirmarla.
+        pedidos.forEach(BorradoDatosCierre::limpiarPedido);
+        List<PedidoEntrega> ubicaciones =
+            pedidoEntregaRepository.findByPedidoIdIn(pedidos.stream().map(Pedido::getId).toList());
+        ubicaciones.forEach(BorradoDatosCierre::limpiarUbicacion);
         borrarDireccionesGuardadas(id);
     }
 
@@ -113,7 +117,7 @@ public class BorradoDatosCierre {
         return estado != null && EN_CURSO.contains(estado);
     }
 
-    private void limpiarPedido(Pedido p) {
+    private static void limpiarPedido(Pedido p) {
         p.setDireccionEntrega(null);
         p.setDestinoProvincia(null);
         p.setDestinoCanton(null);
@@ -123,13 +127,13 @@ public class BorradoDatosCierre {
         boolean nuncaFacturado = Constants.PEDIDO_CANCELADO.equals(p.getEstadoPedido())
             && !Boolean.TRUE.equals(p.getFacturaGenerada());
         if (nuncaFacturado) p.setReceptorFactura(null, null, null, null);
-        pedidoEntregaRepository.findByPedidoId(p.getId()).ifPresent(e -> {
-            e.setDireccionTexto(null);
-            e.setUrlNormalizada(null);
-            e.setLat(null);
-            e.setLng(null);
-            pedidoEntregaRepository.save(e);
-        });
+    }
+
+    private static void limpiarUbicacion(PedidoEntrega e) {
+        e.setDireccionTexto(null);
+        e.setUrlNormalizada(null);
+        e.setLat(null);
+        e.setLng(null);
     }
 
     /** El titular tiene pedidos sin terminar: el cierre espera. */

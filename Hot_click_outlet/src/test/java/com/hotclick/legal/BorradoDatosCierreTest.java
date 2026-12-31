@@ -17,11 +17,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -96,7 +94,6 @@ class BorradoDatosCierreTest {
         titular.setEmpresa(negocio(7));
         jdbc.update("INSERT INTO hot_click_miembro_empresa_tb VALUES (41, 8)");
         when(pedidos.findByUsuarioFinalIdWithItems(41L)).thenReturn(List.of(deSuCaja, deOtroNegocioSuyo, compraPropia));
-        when(entregas.findByPedidoId(anyLong())).thenReturn(Optional.empty());
 
         borrado(true).aplicar(titular);
 
@@ -125,7 +122,7 @@ class BorradoDatosCierreTest {
         ubicacion.setLat(9.9);
         ubicacion.setLng(-84.1);
         when(pedidos.findByUsuarioFinalIdWithItems(41L)).thenReturn(List.of(entregado));
-        when(entregas.findByPedidoId(anyLong())).thenReturn(Optional.of(ubicacion));
+        when(entregas.findByPedidoIdIn(List.of(1L))).thenReturn(List.of(ubicacion));
 
         borrado(true).aplicar(titular);
 
@@ -152,7 +149,6 @@ class BorradoDatosCierreTest {
     void canceladoSinFacturaPierdeElReceptor() {
         Pedido cancelado = pedido(2, Constants.PEDIDO_CANCELADO);
         when(pedidos.findByUsuarioFinalIdWithItems(41L)).thenReturn(List.of(cancelado));
-        when(entregas.findByPedidoId(anyLong())).thenReturn(Optional.empty());
 
         borrado(true).aplicar(titular);
 
@@ -181,7 +177,6 @@ class BorradoDatosCierreTest {
     void pendienteRecienteFrenaYViejoNo() {
         Pedido viejo = pedido(4, Constants.PEDIDO_PENDIENTE);
         when(pedidos.findByUsuarioFinalIdWithItems(41L)).thenReturn(List.of(viejo));
-        when(entregas.findByPedidoId(anyLong())).thenReturn(Optional.empty());
         borrado(true).aplicar(titular);
         assertThat(viejo.getDireccionEntrega()).isNull();
 
