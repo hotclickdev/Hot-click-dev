@@ -51,7 +51,8 @@ class CuentaTitularCierreCacheTest {
         ReflectionTestUtils.setField(sesiones, "refreshTokenService", refreshTokenService);
         ReflectionTestUtils.setField(sesiones, "userDetailsCache", cache);
         // El constructor de antes no pedía SesionesUsuarioService: se arma con lo que pida.
-        Object[] candidatos = {usuarioRepository, pedidoRepository, refreshTokenService, sesiones};
+        BorradoDatosCierre apagado = new BorradoDatosCierre(pedidoRepository, null, null, false);
+        Object[] candidatos = {usuarioRepository, pedidoRepository, refreshTokenService, sesiones, apagado};
         Constructor<?> c = CuentaTitularService.class.getConstructors()[0];
         Object[] args = Arrays.stream(c.getParameterTypes())
             .map(t -> Arrays.stream(candidatos).filter(t::isInstance).findFirst().orElse(null))
