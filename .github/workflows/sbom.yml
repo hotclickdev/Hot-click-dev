@@ -124,8 +124,7 @@ jobs:
           name: sbom-cyclonedx-${{ github.run_number }}
           path: sbom
 
-      # Antes de unir: fijar por SHA, como el resto de las acciones.
       - name: Firmar (atestación de procedencia)
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: 'sbom/*.cdx.json'
