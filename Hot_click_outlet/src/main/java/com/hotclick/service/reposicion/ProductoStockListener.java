@@ -11,7 +11,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * Punto único para «Avisame cuando vuelva»: todo cambio de stock (ajuste de entrada, compras,
  * edición, importación, devoluciones POS, liberación de reservas) termina en un UPDATE de
- * {@link Producto}. Si el stock disponible pasa de 0 a más de 0, el aviso por correo se agenda
+ * {@link Producto}. Si el stock disponible pasa de 0 a más de 0, o el producto pasa a estar
+ * visible con stock (oculto/inactivo con suscripciones pendientes), el aviso por correo se agenda
  * para DESPUÉS del commit (un rollback no avisa).
  *
  * <p>Hibernate crea el listener con el SpringBeanContainer de Spring Boot, por eso el campo se inyecta.
@@ -25,15 +26,19 @@ public class ProductoStockListener {
     @PostLoad
     void alCargar(Producto producto) {
         producto.recordarStockDisponibleCargado();
+        producto.recordarVisibleConStockCargado();
     }
 
     @PostUpdate
     void alActualizar(Producto producto) {
-        if (!producto.volvioAHaberStock() || producto.getId() == null) {
+        if (producto.getId() == null
+            || (!producto.volvioAHaberStock() && !producto.seHizoVisibleConStock())) {
             producto.recordarStockDisponibleCargado();
+            producto.recordarVisibleConStockCargado();
             return;
         }
-        producto.recordarStockDisponibleCargado(); // un segundo flush en la misma TX no vuelve a agendar
+        producto.recordarStockDisponibleCargado();
+        producto.recordarVisibleConStockCargado(); // un segundo flush en la misma TX no vuelve a agendar
         AvisoReposicionService servicio = avisoReposicion != null ? avisoReposicion.getIfAvailable() : null;
         if (servicio == null) return;
         Long productoId = producto.getId();

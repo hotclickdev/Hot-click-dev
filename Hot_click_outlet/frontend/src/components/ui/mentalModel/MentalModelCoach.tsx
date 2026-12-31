@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import useAuthStore from '@/store/authStore'
 import { getAvailableModes, MODE_PREF_KEY } from '@/utils/modes'
 import useTenantStore from '@/store/tenantStore'
-import { estiloHueco, estiloTooltip, rectDeAncla, type MmRect } from './mmOverlay'
+import { ALTO_TOOLTIP_ESTIMADO, estiloHueco, estiloTooltip, rectDeAncla, type MmRect } from './mmOverlay'
 import { claveTextoBienvenida, claveTituloBienvenida, textoBotonPaso } from './coachTextos'
 import {
   autoSpotlightOmitido,
@@ -46,6 +46,8 @@ export default function MentalModelCoach() {
   const [pasos, setPasos] = useState<readonly MmPaso[]>([])
   const [rect, setRect] = useState<MmRect | null>(null)
   const [forzar, setForzar] = useState(false)
+  const tarjeta = useRef<HTMLDivElement>(null)
+  const [altoTarjeta, setAltoTarjeta] = useState(ALTO_TOOLTIP_ESTIMADO)
 
   const path = location.pathname
   const esSeller = esRutaVendedor(path)
@@ -150,6 +152,12 @@ export default function MentalModelCoach() {
     return () => window.removeEventListener('keydown', onKey)
   }, [fase, cerrarSpotlight, esSeller, esVisitante])
 
+  // Se mide la tarjeta real para ponerla donde no tape el ancla.
+  useLayoutEffect(() => {
+    const alto = tarjeta.current?.offsetHeight
+    if (alto && alto !== altoTarjeta) setAltoTarjeta(alto)
+  })
+
   if (fase === 'idle' || mmApagado() || impersonando) return null
 
   if (fase === 'welcome' || fase === 'modos') {
@@ -193,8 +201,9 @@ export default function MentalModelCoach() {
     <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-labelledby="mm-titulo">
       <div style={estiloHueco(rect)} aria-hidden />
       <div
+        ref={tarjeta}
         className="rounded-2xl border border-hc-border bg-hc-surface p-4 shadow-xl"
-        style={estiloTooltip(rect)}
+        style={estiloTooltip(rect, altoTarjeta)}
       >
         <p id="mm-titulo" className="text-sm font-bold text-hc-text">{paso.titulo}</p>
         <p className="mt-1 text-xs leading-relaxed text-hc-muted">{paso.texto}</p>

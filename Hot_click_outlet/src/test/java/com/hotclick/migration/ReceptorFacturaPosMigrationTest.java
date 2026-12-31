@@ -8,7 +8,7 @@ import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("V309 - receptor de la factura en pedido y sesión QR: aditiva, idempotente y espejada en Actualizado.sql")
+@DisplayName("V309 - receptor de la factura en pedido y sesión QR: aditiva e idempotente")
 class ReceptorFacturaPosMigrationTest {
 
     private static final Path MIGRACION =
@@ -34,11 +34,5 @@ class ReceptorFacturaPosMigrationTest {
         assertThat(sql.split("ALTER TABLE ", -1)).hasSize(3);
         assertThat(sql).doesNotContainIgnoringCase("DROP ").doesNotContainIgnoringCase("NOT NULL")
             .doesNotContainIgnoringCase("UPDATE ").doesNotContainIgnoringCase("DELETE ");
-    }
-
-    @Test
-    @DisplayName("El mismo SQL está en Actualizado.sql")
-    void espejadaEnActualizado() throws Exception {
-        assertThat(codigo(Path.of("Actualizado.sql"))).contains(codigo(MIGRACION));
     }
 }

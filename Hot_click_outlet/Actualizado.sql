@@ -2,7 +2,7 @@
 -- HISTÓRICO. NO EJECUTAR en ninguna base.
 -- La base la maneja Flyway (src/main/resources/db/migration).
 -- Este archivo está incompleto y, si se corre, cierra sesiones y borra datos.
--- Se conserva como copia de referencia: controles y pruebas todavía lo leen.
+-- Se conserva como copia de referencia. Ningún control ni prueba lo lee.
 -- ============================================================
 
 -- ============================================================

@@ -2,10 +2,10 @@ package com.hotclick.controller;
 
 import com.hotclick.dto.JwtRequest;
 import com.hotclick.dto.RegisterRequest;
+import com.hotclick.dto.RegistroCompradorRequest;
 import com.hotclick.dto.RegistroEmpresaDTO;
 import com.hotclick.dto.ResponseDTO;
 import com.hotclick.dto.UpgradeEmprendedorDTO;
-import com.hotclick.model.Usuario;
 import com.hotclick.service.auth.AuthLoginService;
 import com.hotclick.service.auth.AuthRegistrationService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -241,10 +241,10 @@ public class AuthController {
 
     @PostMapping("/send-verification")
     public ResponseEntity<ResponseDTO> sendVerification(
-            @RequestBody Usuario usuario,
+            @Valid @RequestBody RegistroCompradorRequest registro,
             @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken,
             HttpServletRequest httpRequest) {
-        return authLoginService.sendVerification(usuario, turnstileToken, httpRequest);
+        return authLoginService.sendVerification(registro.aUsuario(), turnstileToken, httpRequest);
     }
 
     @PostMapping("/verify-registration")

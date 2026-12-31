@@ -1,5 +1,6 @@
 package com.hotclick.service.payment;
 
+import com.hotclick.service.hacienda.MontoExacto;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.model.*;
 import com.hotclick.repository.PedidoRepository;
@@ -121,8 +122,8 @@ public class CheckoutOrderFactory {
             pi.setPrecioUnitarioMomento(precioUnitario);
             int costoUnitario = p.getPrecioCompra() != null ? p.getPrecioCompra() : 0;
             pi.setCostoUnitarioMomento(costoUnitario);
-            pi.setSubtotalItem(precioUnitario * item.getCantidad());
-            pi.setUtilidadItem((precioUnitario - costoUnitario) * item.getCantidad());
+            pi.setSubtotalItem(MontoExacto.aInt((long) precioUnitario * item.getCantidad()));
+            pi.setUtilidadItem(MontoExacto.aInt((long) (precioUnitario - costoUnitario) * item.getCantidad()));
             pi.setDescuentoAplicado(0);
             pi.setProducto(p);
             pi.setPedido(pedido);

@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { lazyConTextos } from '@/app/lazyConTextos'
 import useAuthStore, { ADMIN_ROLES } from '@/store/authStore'
 import AdminErrorBoundary from '@/app/AdminErrorBoundary'
-import { isTokenAlive } from '@/utils/authToken'
+import { useSesionViva } from '@/app/useSesionViva'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { ROLES_POS, esUsuarioSistema, esStaffPlataforma } from '@/utils/sistemaUser'
 import { adminAVendedor, vendedorSeQuedaEnAdmin } from '@/app/rolPaths'
@@ -31,13 +31,14 @@ function SpinnerRuta() {
  * ADMIN no opera rutas de tienda.
  */
 export default function AdminRoleSwitch() {
-  const token = useAuthStore((s) => s.token)
+  const sesion = useSesionViva()
   const userRole = useAuthStore((s) => s.userRole)
   const cuentaElevada = useAuthStore((s) => s.cuentaElevada)
   const { pathname, search } = useLocation()
   const { planNombre, esperando } = useTenantPlanListo()
 
-  if (!isTokenAlive(token)) {
+  if (sesion === 'renovando') return <SpinnerRuta />
+  if (sesion === 'sin-sesion') {
     return <Navigate to={rutaLoginConRetorno(`${pathname}${search}`)} replace />
   }
   const rol = userRole ?? ''

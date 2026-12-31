@@ -26,6 +26,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 import com.hotclick.utils.Constants;
+import com.hotclick.utils.IpEnmascarada;
 
 import java.time.Instant;
 
@@ -83,14 +84,14 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                 username = jwtUtil.extractUsername(jwt);
             } catch (ExpiredJwtException e) {
                 // Expired token: log for analytics but don't block (public endpoints still accessible)
-                log.debug("[JWT] Expired token from ip={}", request.getRemoteAddr());
+                log.debug("[JWT] Expired token from ip={}", IpEnmascarada.enmascarar(request.getRemoteAddr()));
                 try {
                     auditService.logTokenExpired(request.getRemoteAddr(),
                         request.getHeader("User-Agent"), request.getServletPath());
                 } catch (Exception ae) { log.warn("audit error: {}", ae.getMessage()); }
             } catch (JwtException | IllegalArgumentException e) {
                 // Invalid/tampered token
-                log.debug("[JWT] Invalid token from ip={}: {}", request.getRemoteAddr(), e.getMessage());
+                log.debug("[JWT] Invalid token from ip={}: {}", IpEnmascarada.enmascarar(request.getRemoteAddr()), e.getMessage());
                 // H-112: en clerk-sync el Bearer es de Clerk (lo valida el endpoint); no es un token propio rechazado.
                 if (!esTokenExternoEsperado(request)) {
                     auditarTokenInvalido(request, e);
@@ -114,7 +115,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                     return;
                 }
                 if (jwtUtil.validateToken(jwt, username) && tokenRevocadoService.estaRevocado(jwtUtil.extractJti(jwt))) {
-                    log.debug("[JWT] Token revocado (jti) from ip={}", request.getRemoteAddr());
+                    log.debug("[JWT] Token revocado (jti) from ip={}", IpEnmascarada.enmascarar(request.getRemoteAddr()));
                     try {
                         auditService.logTokenRejected(request.getRemoteAddr(),
                             request.getHeader("User-Agent"), request.getServletPath(), "TokenRevocado");
@@ -124,7 +125,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                 }
                 if (fueInvalidadoPorCambioDeSesion(userDetails, jwt)) {
                     // P1-02: token emitido antes de un cambio/reset de contraseña.
-                    log.debug("[JWT] Token anterior a sesionesInvalidadasEn from ip={}", request.getRemoteAddr());
+                    log.debug("[JWT] Token anterior a sesionesInvalidadasEn from ip={}", IpEnmascarada.enmascarar(request.getRemoteAddr()));
                     chain.doFilter(request, response);
                     return;
                 }
@@ -216,7 +217,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
 
     /** Un JWT válido de una cuenta no activa: se registra en la auditoría de tokens rechazados. */
     private void auditarUsuarioNoActivo(HttpServletRequest request) {
-        log.debug("[JWT] Usuario no activo from ip={}", request.getRemoteAddr());
+        log.debug("[JWT] Usuario no activo from ip={}", IpEnmascarada.enmascarar(request.getRemoteAddr()));
         try {
             auditService.logTokenRejected(request.getRemoteAddr(),
                 request.getHeader("User-Agent"), request.getServletPath(), "UsuarioNoActivo");
