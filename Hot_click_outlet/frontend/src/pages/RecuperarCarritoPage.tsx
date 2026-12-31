@@ -13,6 +13,7 @@ import { PackagePlaceholder } from '@/pages/carrito/cartIcons'
 import type { ItemCarritoAbandonado } from '@/types/carrito'
 import type { Producto } from '@/types/producto'
 import { topeStock } from '@/utils/stock'
+import ImagenLiviana from '@/components/ui/ImagenLiviana'
 
 type ItemRecuperado = ItemCarritoAbandonado & { empresaNombre?: string; stock?: number }
 
@@ -120,7 +121,7 @@ export default function RecuperarCarritoPage() {
             return (
               <div key={`${item.productoId ?? item.nombre}-${i}`} className="flex items-center gap-3">
                 {item.imagenUrl ? (
-                  <img src={item.imagenUrl} alt="" width={64} height={64} loading="lazy" className="size-16 shrink-0 rounded-[10px] bg-hc-n-100 object-cover" />
+                  <ImagenLiviana src={item.imagenUrl} anchos={[80, 160]} sizes="64px" alt="" width={64} height={64} loading="lazy" className="size-16 shrink-0 rounded-[10px] bg-hc-n-100 object-cover" />
                 ) : (
                   <span className="flex size-16 shrink-0 items-center justify-center rounded-[10px] bg-hc-n-100"><PackagePlaceholder /></span>
                 )}
