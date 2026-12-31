@@ -1,0 +1,1 @@
+import{Er as e}from"./arranque-DYfn6JIT.js";function t(t){return e(Math.round(t??0))}export{t};
