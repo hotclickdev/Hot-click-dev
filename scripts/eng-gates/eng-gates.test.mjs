@@ -265,6 +265,12 @@ test('E3 falla si static/ contiene placeholders y pasa si esta limpio', () => {
   assert.deepEqual(findSpaPlaceholdersInDir(path.join(tmpdir(), 'e3-no-existe-xyz')), []);
 });
 
+test('E3 compila sin VITE_*, igual que el static/ que se commitea', async () => {
+  const { readFileSync } = await import('node:fs');
+  const flujo = readFileSync(new URL('../../.github/workflows/gate-spa.yml', import.meta.url), 'utf8');
+  assert.doesNotMatch(flujo, /^\s*VITE_[A-Z_]+:/m);
+});
+
 test('E11 requires named tests per family', () => {
   const missing = evaluateSensitive({
     changedMainFiles: ['Hot_click_outlet/src/main/java/com/hotclick/service/wallet/WalletCreditService.java'],
