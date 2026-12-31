@@ -1,15 +1,25 @@
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import BotonesAgregarProducto from './BotonesAgregarProducto'
 import BodegasListaVista, { type BodegaListaItem } from './BodegasListaVista'
 import EnvioPropioBodegaLista from './EnvioPropioBodegaLista'
+import ElegirTipoProductoPage from './ElegirTipoProductoPage'
+import FilaProductoLista from './FilaProductoLista'
+import AvisoFaltaUbicacion from '@/prototipo/emprendedor/ui/AvisoFaltaUbicacion'
 
 // zustand en SSR lee el estado inicial, así que se simula el store (dueño sin membresía = null).
 const auth = vi.hoisted(() => ({ capacidades: null as readonly string[] | null }))
 vi.mock('@/store/authStore', () => ({
   default: (sel: (s: typeof auth) => unknown) => sel(auth),
+}))
+
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
+vi.mock('./SellerPlanContext', () => ({ useSellerRuta: () => (s: string) => `/pyme/${s}` }))
+vi.mock('./useRequisitoBodega', () => ({ useRequisitoBodega: () => 'ok' }))
+vi.mock('@/prototipo/emprendedor/hooks/useUbicacionDespacho', () => ({
+  useUbicacionDespacho: () => ({ estado: { tieneUbicacion: false, obligatoria: true }, cargando: false }),
 }))
 
 const EDITOR = ['pos', 'pedidos', 'productos', 'stock', 'clientes', 'editar']
@@ -50,6 +60,35 @@ function pintarEnvioPropio(): string {
     ),
   )
 }
+
+function pintar(nodo: ReactElement): string {
+  return renderToStaticMarkup(createElement(StaticRouter, { location: '/' }, nodo))
+}
+
+const fila = () => createElement(FilaProductoLista, {
+  producto: { id: '1', nombre: 'Café', categoria: 'Otros', precio: 100, estado: 'Publicado', reciente: false },
+  to: '/productos/1/editar',
+})
+
+describe('Sin callejones para quien solo lee', () => {
+  // `null` = dueño o soporte en «Ver como el negocio».
+  it.each([[null], [EDITOR]])('con permiso (%j) entra al menú y tiene los enlaces', (capacidades) => {
+    auth.capacidades = capacidades
+    expect(pintar(createElement(ElegirTipoProductoPage))).toContain('Producto de catálogo')
+    expect(pintar(fila())).toContain('href="/productos/1/editar"')
+    expect(pintar(createElement(AvisoFaltaUbicacion))).toContain('<a ')
+  })
+
+  it('LECTURA no ve el menú ni enlaces, pero sí el producto y el aviso', () => {
+    auth.capacidades = LECTURA
+    expect(pintar(createElement(ElegirTipoProductoPage))).toBe('')
+    expect(pintar(fila())).toContain('Café')
+    expect(pintar(fila())).not.toContain('<a ')
+    const aviso = pintar(createElement(AvisoFaltaUbicacion))
+    expect(aviso).toContain('role="alert"')
+    expect(aviso).not.toContain('<a ')
+  })
+})
 
 describe('Acciones de edición según capacidades del equipo', () => {
   it('dueño sin capacidades (null) ve todo como hoy', () => {
