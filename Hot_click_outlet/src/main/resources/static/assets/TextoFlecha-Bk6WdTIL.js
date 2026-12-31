@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/TextoFlecha-VMDu8-xV.js
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Ln as t,ui as n}from"./arranque-eWL2oYiW.js";var r=e(n(),1);function i({dir:e=`adelante`,children:n,className:i=`inline-flex items-center gap-1`,iconClassName:a=`w-3.5 h-3.5`}){return(0,r.jsxs)(`span`,{className:i,children:[e===`atras`?(0,r.jsx)(t,{tipo:`atras`,className:a}):null,n,e===`adelante`?(0,r.jsx)(t,{tipo:`adelante`,className:a}):null]})}export{i as t};
-========
-import{o as e}from"./rolldown-runtime-DAXXjFlN.js";import{Ln as t,ui as n}from"./arranque-Dv_btzlJ.js";var r=e(n(),1);function i({dir:e=`adelante`,children:n,className:i=`inline-flex items-center gap-1`,iconClassName:a=`w-3.5 h-3.5`}){return(0,r.jsxs)(`span`,{className:i,children:[e===`atras`?(0,r.jsx)(t,{tipo:`atras`,className:a}):null,n,e===`adelante`?(0,r.jsx)(t,{tipo:`adelante`,className:a}):null]})}export{i as t};
->>>>>>>> 6e6bcaf:Hot_click_outlet/src/main/resources/static/assets/TextoFlecha-Bk6WdTIL.js

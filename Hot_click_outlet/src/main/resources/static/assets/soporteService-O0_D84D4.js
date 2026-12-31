@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:Hot_click_outlet/src/main/resources/static/assets/soporteService-D0Om98GZ.js
-import{yt as e}from"./arranque-CKYnNdyx.js";var t={subirFoto:t=>e.post(`/soporte/tickets/fotos`,t,{headers:{"Content-Type":void 0}}),crearTicket:({titulo:t,descripcion:n,fotoUrl:r})=>e.post(`/soporte/tickets`,{titulo:t,descripcion:n,fotoUrl:r}),listarAdmin:t=>e.get(`/admin/soporte/tickets`,{params:t}),asignar:t=>e.put(`/admin/soporte/tickets/${t}`,{accion:`ASIGNAR`}),resolver:(t,n)=>e.put(`/admin/soporte/tickets/${t}`,{accion:`RESOLVER`,notasAdmin:n})};export{t};
-========
-import{yt as e}from"./arranque-CYBxyOcB.js";var t={subirFoto:t=>e.post(`/soporte/tickets/fotos`,t,{headers:{"Content-Type":void 0}}),crearTicket:({titulo:t,descripcion:n,fotoUrl:r})=>e.post(`/soporte/tickets`,{titulo:t,descripcion:n,fotoUrl:r}),listarAdmin:t=>e.get(`/admin/soporte/tickets`,{params:t}),asignar:t=>e.put(`/admin/soporte/tickets/${t}`,{accion:`ASIGNAR`}),resolver:(t,n)=>e.put(`/admin/soporte/tickets/${t}`,{accion:`RESOLVER`,notasAdmin:n})};export{t};
->>>>>>>> 32c8630:Hot_click_outlet/src/main/resources/static/assets/soporteService-O0_D84D4.js
