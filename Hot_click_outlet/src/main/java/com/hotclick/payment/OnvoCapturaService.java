@@ -141,6 +141,7 @@ public class OnvoCapturaService {
     void marcarSiEsPrueba(Pago pago, String sessionId) {
         boolean prueba = onvoService == null || !"live".equals(onvoService.modoEsperado());
         if (!prueba || pago.getPedido() == null) return;
+        if (onvoService != null && onvoService.cobrosDePruebaLiquidables()) return; // solo simulación local
         // SCALE1: sin save por pedido. Corre dentro de la tx REQUIRES_NEW de capturarVerificado:
         // los pedidos del grupo están gestionados y el dirty checking los persiste en el flush del commit.
         for (com.hotclick.model.Pedido p : pedidoGrupoService.delGrupo(pago.getPedido())) {
@@ -254,6 +255,7 @@ public class OnvoCapturaService {
         return pagoRepository.marcarSinReferencia(checkoutSessionId, LocalDateTime.now(Constants.ZONA_CR)) > 0;
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     WebhookEvent registrar(String token, String tipo, String resumen, String origen) {
         WebhookEvent evento = new WebhookEvent();
         evento.setMerchantToken(token);

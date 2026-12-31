@@ -111,7 +111,7 @@ class PosVentaCantidadTurnoTest {
         turno = new TurnoCaja();
         turno.setId(77L);
         turno.setEmpresa(empresa);
-        when(turnoCajaService.getTurnoActivo(5L)).thenReturn(Optional.of(turno));
+        when(turnoCajaService.getTurnoActivo(5L, 1L)).thenReturn(Optional.of(turno));
         when(cacheManager.getCache(anyString())).thenReturn(null);
     }
 
@@ -153,7 +153,7 @@ class PosVentaCantidadTurnoTest {
     @Test
     @DisplayName("C-05: sin turno abierto → IllegalStateException (400) 'Abrí caja', sin efectos")
     void sinTurnoAbierto_rechaza() {
-        when(turnoCajaService.getTurnoActivo(5L)).thenReturn(Optional.empty());
+        when(turnoCajaService.getTurnoActivo(5L, 1L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
             .isInstanceOf(com.hotclick.exception.TurnoCajaRequeridoException.class)
             .hasMessageContaining("Abrí caja");
@@ -178,6 +178,14 @@ class PosVentaCantidadTurnoTest {
             .when(turnoCajaService).actualizarTotales(any(), any(), any());
         assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
             .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("turno cerrado mientras se cobraba → la venta falla y no queda ligada al turno")
+    void turnoCerradoAlSumar_rechaza() {
+        when(turnoCajaService.actualizarTotales(any(), any(), any())).thenReturn(true);
+        assertThatThrownBy(() -> service.crearVenta(venta(1), 5L, 1L, "caja@test.cr"))
+            .isInstanceOf(com.hotclick.exception.TurnoCajaRequeridoException.class);
     }
 
     @Test

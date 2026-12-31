@@ -45,6 +45,8 @@ public class PosController {
         } catch (com.hotclick.exception.TurnoCajaRequeridoException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(),
                 com.hotclick.exception.TurnoCajaRequeridoException.datos()));
+        } catch (com.hotclick.exception.PosValidacionException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(), e.datos()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
@@ -66,6 +68,8 @@ public class PosController {
             return ResponseEntity.ok(ResponseDTO.success("OK", posVentaService.cotizarCobro(dto, extractEmpresaId(request))));
         } catch (TenantAccessDeniedException | SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResponseDTO.error(e.getMessage()));
+        } catch (com.hotclick.exception.PosValidacionException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(), e.datos()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
         } catch (com.hotclick.exception.RecursoNoEncontradoException e) {
@@ -76,8 +80,10 @@ public class PosController {
     @GetMapping("/historial")
     @PreAuthorize("hasAuthority('pos.usar') or hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> historialVentas(HttpServletRequest request) {
+        // Fuera del try: sin negocio en el token es 403 EMPRESA_REQUERIDA (manejador global), no un 500 «Error al cargar historial».
+        Long empresaId = extractEmpresaId(request);
         try {
-            return ResponseEntity.ok(ResponseDTO.success("OK", posVentaService.historial(extractEmpresaId(request))));
+            return ResponseEntity.ok(ResponseDTO.success("OK", posVentaService.historial(empresaId)));
         } catch (Exception e) {
             log.error("[POS] Error al cargar historial: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al cargar historial"));
@@ -94,7 +100,7 @@ public class PosController {
 
     private Long extractEmpresaId(HttpServletRequest request) {
         Long id = jwtUtil.extractEmpresaId(request.getHeader("Authorization").substring(7));
-        if (id == null) throw new IllegalStateException("No hay empresa en el token");
+        if (id == null) throw new com.hotclick.exception.EmpresaRequeridaException();
         return id;
     }
 }

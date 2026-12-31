@@ -25,7 +25,7 @@ class PedidoPruebaWalletTest {
     @Test
     void aggregator_noAcreditaPedidoDePrueba() {
         WalletService wallet = mock(WalletService.class);
-        AggregatorService agg = new AggregatorService(wallet, mock(WalletDlqTxOps.class), mock(EmpresaRepository.class));
+        AggregatorService agg = new AggregatorService(wallet, mock(WalletDlqTxOps.class), mock(EmpresaRepository.class), com.hotclick.service.fiscal.ComisionTestSupport.sinExtra());
         Pedido p = new Pedido();
         p.setId(7L);
         p.setTotalPedido(15000);

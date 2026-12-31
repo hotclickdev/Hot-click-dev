@@ -43,7 +43,7 @@ class FiscalVerificacionServiceTest {
         auto = mock(FiscalVerificacionAuto.class);
         svc = new FiscalVerificacionService(repo, scope, auditoria, auto);
         Plan plan = new Plan();
-        plan.setComisionPorcentaje(new BigDecimal("9"));
+        plan.setComisionPorcentaje(new BigDecimal("10"));
         empresa = new Empresa();
         empresa.setId(5L);
         empresa.setPlan(plan);
@@ -110,7 +110,7 @@ class FiscalVerificacionServiceTest {
         assertThat(empresa.isFiscalVerificado()).isTrue();
         assertThat(empresa.getFiscalVerificadoPor()).isEqualTo(1L);
         assertThat(empresa.getFechaFiscalVerificado()).isNotNull();
-        assertThat(comision.porcentajeEfectivo(empresa)).isEqualByComparingTo("9.00");
+        assertThat(comision.porcentajeEfectivo(empresa)).isEqualByComparingTo("10.00");
         assertThat(r.get("fiscalVerificado")).isEqualTo(true);
         verify(repo).save(empresa);
         verify(auditoria).registrar(eq("FISCAL_VERIFICACION"), eq("EMPRESA"), eq(5L), eq(5L), eq("APROBAR: Coincide con Hacienda"));

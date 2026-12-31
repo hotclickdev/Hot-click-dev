@@ -3,6 +3,7 @@ package com.hotclick.service.telegram;
 import com.hotclick.model.TelegramVinculacion;
 import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.TelegramVinculacionRepository;
+import com.hotclick.security.VisibilidadEmpleado.Dato;
 import com.hotclick.service.StockService;
 import com.hotclick.service.TelegramClienteBotService;
 import org.slf4j.Logger;
@@ -30,24 +31,27 @@ public class TelegramStockCheckService {
     @Autowired private StockService                  stockService;
     @Autowired private TelegramEmpresaContextService empresaContext;
     @Autowired private TelegramDatosQueryService     datosQuery;
+    @Autowired private TelegramFlujoSupport          flujoSupport;
 
     public void mostrarListaModificar(TelegramVinculacion v, int pagina) {
         Long empresaId = empresaContext.empresaValidada(v);
         if (empresaId == null) return;
-        if (!puedeAjustarStock(v, empresaId)) {
-            bot.enviarMensaje(v.getChatId(),
-                "Solo el propietario o un administrador del negocio puede ajustar el inventario.",
-                TelegramTeclado.soloMenu());
-            return;
-        }
+        if (pagina < 0) pagina = 0;
+        if (denegarAjuste(v, empresaId)) return;
 
+        long offset = (long) pagina * PAGINA;
         List<Map<String, Object>> filas = jdbc.queryForList("""
             SELECT id_producto, nombre_producto, stock_actual, sku
             FROM hot_click_producto_tb
             WHERE fk_id_empresa = ? AND fk_id_estado = 1
-            ORDER BY nombre_producto ASC
+            ORDER BY nombre_producto ASC, id_producto ASC
             LIMIT ? OFFSET ?
-            """, empresaId, PAGINA + 1, pagina * PAGINA);
+            """, empresaId, PAGINA + 1, offset);
+
+        if (filas.isEmpty() && pagina > 0) {
+            mostrarListaModificar(v, 0);
+            return;
+        }
 
         if (filas.isEmpty() && pagina == 0) {
             bot.enviarMensaje(v.getChatId(), "No tenés productos activos para modificar.",
@@ -79,17 +83,17 @@ public class TelegramStockCheckService {
         } catch (NumberFormatException e) {
             return;
         }
-        if (!puedeAjustarStock(v, empresaId)) {
-            bot.enviarMensaje(v.getChatId(),
-                "Solo el propietario o un administrador del negocio puede ajustar el inventario.",
-                TelegramTeclado.soloMenu());
-            return;
-        }
+        if (denegarAjuste(v, empresaId)) return;
         List<Map<String, Object>> filas = jdbc.queryForList(
-            "SELECT nombre_producto, stock_actual, sku FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
+            "SELECT nombre_producto, stock_actual, sku, fk_id_estado FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
             productoId, empresaId);
         if (filas.isEmpty()) {
             bot.enviarMensaje(v.getChatId(), "Ese producto no pertenece a tu negocio activo.",
+                TelegramTeclado.soloMenu());
+            return;
+        }
+        if (!estadoActivo(filas.get(0))) {
+            bot.enviarMensaje(v.getChatId(), "Ese producto ya no está activo.",
                 TelegramTeclado.soloMenu());
             return;
         }
@@ -106,32 +110,47 @@ public class TelegramStockCheckService {
     }
 
     public void procesarAjusteCantidad(TelegramVinculacion v, String texto) {
-        int cantidad;
-        try {
-            cantidad = Integer.parseInt(texto.trim());
-        } catch (NumberFormatException e) {
-            bot.enviarMensaje(v.getChatId(),
-                "Esperaba un número (ej: 4). Escribilo de nuevo o /cancelar para salir.",
-                TelegramTeclado.cancelarYMenu("chk:x"));
-            return;
-        }
-        if (cantidad < 0 || cantidad > 1_000_000) {
-            bot.enviarMensaje(v.getChatId(), "La cantidad debe estar entre 0 y 1 000 000.",
-                TelegramTeclado.cancelarYMenu("chk:x"));
-            return;
+        Long productoId = productoDelContexto(v.getContexto());
+        Long empresaId = productoId == null ? null : empresaContext.empresaValidada(v);
+        if (productoId != null && empresaId == null) return;
+        boolean permitido = productoId != null && puedeAjustarStock(v, empresaId);
+
+        int cantidad = 0;
+        if (permitido) {
+            String limpio = texto == null ? "" : texto.trim();
+            long valor;
+            try {
+                valor = Integer.parseInt(limpio);
+            } catch (NumberFormatException e) {
+                Long conMiles = cantidadConMiles(limpio);
+                if (conMiles == null) {
+                    bot.enviarMensaje(v.getChatId(),
+                        "Esperaba un número (ej: 4). Escribilo de nuevo o /cancelar para salir.",
+                        TelegramTeclado.cancelarYMenu("chk:x"));
+                    return;
+                }
+                valor = conMiles;
+            }
+            if (valor < 0 || valor > 1_000_000) {
+                bot.enviarMensaje(v.getChatId(), "La cantidad debe estar entre 0 y 1 000 000.",
+                    TelegramTeclado.cancelarYMenu("chk:x"));
+                return;
+            }
+            cantidad = (int) valor;
         }
 
-        long productoId = Long.parseLong(v.getContexto().substring(CTX_AJUSTE.length()));
-        Long empresaId = empresaContext.empresaValidada(v);
-        if (empresaId == null) return;
-
-        List<Map<String, Object>> filas = jdbc.queryForList(
-            "SELECT nombre_producto FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
-            productoId, empresaId);
-        if (filas.isEmpty() || !puedeAjustarStock(v, empresaId)) {
+        List<Map<String, Object>> filas = permitido
+            ? jdbc.queryForList(
+                "SELECT nombre_producto, fk_id_estado FROM hot_click_producto_tb WHERE id_producto = ? AND fk_id_empresa = ?",
+                productoId, empresaId)
+            : List.of();
+        boolean activo = !filas.isEmpty() && estadoActivo(filas.get(0));
+        if (!permitido || !activo) {
             v.setContexto(null);
             vinculacionRepository.save(v);
-            bot.enviarMensaje(v.getChatId(), "No se pudo aplicar el ajuste.", TelegramTeclado.soloMenu());
+            bot.enviarMensaje(v.getChatId(),
+                !permitido || filas.isEmpty() ? "No se pudo aplicar el ajuste." : "Ese producto ya no está activo.",
+                TelegramTeclado.soloMenu());
             return;
         }
 
@@ -150,7 +169,19 @@ public class TelegramStockCheckService {
         }
     }
 
+    /** true si no puede ajustar (y ya se le avisó). */
+    private boolean denegarAjuste(TelegramVinculacion v, Long empresaId) {
+        if (puedeAjustarStock(v, empresaId)) return false;
+        bot.enviarMensaje(v.getChatId(),
+            flujoSupport.oculta(v.getUsuario(), empresaId, Dato.EXISTENCIAS)
+                ? TelegramFlujoSupport.SIN_PERMISO_EXISTENCIAS
+                : "Solo el propietario o un administrador del negocio puede ajustar el inventario.",
+            TelegramTeclado.soloMenu());
+        return true;
+    }
+
     public boolean puedeAjustarStock(TelegramVinculacion v, Long empresaId) {
+        if (flujoSupport.oculta(v.getUsuario(), empresaId, Dato.EXISTENCIAS)) return false;
         return miembroEmpresaRepository
             .findByUsuarioIdAndEmpresaIdAndEstado(v.getUsuario().getId(), empresaId, 1)
             .map(m -> "PROPIETARIO".equals(m.getRolEnEmpresa()) || "ADMIN".equals(m.getRolEnEmpresa()))
@@ -160,6 +191,31 @@ public class TelegramStockCheckService {
     private static List<List<Map<String, Object>>> tecladoTrasAjuste() {
         return TelegramTeclado.conMenu(List.of(
             List.of(TelegramClienteBotService.boton("✏️ Modificar otro", "inv:mod"))));
+    }
+
+    private static boolean estadoActivo(Map<String, Object> fila) {
+        Object estado = fila.get("fk_id_estado");
+        return estado instanceof Number n && n.intValue() == 1;
+    }
+
+    /** «1.000» y «1 000» con grupos exactos de tres cifras → valor; null si no cumple. */
+    private static Long cantidadConMiles(String texto) {
+        if (texto == null || !texto.matches("\\d{1,3}([. ]\\d{3})+")) return null;
+        try {
+            return Long.parseLong(texto.replaceAll("[. ]", ""));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Id del producto guardado en el contexto, o null si está dañado. */
+    private static Long productoDelContexto(String contexto) {
+        if (contexto == null || !contexto.startsWith(CTX_AJUSTE)) return null;
+        try {
+            return Long.parseLong(contexto.substring(CTX_AJUSTE.length()));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static String etiquetaProducto(Map<String, Object> p) {

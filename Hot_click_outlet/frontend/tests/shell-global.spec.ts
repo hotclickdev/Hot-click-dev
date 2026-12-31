@@ -63,13 +63,15 @@ test.describe('SHELL — header desktop', () => {
     await page.goto('/carrito', { waitUntil: 'domcontentloaded' })
     const header = page.locator('header').first()
     await expect(header).toBeVisible()
-    expect(Math.round((await header.boundingBox())?.height ?? 0)).toBe(83)
+    // 86c0b86dd: las migas (FilaRegreso) van dentro del <header>; se mide la fila de Figma, no el header entero.
+    const fila = header.locator(':scope > *:visible').first()
+    expect(Math.round((await fila.boundingBox())?.height ?? 0)).toBe(83)
     await expect(header.locator('a[href="/carrito"]:visible')).toHaveCSS('color', 'rgb(208, 42, 35)')
 
     await sembrarSesion(page)
     await mockApisAcc(page)
     await page.goto('/perfil', { waitUntil: 'domcontentloaded' })
     await expect(header).toBeVisible()
-    expect(Math.round((await header.boundingBox())?.height ?? 0)).toBe(79)
+    expect(Math.round((await fila.boundingBox())?.height ?? 0)).toBe(79)
   })
 })

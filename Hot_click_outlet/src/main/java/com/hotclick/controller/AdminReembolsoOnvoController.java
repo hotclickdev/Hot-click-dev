@@ -17,7 +17,8 @@ import java.util.Map;
  * POST /api/admin/pedidos/{pedidoId}/reembolso-onvo → 200 reembolsado, 202 en proceso en ONVO,
  * POST .../reembolso-onvo/resolucion {resultado: DEVUELTO|NO_DEVUELTO, confirmado} → registra la revisión
  * manual en ONVO con usuario y fecha; DEVUELTO solo con confirmado=true.
- * 409 no aplica (p. ej. pagado por fuera de la app: se cancela como siempre), 502 ONVO rechazó o no confirmó.
+ * 202 con codigo REEMBOLSO_SINPE_MANUAL: pago SINPE por ONVO, queda pendiente y se devuelve a mano; luego
+ * resolucion DEVUELTO. 409 no aplica (p. ej. pagado por fuera de la app: se cancela como siempre), 502 ONVO rechazó o no confirmó.
  */
 @PreAuthorize("hasRole('ADMIN')")
 @RestController
@@ -25,6 +26,14 @@ import java.util.Map;
 public class AdminReembolsoOnvoController {
 
     private final ReembolsoOnvoService reembolsoOnvoService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hotclick.service.AuditoriaAdminRegistroService auditoria;
+
+    /** Solo ids, estado y resultado del reembolso: nada de datos de tarjeta ni tokens de ONVO. */
+    private void auditar(String accion, Long pedidoId, String detalle) {
+        if (auditoria != null) auditoria.registrarAccionAdmin(accion, "PEDIDO", pedidoId, null, detalle);
+    }
 
     public AdminReembolsoOnvoController(ReembolsoOnvoService reembolsoOnvoService) {
         this.reembolsoOnvoService = reembolsoOnvoService;
@@ -35,10 +44,20 @@ public class AdminReembolsoOnvoController {
     public ResponseEntity<ResponseDTO> reembolsar(@PathVariable Long pedidoId) {
         try {
             Resultado r = reembolsoOnvoService.reembolsar(pedidoId);
-            return ResponseEntity.status(r.status()).body(ResponseDTO.success(r.mensaje(), Map.of(
-                "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago())));
+            Map<String, Object> datos = new java.util.HashMap<>(Map.of(
+                "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago()));
+            if (r.codigo() != null) datos.put("codigo", r.codigo());
+            if (r.status() == 200 || r.status() == 202) {
+                auditar(com.hotclick.service.AuditoriaAdminRegistroService.REEMBOLSO_ONVO, pedidoId,
+                    "http " + r.status() + ", pedido " + r.estadoPedido() + ", pago " + r.estadoPago()
+                        + (r.codigo() != null ? ", " + r.codigo() : ""));
+            }
+            return ResponseEntity.status(r.status()).body(ResponseDTO.success(r.mensaje(), datos));
         } catch (ReembolsoException e) {
-            return ResponseEntity.status(e.getStatus()).body(ResponseDTO.error(e.getMessage()));
+            ResponseDTO cuerpo = e.getCodigo() == null
+                ? ResponseDTO.error(e.getMessage())
+                : ResponseDTO.error(e.getMessage(), Map.of("codigo", e.getCodigo()));
+            return ResponseEntity.status(e.getStatus()).body(cuerpo);
         }
     }
 
@@ -57,6 +76,9 @@ public class AdminReembolsoOnvoController {
         try {
             Resultado r = reembolsoOnvoService.resolverManual(pedidoId, resolucion,
                 body != null && Boolean.TRUE.equals(body.confirmado()), auth == null ? null : auth.getName());
+            auditar(com.hotclick.service.AuditoriaAdminRegistroService.REEMBOLSO_ONVO_RESOLUCION, pedidoId,
+                resolucion + (body != null && Boolean.TRUE.equals(body.confirmado()) ? " (confirmado)" : "")
+                    + ", pedido " + r.estadoPedido() + ", pago " + r.estadoPago());
             return ResponseEntity.ok(ResponseDTO.success(r.mensaje(), Map.of(
                 "pedidoId", pedidoId, "estadoPedido", r.estadoPedido(), "estadoPago", r.estadoPago())));
         } catch (ReembolsoException e) {

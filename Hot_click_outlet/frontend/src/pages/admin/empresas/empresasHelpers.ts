@@ -226,10 +226,6 @@ export function rutaEspacioEmpresa(id: Id): string {
   return `/admin/empresas/${id}`
 }
 
-export function rutaCargaMasivaEmpresa(id: Id): string {
-  return `/admin/productos/carga-masiva?empresaId=${id}`
-}
-
 export function rutaImportarEmpresa(id: Id, fuente: 'url' | 'pdf' | 'csv' = 'csv'): string {
   return `/admin/productos/importar?empresaId=${id}&fuente=${fuente}`
 }

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Spinner from '@/components/ui/Spinner'
+import { PRECIO_MAX, STOCK_MAX } from '@/utils/limitesProducto'
 import { CARD_SHADOW, type FormSistemaProducto } from './sistemaProductosHelpers'
 import { useSistemaProductoForm } from './useSistemaProductoForm'
 import SistemaProductoCreado from './SistemaProductoCreado'
@@ -107,11 +108,11 @@ function BloquePrecio({ form, setCampo }: { form: FormSistemaProducto; setCampo:
         <Campo label="Precio de venta" hint="Con IVA incluido.">
           <div className="flex items-center overflow-hidden rounded-[10px]" style={{ border: '1px solid #d8cfc0' }}>
             <span className="pl-3.5 font-bold" style={{ fontFamily: 'var(--font-display)', color: '#8a8378' }}>₡</span>
-            <input type="number" min="0" value={form.precioVenta} onChange={setCampo('precioVenta')} placeholder="0" className="flex-1 px-2 py-3 font-bold text-[15px] focus:outline-none" style={{ fontFamily: 'var(--font-display)', color: 'var(--hc-text)' }} />
+            <input type="number" min="0" max={PRECIO_MAX} value={form.precioVenta} onChange={setCampo('precioVenta')} placeholder="0" className="flex-1 px-2 py-3 font-bold text-[15px] focus:outline-none" style={{ fontFamily: 'var(--font-display)', color: 'var(--hc-text)' }} />
           </div>
         </Campo>
         <Campo label="Cantidad en stock" hint="Te avisamos cuando quede poco.">
-          <input type="number" min="0" value={form.stock} onChange={setCampo('stock')} placeholder="0" className={inputClass} style={inputStyle} />
+          <input type="number" min="0" max={STOCK_MAX} value={form.stock} onChange={setCampo('stock')} placeholder="0" className={inputClass} style={inputStyle} />
         </Campo>
       </div>
       <div className="max-w-xs">

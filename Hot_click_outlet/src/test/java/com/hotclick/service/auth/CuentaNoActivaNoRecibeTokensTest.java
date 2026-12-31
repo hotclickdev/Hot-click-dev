@@ -144,6 +144,7 @@ class CuentaNoActivaNoRecibeTokensTest {
         ReflectionTestUtils.setField(h, "otpService", mock(OtpService.class));
         ReflectionTestUtils.setField(h, "securityAuditService", mock(SecurityAuditService.class));
         ReflectionTestUtils.setField(h, "authSupport", authSupport);
+        ReflectionTestUtils.setField(h, "adminDosPasosPolicy", new AdminDosPasosPolicy()); // apagada
         return h;
     }
 
@@ -178,6 +179,7 @@ class CuentaNoActivaNoRecibeTokensTest {
     @DisplayName("control: TOTP válido de una cuenta activa → 200 con tokens")
     void totpCuentaActivaRecibeTokens() {
         Usuario u = usuario(1);
+        u.setTwoFactorEnabled(true); // /2fa/verify exige 2FA clásico activo
         TwoFactorService dosFactores = mock(TwoFactorService.class);
         when(dosFactores.verifyCodeWithReplayProtection(any(Usuario.class), anyString())).thenReturn(true);
         ResponseEntity<?> r = totp(u, dosFactores).verify2FA(
@@ -255,7 +257,7 @@ class CuentaNoActivaNoRecibeTokensTest {
         WebAuthnService svc = mock(WebAuthnService.class);
         UsuarioRepository repo = mock(UsuarioRepository.class);
         Usuario u = usuario(estado);
-        when(svc.finishAuthentication(eq(u.getCorreo()), anyString())).thenReturn(true);
+        when(svc.finishAuthentication(eq(u.getCorreo()), anyString())).thenReturn(java.util.Optional.of(u.getCorreo()));
         when(repo.findByCorreo(u.getCorreo())).thenReturn(Optional.of(u));
         ResponseEntity<?> r = webauthn(svc, repo).loginFinish(Map.of("email", u.getCorreo(), "response", "{}"), new org.springframework.mock.web.MockHttpServletRequest());
         assertThat(r.getStatusCode().value()).isEqualTo(401);
@@ -269,7 +271,7 @@ class CuentaNoActivaNoRecibeTokensTest {
         WebAuthnService svc = mock(WebAuthnService.class);
         UsuarioRepository repo = mock(UsuarioRepository.class);
         Usuario u = usuario(1);
-        when(svc.finishAuthentication(eq(u.getCorreo()), anyString())).thenReturn(true);
+        when(svc.finishAuthentication(eq(u.getCorreo()), anyString())).thenReturn(java.util.Optional.of(u.getCorreo()));
         when(repo.findByCorreo(u.getCorreo())).thenReturn(Optional.of(u));
         ResponseEntity<?> r = webauthn(svc, repo).loginFinish(Map.of("email", u.getCorreo(), "response", "{}"), new org.springframework.mock.web.MockHttpServletRequest());
         assertThat(r.getStatusCode().value()).isEqualTo(200);

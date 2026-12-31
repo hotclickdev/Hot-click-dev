@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import TextoFlecha from '@/components/ui/TextoFlecha'
 
 /** Tarjeta "ver más" al final de una fila de categoría: mismo ancho (167) y alto (280) que `ProductCard`. */
@@ -11,6 +12,7 @@ export default function VerMasTarjeta({
   icono?: ReactNode
   onClick: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <button
       type="button"
@@ -23,7 +25,7 @@ export default function VerMasTarjeta({
       <span className="text-[12px] font-semibold text-hc-n-600">{unidad}</span>
       <span className="text-[11px] leading-[15px] text-hc-n-600">{categoria}</span>
       <span className="text-[12px] font-semibold text-hc-blue-600">
-        <TextoFlecha iconClassName="w-3.5 h-3.5">Ver categoría completa</TextoFlecha>
+        <TextoFlecha iconClassName="w-3.5 h-3.5">{t('products.verCategoriaCompleta')}</TextoFlecha>
       </span>
     </button>
   )

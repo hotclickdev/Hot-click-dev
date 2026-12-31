@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, type MutableRefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { posService } from '@/services/posService'
-import { formatMontoPos, enlacePagoPosQr, type PosQrData } from './posHelpers'
+import { formatMontoPos, enlacePagoPosQr, hayReembolsoPendiente, type PosQrData } from './posHelpers'
 import { QrCodeIcon, SinpeIcon } from './posIcons'
 import PosQrImagen from './PosQrImagen'
 import PosReporteModal from './PosReporteModal'
@@ -10,9 +10,8 @@ import { posUi } from './posApariencia'
 const QR_LADO_PX = 232
 
 function esSesionCerrada(estado: string | undefined): boolean {
-  return estado === 'EXPIRADO' || estado === 'CANCELADO'
+  return estado === 'EXPIRADO' || estado === 'CANCELADO' || estado === 'REEMBOLSO_PENDIENTE'
 }
-
 function limpiarPoll(pollRef: MutableRefObject<ReturnType<typeof setInterval> | null>) {
   if (!pollRef.current) return
   clearInterval(pollRef.current)
@@ -33,6 +32,7 @@ export default function StepQR({ qrData, onConfirmSinpe, onCancelar, loadingConf
   const ticketPagadoRef = useRef('—')
   const metodoPagadoRef = useRef<string | undefined>(undefined)
   const [sesionCerrada, setSesionCerrada] = useState(false)
+  const [reembolso, setReembolso] = useState(false)
   const [reporteAbierto, setReporteAbierto] = useState(false)
   const tokenFaltante = !token
   // Con más de un método habilitado el cliente elige al escanear (decisión B16).
@@ -44,8 +44,9 @@ export default function StepQR({ qrData, onConfirmSinpe, onCancelar, loadingConf
     pollRef.current = setInterval(async () => {
       try {
         const res = await posService.estadoQrSesion(token) as {
-          estado?: string, pedidoId?: number, numeroPedido?: string, metodoPago?: string
+          estado?: string, pedidoId?: number, numeroPedido?: string, metodoPago?: string, reembolsoPendiente?: boolean
         }
+        if (hayReembolsoPendiente(res)) setReembolso(true)
         if (res?.estado === 'PAGADO') {
           metodoPagadoRef.current = res.metodoPago
           ticketPagadoRef.current = res.numeroPedido
@@ -84,6 +85,19 @@ export default function StepQR({ qrData, onConfirmSinpe, onCancelar, loadingConf
           />
         ) : null}
         <EstadoEspera visible={!paid && !sesionCerrada} />
+        {!paid && !sesionCerrada ? (
+          // M3 (PR 927): la pantalla verde del teléfono del cliente no prueba el pago.
+          <p className="mt-2 text-xs" style={{ color: posUi.muted }}>{t('pos.qr.soloPantallaCaja')}</p>
+        ) : null}
+        {reembolso ? (
+          <p
+            role="alert"
+            className="mt-4 w-full rounded-2xl px-4 py-3 text-sm font-semibold"
+            style={{ backgroundColor: 'var(--hc-danger-bg)', color: 'var(--hc-danger)' }}
+          >
+            {t('pos.qr.reembolsoPendiente')}
+          </p>
+        ) : null}
         <AccionesQr
           onCancelar={onCancelar}
           onReportar={() => setReporteAbierto(true)}

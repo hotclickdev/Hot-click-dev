@@ -1,15 +1,19 @@
 import ProductosListaVista from './ProductosListaVista'
 import { EncabezadoPagina } from './ui'
-import { useSellerPlan, useSellerRuta } from './SellerPlanContext'
+import useAuthStore from '@/store/authStore'
+import { useSellerRuta } from './SellerPlanContext'
 import { useCatalogoVendedor } from './useCatalogoVendedor'
-import { aProductoListaItem } from './productosListaHelpers'
+import { aProductoListaItem, subtituloMisProductos } from './productosListaHelpers'
+import { usePuedeSegmento } from '@/utils/capacidades'
+import AvisoFaltaUbicacion from '@/prototipo/emprendedor/ui/AvisoFaltaUbicacion'
 
 /**
  * Listado Mis Productos (Figma 61:142) — chrome Seller + vista compartida.
  */
 export default function ProductosPage() {
-  const plan = useSellerPlan()
+  const empresaNombre = useAuthStore((s) => s.empresaNombre)
   const ruta = useSellerRuta()
+  const puedeSeg = usePuedeSegmento()
   const { seller, cargando, error } = useCatalogoVendedor()
 
   return (
@@ -20,7 +24,12 @@ export default function ProductosPage() {
       baseNuevo={ruta('productos/nuevo')}
       hrefProducto={(id) => ruta(`productos/${id}/editar`)}
       variante="seller"
-      encabezado={<EncabezadoPagina titulo="Mis Productos" subtitulo={`Outlet · ${plan.usuario}`} />}
+      encabezado={(
+        <>
+          <EncabezadoPagina titulo="Mis Productos" subtitulo={subtituloMisProductos(empresaNombre)} />
+          {puedeSeg('bodegas') && <AvisoFaltaUbicacion to={ruta('bodegas/nueva')} className="mb-3" />}
+        </>
+      )}
     />
   )
 }

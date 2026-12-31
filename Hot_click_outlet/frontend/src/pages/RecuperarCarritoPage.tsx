@@ -66,7 +66,8 @@ export default function RecuperarCarritoPage() {
     try {
       await abandonedCartService.deleteAbandonedCartByToken(token)
     } catch (err) {
-      console.error('[RecuperarCarrito] no se pudo descartar el carrito abandonado', err)
+      const detalle = (err as { response?: { status?: number } })?.response?.status ?? (err instanceof Error ? err.name : 'error-desconocido')
+      console.error('[RecuperarCarrito] no se pudo descartar el carrito abandonado', detalle)
     }
     if (tope) toast({ message: MENSAJE_MAX_LINEAS_CARRITO, type: 'error' })
     else toast({ message: t('recuperarCarrito.addedToast', { count: items.length }), type: 'success' })
@@ -102,7 +103,7 @@ export default function RecuperarCarritoPage() {
       <>
         {cabecera(t('recuperarCarrito.notAvailable'), t('recuperarCarrito.expired'))}
         <div className="flex flex-col gap-[10px] px-4 pb-6 pt-[14px]">
-          <BotonPago to="/productos" variante="primario">{t('recuperarCarrito.viewProducts')}</BotonPago>
+          <BotonPago to="/categorias" variante="primario">{t('recuperarCarrito.viewProducts')}</BotonPago>
         </div>
       </>,
     )
@@ -146,7 +147,7 @@ export default function RecuperarCarritoPage() {
           {adding ? t('recuperarCarrito.adding') : t('recuperarCarrito.restore')}
         </BotonPago>
         <p className="text-center text-[12px] leading-4 text-hc-n-600">{t('recuperarCarrito.nota')}</p>
-        <Link to="/productos" className="text-center text-[13px] font-semibold leading-[normal] text-hc-blue-600">{t('recuperarCarrito.exploreNew')}</Link>
+        <Link to="/categorias" className="text-center text-[13px] font-semibold leading-[normal] text-hc-blue-600">{t('recuperarCarrito.exploreNew')}</Link>
       </div>
     </>,
   )

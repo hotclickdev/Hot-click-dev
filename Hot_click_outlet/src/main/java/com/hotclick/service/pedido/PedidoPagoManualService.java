@@ -85,6 +85,7 @@ public class PedidoPagoManualService {
         "La referencia del pago no puede superar " + LARGO_MAXIMO_REFERENCIA + " caracteres.";
     public static final String MENSAJE_GRUPO_OTROS_NEGOCIOS =
         "Este pago incluye pedidos de otros negocios; solo HotClick puede confirmarlo.";
+    static final String MENSAJE_SOLO_CONTRA_ENTREGA_NORMAL = "Solo aplica a contra entrega con Envío Normal.";
     public static final String MENSAJE_PAGO_CERRADO = "El pago ya fue %s y no se puede confirmar.";
 
     private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}");
@@ -97,6 +98,22 @@ public class PedidoPagoManualService {
     @Autowired private CompanyScope companyScope;
     @Autowired private AutocompraNegocioGuard autocompraGuard;
     @PersistenceContext private EntityManager entityManager;
+    /** M-QR: con un cobro por QR de ONVO abierto no se confirma efectivo (evita el doble cobro). */
+    @Autowired(required = false) private com.hotclick.repository.CobroQrParadaRepository cobrosQr;
+
+    public static final String MENSAJE_COBRO_QR_ABIERTO =
+        "Este pedido tiene un cobro por QR abierto en la ruta del repartidor: no se puede confirmar efectivo hasta que "
+            + "se cancele o venza.";
+
+    /**
+     * Quien llama tiene el pedido bloqueado (FOR UPDATE), igual que la creación del QR: las dos cosas no se cruzan.
+     */
+    private void exigirSinCobroQrAbierto(Pedido pedido) {
+        if (cobrosQr != null && pedido.getId() != null
+                && cobrosQr.existsByPedidoIdAndEstado(pedido.getId(), com.hotclick.model.CobroQrParada.CREADO)) {
+            throw new IllegalStateException(MENSAJE_COBRO_QR_ABIERTO);
+        }
+    }
 
     /**
      * Confirma el pago de {@code pedido} (que está en un estado sin pago confirmado). Deja el pedido
@@ -110,6 +127,9 @@ public class PedidoPagoManualService {
         if (!METODOS_MANUALES.contains(metodo)) {
             throw new IllegalArgumentException(MENSAJE_METODO_NO_MANUAL);
         }
+        exigirSinCobroQrAbierto(pedido);
+        // S-041: sin Pago previo la contra entrega de Envío Normal tampoco la confirma el negocio, solo el ADMIN.
+        if (pagoOpt.isEmpty()) verificarSinContraEntregaNormal(pedido);
 
         String referencia = limpiarReferencia(referenciaCruda);
         ComprobanteSinpe comprobante = null;
@@ -120,8 +140,13 @@ public class PedidoPagoManualService {
         boolean sobreventa = capturarPago(pedido, pagoOpt);
         Usuario actor = companyScope.getCurrentUser();
         if (pagoOpt.isEmpty()) {
-            sobreventa = paymentService.revisarSobreventa(registrarPagoManual(pedido, metodo, actor));
-            if (!sobreventa) consumirReservaSinPago(pedido);
+            Pago manual = registrarPagoManual(pedido, metodo, actor);
+            sobreventa = paymentService.revisarSobreventa(manual);
+            if (!sobreventa) {
+                consumirReservaSinPago(pedido);
+                // S-041: el efectivo que cobra HotClick se acredita al negocio al confirmarlo.
+                if (AggregatorService.esContraEntregaEnvioNormal(pedido)) paymentService.acreditarContraEntregaConfirmada(pedido, manual);
+            }
         }
         if (sobreventa) {
             // MED-2: cobro sin stock. El punto común ya dejó el grupo en revisión y el pago en
@@ -175,6 +200,67 @@ public class PedidoPagoManualService {
         auditar(pedido, estadoAnterior, Constants.PEDIDO_ENTREGADO, normalizarMetodo(pedido.getMetodoPago()),
             "cobro en efectivo al retirar" + (referencia != null ? " · ref: " + referencia : ""));
         return false;
+    }
+
+    private static final Set<String> ESTADOS_ENTREGABLES_POR_REPARTIDOR = Set.of(
+        Constants.PEDIDO_PENDIENTE, Constants.PEDIDO_PENDIENTE_COMPROBANTE, Constants.PEDIDO_PAGADO,
+        Constants.PEDIDO_CONFIRMADO, Constants.PEDIDO_PREPARANDO, Constants.PEDIDO_EN_PREPARACION,
+        Constants.PEDIDO_LISTO_RETIRO, Constants.PEDIDO_ENVIADO);
+
+    /**
+     * S-041: el repartidor (enlace de ruta) entregó una contra entrega de Envío Normal. El pedido pasa a ENTREGADO sin
+     * exigir PAGADO (el mensajero cobra al entregar); NO acredita nada: la billetera se acredita cuando el ADMIN
+     * confirma el efectivo ({@link #confirmarEfectivoRecibido}). Idempotente si ya está ENTREGADO.
+     */
+    @Transactional
+    public void entregarContraEntregaPorRepartidor(Pedido pedido) {
+        if (!AggregatorService.esContraEntregaEnvioNormal(pedido)) {
+            throw new IllegalArgumentException(MENSAJE_SOLO_CONTRA_ENTREGA_NORMAL);
+        }
+        String actual = PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido());
+        if (Constants.PEDIDO_ENTREGADO.equals(actual)) return;
+        if (!ESTADOS_ENTREGABLES_POR_REPARTIDOR.contains(actual)) {
+            throw new IllegalArgumentException("El pedido está en estado " + actual + " y no se puede entregar.");
+        }
+        pedido.setEstadoPedido(Constants.PEDIDO_ENTREGADO);
+        PedidoFechaEntrega.registrarSiEntregado(pedido);
+        auditar(pedido, actual, Constants.PEDIDO_ENTREGADO, normalizarMetodo(pedido.getMetodoPago()),
+            "entregado por repartidor (cobro en efectivo pendiente de confirmar por HotClick)");
+    }
+
+    /**
+     * S-041: el ADMIN confirma que recibió el efectivo de una contra entrega de Envío Normal ya ENTREGADA: se registra
+     * el pago, se consume la reserva y se acredita al negocio el neto (subtotal − comisiones + envío). No repite.
+     */
+    @Transactional
+    public void confirmarEfectivoRecibido(Pedido pedido) {
+        if (!companyScope.isAdminIT() || companyScope.isImpersonating()) throw new ContraEntregaSoloPlataformaException();
+        if (!AggregatorService.esContraEntregaEnvioNormal(pedido)) {
+            throw new IllegalArgumentException(MENSAJE_SOLO_CONTRA_ENTREGA_NORMAL);
+        }
+        if (!Constants.PEDIDO_ENTREGADO.equals(PedidoEstadoMaquina.normalizarActual(pedido.getEstadoPedido()))) {
+            throw new IllegalArgumentException("Solo se confirma el efectivo de un pedido ya entregado.");
+        }
+        exigirSinCobroQrAbierto(pedido);
+        Optional<Pago> pagoOpt = pagoSinPasarela(pedido);
+        if (pagoOpt.isPresent() && Constants.PAGO_CAPTURADO.equals(pagoOpt.get().getEstadoPago())) {
+            throw new IllegalStateException("El efectivo de este pedido ya fue confirmado.");
+        }
+        boolean sobreventa = capturarPago(pedido, pagoOpt);
+        if (pagoOpt.isEmpty()) {
+            Pago manual = registrarPagoManual(pedido, normalizarMetodo(pedido.getMetodoPago()), companyScope.getCurrentUser());
+            sobreventa = paymentService.revisarSobreventa(manual);
+            if (!sobreventa) {
+                consumirReservaSinPago(pedido);
+                paymentService.acreditarContraEntregaConfirmada(pedido, manual);
+            }
+        }
+        if (sobreventa) {
+            auditarSobreventa(pedido, Constants.PEDIDO_ENTREGADO, normalizarMetodo(pedido.getMetodoPago()));
+            return;
+        }
+        auditar(pedido, Constants.PEDIDO_ENTREGADO, Constants.PEDIDO_ENTREGADO, normalizarMetodo(pedido.getMetodoPago()),
+            "efectivo contra entrega confirmado por HotClick y acreditado al negocio");
     }
 
     /**

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { securityService } from '@/services/securityService'
 import { flagService } from '@/services/flagService'
+import { useTranslation } from 'react-i18next'
 import { campoLista, idSeguro, texto, type Fila } from './normalizar'
 import { formatUSD } from '@/utils/format'
 import { Aviso, Carga, Chip, Encabezado, TARJETA, TITULO } from './piezas'
 import { leerTarifas, type TarifaIa } from './tarifasIa'
+import { textoPlan } from './textos'
 
 export default function IaPlataforma() {
+  const { t } = useTranslation()
   const [filas, setFilas] = useState<Fila[]>([])
   const [costo, setCosto] = useState<number | null>(null)
   const [tarifas, setTarifas] = useState<TarifaIa[]>([])
@@ -50,7 +53,7 @@ export default function IaPlataforma() {
               <Chip tono={activo ? 'ok' : 'neutro'}>{activo ? 'Chat encendido' : 'Chat apagado'}</Chip>
             </div>
             <p className="mt-1 text-xs text-hc-n-600">
-              {texto(fila.llamadas, '0')} llamadas · tope {texto(fila.limite, '—')} · {texto(fila.plan, '')}
+              {texto(fila.llamadas, '0')} llamadas · tope {texto(fila.limite, '—')} · {textoPlan(texto(fila.plan, ''))}
               {texto(fila.tokensEntrada) ? ` · ${texto(fila.tokensEntrada)} tokens` : ''}
               {texto(fila.costoUsd) ? ` · ${formatUSD(texto(fila.costoUsd), 4)}` : ''}
             </p>
@@ -60,7 +63,7 @@ export default function IaPlataforma() {
             <button
               type="button"
               className="mt-3 text-sm font-semibold text-hc-blue-600"
-              onClick={() => void alternar(id, activo, () => setMarca((n) => n + 1), setError)}
+              onClick={() => void alternar(id, activo, t('fijos.confirm.apagarChat'), () => setMarca((n) => n + 1), setError)}
             >
               {activo ? 'Apagar chat público' : 'Encender chat público'}
             </button>
@@ -100,8 +103,8 @@ function numero(valor: unknown): number {
   return typeof valor === 'number' && Number.isFinite(valor) ? valor : 0
 }
 
-async function alternar(id: string, activo: boolean, listo: () => void, fallar: (mensaje: string) => void) {
-  if (activo && !globalThis.confirm('¿Apagar el chat público de este negocio?')) return
+async function alternar(id: string, activo: boolean, confirmarApagar: string, listo: () => void, fallar: (mensaje: string) => void) {
+  if (activo && !globalThis.confirm(confirmarApagar)) return
   try {
     await flagService.set(id, 'chat_publico', !activo)
     fallar('')

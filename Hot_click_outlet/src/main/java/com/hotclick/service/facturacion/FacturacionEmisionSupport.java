@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class FacturacionEmisionSupport {
@@ -65,6 +66,29 @@ public class FacturacionEmisionSupport {
         this.empresaRepository  = empresaRepository;
     }
 
+    /**
+     * Estados de una venta deshecha, en devolución o cobrada sin stock: no se factura.
+     * Los dos últimos los pone la anulación de caja.
+     */
+    private static final Set<String> ESTADOS_SIN_VENTA = Set.of(
+        Constants.PEDIDO_CANCELADO, Constants.PEDIDO_REEMBOLSO_PENDIENTE, Constants.PEDIDO_REVISION_SOBREVENTA,
+        "ANULADO", "DEVUELTO");
+
+    /** Solo se arman factura y tiquete: otro código reservaría una clave que no corresponde al XML. */
+    private static void exigirTipoEmitible(String tipo) {
+        if (tipo != null && !tipo.isBlank()
+                && !ComprobanteFiscal.TIPO_FACTURA.equals(tipo) && !ComprobanteFiscal.TIPO_TIQUETE.equals(tipo)) {
+            throw new IllegalArgumentException("Tipo de comprobante no admitido: solo factura o tiquete.");
+        }
+    }
+
+    private static void exigirVentaVigente(Pedido pedido) {
+        String estado = pedido.getEstadoPedido();
+        if (estado != null && ESTADOS_SIN_VENTA.contains(estado)) {
+            throw new IllegalStateException("El pedido está " + estado + ": no se puede facturar.");
+        }
+    }
+
     @Transactional
     public ComprobanteFiscal emitir(Pedido pedido, String tipo) {
         com.hotclick.service.FacturacionService.exigirNoPrueba(pedido);
@@ -76,6 +100,8 @@ public class FacturacionEmisionSupport {
         if (pedido.getEmpresa() == null) {
             throw new IllegalStateException("El pedido no tiene empresa asociada");
         }
+        exigirTipoEmitible(tipo);
+        exigirVentaVigente(pedido);
 
         Long pedidoId = pedido.getId();
         if (comprobanteRepo.existsByPedidoIdAndEstadoIn(pedidoId, ESTADOS_ACTIVOS)) {
@@ -102,6 +128,8 @@ public class FacturacionEmisionSupport {
         cf.setAmbiente(empresa.getAmbienteHacienda());
         // M4: el total sale de la misma regla que arma el XML (CalculadoraIva), no de totalPedido.
         aplicarTotales(cf, List.of(pedido), empresa, ComprobanteFiscal.TIPO_FACTURA.equals(tipoFinal));
+        // Receptor que el cajero capturó en la caja (si lo hay); sin él, el comprobante queda como antes.
+        copiarReceptorDePedido(cf, pedido);
         cf = comprobanteRepo.save(cf);
 
         log.info("[facturacion] Comprobante creado id={} clave={} tipo={} empresa={} ambiente={}",
@@ -215,6 +243,16 @@ public class FacturacionEmisionSupport {
         cf.setTotalNeto(Math.toIntExact(r.ventaNeta()));
         cf.setTotalImpuesto(Math.toIntExact(r.impuesto()));
         cf.setTotalFactura(Math.toIntExact(r.totalComprobante()));
+    }
+
+    /** El receptor capturado en la caja manda sobre el del usuario del pedido. Devuelve true si lo copió. */
+    static boolean copiarReceptorDePedido(ComprobanteFiscal cf, Pedido pedido) {
+        if (pedido == null || !pedido.tieneReceptorFactura()) return false;
+        cf.setReceptorTipo(pedido.getReceptorFacturaTipo());
+        cf.setReceptorCedula(pedido.getReceptorFacturaIdentificacion());
+        cf.setReceptorNombre(pedido.getReceptorFacturaNombre());
+        cf.setReceptorCorreo(pedido.getReceptorFacturaCorreo());
+        return true;
     }
 
     static void copiarReceptor(ComprobanteFiscal cf, Usuario usuario) {

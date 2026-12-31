@@ -61,7 +61,7 @@ Cuando agregas o modificas `@Column`, `@Table`, `@JoinColumn` en cualquier entid
 Ejemplo: agregás campo en Java → creás V3__nuevo_campo.sql al mismo tiempo
 ```
 
-Flyway ejecuta las migraciones automáticamente al arrancar. Sin migración → la columna no existe en RDS → 500 en producción.
+Flyway ejecuta las migraciones automáticamente al arrancar. Sin migración → la columna no existe en la base → 500 en producción.
 
 Migraciones existentes:
 
@@ -70,7 +70,7 @@ Migraciones existentes:
 
 ## Base de datos de desarrollo (obligatoria para cambios de esquema)
 
-**Nunca apuntar el arranque local a Supabase/RDS de producción.** Usá Postgres en Docker con el perfil `dev`.
+**Nunca apuntar el arranque local a la base de producción.** Usá Postgres en Docker con el perfil `dev`.
 
 ```bash
 # 1. Levantar Postgres local (credenciales fijas; sin env_file de prod)
@@ -104,69 +104,59 @@ Admin sembrado: `admin@hotclick.com`, contraseña desde `HOTCLICK_ADMIN_INITIAL_
 - No exportar `SPRING_DATASOURCE_URL` apuntando a prod con el perfil `dev`: el guardrail aborta el arranque antes de migrar.
 - Base a medio migrar: `docker compose -f docker-compose.dev.yml down -v` y volvé a subir.
 
-## Infraestructura AWS (producción)
+## Infraestructura de producción
 
-Desde el **24 sep 2026** el sitio lo atiende Lightsail. La EC2 está apagada y RDS no es la base viva. El registro de lo hecho y lo pendiente está en [`Hot_click_outlet/MIGRACION_LIGHTSAIL.md`](Hot_click_outlet/MIGRACION_LIGHTSAIL.md).
+Un servidor Linux con Docker Compose atiende `hotclick.lat`. AWS Lightsail, EC2 y RDS ya no son producción: [`MIGRACION_LIGHTSAIL.md`](Hot_click_outlet/MIGRACION_LIGHTSAIL.md) y `docker-compose.prod.yml` quedan como historial, y no se despliega ahí.
 
-| Servicio | Recurso | Detalle |
-|----------|---------|---------|
-| **Lightsail** | `hotclick-lightsail`, IP `18.119.201.126` | us-east-2, 4 GB. App + Postgres en Docker. Nginx y Certbot en el host. SSH: `ec2-user`, la misma key del EC2. |
-| **Base viva** | contenedor `hotclick-postgres` | Imagen `postgres:18-alpine`, volumen `hotclick_pgdata`. `DB_URL` con host `postgres`. No apuntar esta app a RDS. |
-| **S3** | `hotclick-media` | us-east-2, imágenes y archivos públicos |
-| **IAM** | Política `HotclickS3Access` | Solo S3. Lightsail no tiene Instance Profile: las credenciales S3 van en `.env` (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`). El rol de Lightsail tampoco puede parar RDS. |
-| **Dominio** | `hotclick.lat` y `www` | DNS en Spaceship → `18.119.201.126`, HTTPS con Let's Encrypt |
-| **EC2** | `hotclick-app` t3.small | **Stopped** el 24 sep 2026. Elastic IP `18.227.68.15` (se cobra con la instancia apagada). No está terminada. |
-| **RDS** | `hotclick-db` db.t4g.micro | **Pendiente de snapshot y Stop.** No borrala el mismo día. Un Stop dura como máximo 7 días; después AWS la enciende sola. |
+> **Datos de acceso fuera del repo.** Dirección, usuario, llave y proveedor del servidor viven en el gestor de contraseñas del dueño, nunca en git. `<IP_SERVIDOR>`, `<USUARIO_SSH>` y `<LLAVE_SSH>` son marcadores. El gate `seguridad-merge` falla si una línea nueva de docs o config trae una IP pública o el nombre de una llave.
+
+| Pieza | Detalle |
+|-------|---------|
+| **App** | Contenedor `hotclick`, imagen construida con `Hot_click_outlet/Dockerfile` (Java 21), perfil `prod` |
+| **Base viva** | Contenedor `hotclick-postgres` (PostgreSQL 18), volumen `hotclick_pgdata`. `DB_URL` con host `postgres` |
+| **HTTPS** | Nginx en el host, con certificado TLS |
+| **Archivos** | Almacenamiento de objetos compatible con S3, configurado con `AWS_S3_*` (el prefijo es histórico). Lo privado va en `AWS_S3_PRIVATE_BUCKET` |
+| **Compose** | `Hot_click_outlet/docker-compose.lightsail.yml`: conserva el nombre del servidor anterior |
+| **Recuperación** | [`docs/infra/recuperacion-desastres.md`](docs/infra/recuperacion-desastres.md) y [`docs/infra/respaldo-drive.md`](docs/infra/respaldo-drive.md) |
 
 ### Deploy en producción
 
-En el host hay `/usr/local/bin/docker-compose` y también `docker compose` v2.29.7. El compose de la app viva es `docker-compose.lightsail.yml` (app + Postgres). **No uses** `docker-compose.prod.yml` aquí: ese archivo es el stack EC2 + RDS + guardrails.
-
-No desplegar en `18.227.68.15`. Esa EC2 está apagada y su `.env` apunta a RDS.
+Solo con OK del dueño y siguiendo la skill `flujo-ci-cd`: respaldo verificado, etiqueta de retorno, deploy y prueba de humo. **No uses** `docker-compose.prod.yml`: es el stack viejo (EC2 + RDS + guardrails).
 
 **Importante:** el frontend se sirve compilado desde
 `src/main/resources/static/` (commiteado a git, no se builda en el
 Dockerfile) — asegurate de que el último `pnpm build` local ya esté
 pusheado antes de desplegar.
 
+Forma general, desde `Hot_click_outlet` en el servidor. Si el servidor usa archivos Compose adicionales, incluilos también con `-f`:
+
 ```bash
-# 1. Conectarse a Lightsail
-ssh -i "C:\Users\pmdan\Downloads\hotclick-key.pem" ec2-user@18.119.201.126
+# 1. Con el respaldo ya verificado: etiqueta de retorno de la imagen actual
+docker tag hot_click_outlet-app hot_click_outlet-app:rollback-AAAA-MM-DD
 
-# 2. Actualizar código (el build del frontend ya viene commiteado)
-cd /home/ec2-user/app && git pull origin master
-
-# 3. Build de la imagen y reemplazo del contenedor
-cd Hot_click_outlet
+# 2. Código, imagen y reemplazo solo de la app (la base no se reinicia)
+git pull origin master
 docker build -t hot_click_outlet-app .
-docker compose -f docker-compose.lightsail.yml up -d
+docker compose -f docker-compose.lightsail.yml up -d --no-deps app
 
-# 4. Verificar
-docker logs -f hotclick
+# 3. Verificar
+docker logs --tail 200 hotclick
 curl -s https://hotclick.lat/api/health
 ```
 
-### Variables de entorno en Lightsail
+**Volver atrás:** etiquetá la imagen `rollback-…` como `hot_click_outlet-app` y recreá solo la app. Eso no deshace migraciones ya aplicadas.
 
-El archivo `/home/ec2-user/app/Hot_click_outlet/.env` contiene todas las
-variables (compartido por `app` y `postgres` vía `env_file`). Para modificar
-una variable:
+### Variables de entorno en producción
+
+Viven en `Hot_click_outlet/.env` del servidor, fuera del repo. Después de cambiar una variable hay que **recrear** la app; `restart` no vuelve a leer el `.env`:
+
 ```bash
-nano /home/ec2-user/app/Hot_click_outlet/.env
-docker compose -f docker-compose.lightsail.yml restart app
+docker compose -f docker-compose.lightsail.yml up -d --no-deps --force-recreate app
 ```
-
-`DB_URL` tiene que seguir en el host `postgres`.
-
-El 24 sep 2026 también corría `hotclick-guardrails` en esta máquina, fuera de ese compose. El copilot ya no lo necesita. Para apagarlo: `docker stop hotclick-guardrails`.
-
-### Volver a la EC2
-
-Solo si Lightsail falla. Orden: encender `hotclick-app`, confirmar que RDS `hotclick-db` está available, y pasar el DNS a `18.227.68.15`. En esa instancia el binario es `docker-compose` (con guion); buildx 0.12.1 no alcanza para `docker-compose --build`, así que las imágenes se buildean con `docker build` y después `docker-compose -f docker-compose.prod.yml up -d`.
 
 ## Arquitectura
 
-Proyecto Spring Boot 3.4.4 con Java 21 (`pom.xml` fija `java.version=21`; el JDK instalado puede ser más nuevo, p. ej. 25, y compila igual). El código vive bajo `Hot_click_outlet/`.
+Proyecto Spring Boot 3.5.16 con Java 21 (`pom.xml` fija `java.version=21`; el JDK instalado puede ser más nuevo, p. ej. 25, y compila igual). El código vive bajo `Hot_click_outlet/`.
 
 - **Punto de entrada**: `Hot_click_outlet/src/main/java/com/hotclick/HotclickApplication.java`
 - **Paquete base**: `com.hotclick`
@@ -176,7 +166,7 @@ Proyecto Spring Boot 3.4.4 con Java 21 (`pom.xml` fija `java.version=21`; el JDK
 - **Repositorios**: `com.hotclick.repository`
 - **Seguridad**: `com.hotclick.security` (JWT)
 - **Configuración**: `Hot_click_outlet/src/main/resources/application.properties`
-- **Base de datos**: PostgreSQL en contenedor Docker dentro de Lightsail (`ddl-auto=none`, esquema en `Hot_click_outlet/Actualizado.sql`) — ver "Infraestructura AWS" más abajo
+- **Base de datos**: PostgreSQL 18 en contenedor Docker (`ddl-auto=none`, esquema bajo Flyway, con copia de referencia en `Hot_click_outlet/Actualizado.sql`) — ver "Infraestructura de producción" más arriba
 
 ### Principales endpoints
 
@@ -191,7 +181,7 @@ Proyecto Spring Boot 3.4.4 con Java 21 (`pom.xml` fija `java.version=21`; el JDK
 | POST | `/api/marcas` | Crear marca (admin) |
 | PUT | `/api/marcas/{id}` | Actualizar marca (admin) |
 | DELETE | `/api/marcas/{id}` | Eliminar marca — soft delete (admin) |
-| POST | `/api/marcas/logo` | Subir logo a AWS S3 |
+| POST | `/api/marcas/logo` | Subir logo al almacenamiento S3 |
 | POST | `/api/pedidos` | Crear pedido |
 | GET | `/api/pedidos` | Listar todos los pedidos (admin) |
 | GET | `/api/pedidos/{id}` | Obtener pedido |
@@ -243,7 +233,7 @@ Proyecto Spring Boot 3.4.4 con Java 21 (`pom.xml` fija `java.version=21`; el JDK
 
 ## Notificaciones al cliente
 
-`NotificacionEmailService.java` envía emails HTML via SendGrid (ResendEmailService):
+`NotificacionEmailService.java` envía emails HTML con el proveedor de `MAIL_PROVIDER` (SendGrid por defecto; la clase `ResendEmailService` conserva un nombre histórico):
 - `enviarConfirmacionPedido(pedido)` — al crear pedido pagado
 - `enviarNotificacionGuia(pedido)` — al asignar guía de Correos CR
 - `enviarSeguimientoEstado(pedido)` — desde admin, botón "Email cliente" en AdminOrders
@@ -275,7 +265,7 @@ Un pedido aparece en finanzas automáticamente al marcarlo como ENTREGADO.
 | **Local (backend)** | `Hot_click_outlet/.env` — en `.gitignore`, NUNCA a git |
 | **Local (frontend)** | `Hot_click_outlet/frontend/.env.local` — excluido por `*.local` |
 | **Templates** | `.env.example` y `frontend/.env.example` — SÍ van a git, sin valores reales |
-| **Producción (Lightsail)** | `/home/ec2-user/app/Hot_click_outlet/.env` en el servidor, fuera del repo |
+| **Producción** | `Hot_click_outlet/.env` en el servidor, fuera del repo |
 | **`application.properties`** | Solo referencias `${ENV_VAR:default}`, nunca valores reales |
 | **Pre-commit hook local** | `scripts/hooks/pre-commit` (versionado) — instalar una vez por clon con `sh scripts/install-git-hooks.sh` |
 | **CI (gate real)** | `.github/workflows/security.yml` — job `gitleaks`, bloquea el PR si detecta un secreto |
@@ -285,7 +275,7 @@ Un pedido aparece en finanzas automáticamente al marcarlo como ENTREGADO.
 
 1. **Agregar nueva variable** → agregarla en `.env` (local) + `.env.example` (template sin valor) + documentarla en esta sección si es crítica.
 2. **Nunca poner secrets en el frontend** — las variables `VITE_*` quedan expuestas en el bundle del navegador. Solo van ahí claves *publishable* (Clerk, GA4, Sentry DSN, PostHog token). Claves secretas solo en el backend.
-3. **Rotación de API key comprometida** → cambiar en el servicio origen primero, luego actualizar `.env` en Lightsail (`nano /home/ec2-user/app/Hot_click_outlet/.env && docker compose -f docker-compose.lightsail.yml restart app`).
+3. **Rotación de API key comprometida** → cambiar en el servicio origen primero, luego actualizar el `.env` del servidor y recrear la app (ver "Variables de entorno en producción").
 4. **Escaneo de secretos** corre en 2 capas: el hook local (`scripts/hooks/pre-commit`, patrones fijos + `gitleaks protect` si está instalado — feedback rápido, no es el gate real) y el job `gitleaks` en CI (`.github/workflows/security.yml`, ~150 reglas + detección de entropía — este sí bloquea el merge). Si un PR falla por esto, mover la credencial a `.env`. Falsos positivos conocidos van al allowlist de `.gitleaks.toml`, no se desactiva el job.
 5. **Escaneo de dependencias vulnerables** — `deps-vuln.yml` corre [osv-scanner](https://google.github.io/osv-scanner/) (sin API key de pago, sin `mvn`/`pnpm install`). Lee el **lockfile real** (`Hot_click_outlet/frontend/pnpm-lock.yaml`) y `Hot_click_outlet/pom.xml`. **HIGH/CRITICAL fallan el PR**; medium/low solo se reportan. Cómo leer un fallo y cómo suprimir: [`docs/security/dependency-scanning.md`](docs/security/dependency-scanning.md). Allowlist versionada: `scripts/eng-gates/osv-deps-allowlist.json` (exige `id`, `reason`, `acceptedAt`; preferí `expiresOn`). Dependabot no sustituye este gate.
 
@@ -294,7 +284,6 @@ Un pedido aparece en finanzas automáticamente al marcarlo como ENTREGADO.
 | Servicio | Dónde rotar |
 |----------|-------------|
 | Anthropic (Claude) | console.anthropic.com → API Keys |
-| Supabase | supabase.com → Project → Settings → API |
 | SendGrid | app.sendgrid.com → Settings → API Keys |
 | ONVO | panel de ONVO → Desarrolladores → API Keys |
 | Clerk | dashboard.clerk.com → API Keys |
@@ -325,13 +314,13 @@ en el backend, en el controller del copilot, antes de llamar a Claude.
 - Los controladores REST se ubican en `com.hotclick.controller` y usan `@RestController` con `@RequestMapping("/api")` como prefijo de ruta.
 - Naming strategy: `PhysicalNamingStrategyStandardImpl` — los nombres de entidad deben coincidir exactamente con los nombres de columna/tabla en BD (minúsculas).
 - Todos los montos monetarios son enteros en colones costarricenses (₡), sin decimales. Usar `Intl.NumberFormat('es-CR')` en frontend y `NumberFormat.getInstance(Locale.forLanguageTag("es-CR"))` en backend.
-- **Nunca cambiar `ddl-auto=none`**; todo cambio de esquema se aplica manualmente con `Actualizado.sql`.
+- **Nunca cambiar `ddl-auto=none`**; todo cambio de esquema lo aplica Flyway con una migración `V{N}__...sql`. `Actualizado.sql` es copia de referencia y no se ejecuta.
 - El número de WhatsApp/SINPE Móvil de HOTCLICK no se publica en el repo: se configura por variable de entorno y en la UI se remite al chat de soporte.
 - Soft delete en Marcas: `estado = 0` (INACTIVO) en vez de borrar el registro.
 
 ## Constraints de infraestructura — PgBouncer transaction mode (CRÍTICO)
 
-Supabase usa PgBouncer en **transaction mode**. Esto significa que la conexión se devuelve al pool al finalizar cada transacción. Las siguientes funcionalidades de PostgreSQL **NO FUNCIONAN** y nunca deben usarse:
+La regla nació con Supabase, que usaba PgBouncer en **transaction mode**. Hoy el repo conecta directo a PostgreSQL, pero **la regla sigue vigente** para que el código funcione con o sin agrupador de conexiones. En ese modo la conexión se devuelve al pool al finalizar cada transacción. Las siguientes funcionalidades de PostgreSQL **NO FUNCIONAN** y nunca deben usarse:
 
 | ❌ NO usar | Motivo |
 |-----------|--------|
@@ -349,7 +338,7 @@ Supabase usa PgBouncer en **transaction mode**. Esto significa que la conexión 
 
 ## ShedLock — schedulers distribuidos
 
-Todos los `@Scheduled` **deben** tener `@SchedulerLock`. Sin esto, en multi-pod (Render con 2+ instancias) el job se ejecuta N veces simultáneamente.
+Todos los `@Scheduled` **deben** tener `@SchedulerLock`. Sin esto, con 2 o más instancias el job se ejecuta N veces simultáneamente.
 
 ```java
 @Scheduled(cron = "0 0 3 * * *")

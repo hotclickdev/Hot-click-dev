@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contactoVisible, direccionRetiro, horaCorta, horarioRetiro, inicialesNegocio, mesAnioCorto, urlInstagram } from './tiendaHelpers'
+import { contactoVisible, direccionRetiro, horaCorta, horarioRetiro, inicialesNegocio, mesAnioCorto, ubicacionCorta, urlInstagram } from './tiendaHelpers'
 
 describe('inicialesNegocio', () => {
   it('toma las dos primeras palabras que empiezan con letra', () => {
@@ -65,5 +65,15 @@ describe('contactoVisible (regla: contacto directo solo con plan PYME o NEGOCIO_
 
   it('plan pago sin datos: vacío', () => {
     expect(contactoVisible({ contactoDirecto: true, whatsapp: null, instagram: '' })).toEqual({ whatsapp: '', instagram: '' })
+  })
+})
+
+describe('ubicacionCorta', () => {
+  it('une cantón y provincia con tilde, sin repetir', () => {
+    expect(ubicacionCorta({ canton: 'Escazú', provincia: 'SAN_JOSE' })).toBe('Escazú, San José')
+    expect(ubicacionCorta({ canton: 'Heredia', provincia: 'HEREDIA' })).toBe('Heredia')
+    expect(ubicacionCorta({ provincia: 'LIMON' })).toBe('Limón')
+    expect(ubicacionCorta({ canton: 'TURRIALBA', provincia: 'CARTAGO' })).toBe('Turrialba, Cartago')
+    expect(ubicacionCorta(null)).toBe('')
   })
 })

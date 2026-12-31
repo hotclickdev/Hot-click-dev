@@ -116,20 +116,20 @@ class PdfImportLimitesTest {
         CatalogoClaudeClient claude = org.mockito.Mockito.mock(CatalogoClaudeClient.class);
         var producto = new com.hotclick.dto.ProductoExtraidoDto();
         producto.setNombreProducto("Algo");
-        org.mockito.Mockito.when(claude.extraerConClaudeVision(org.mockito.ArgumentMatchers.anyList())).thenReturn(List.of(producto));
+        org.mockito.Mockito.when(claude.extraerConClaudeVision(org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.any())).thenReturn(List.of(producto));
         PaginasPdfPendientes store = new PaginasPdfPendientes(Duration.ofMinutes(60), 10_000_000, Clock.systemUTC());
 
         CatalogoPdfExtractor extractor = new CatalogoPdfExtractor(claude, store, 100, 32, 1);
-        assertThat(extractor.extraerDePdf(archivo("application/pdf", pdf))).hasSize(1);
+        assertThat(extractor.extraerDePdf(archivo("application/pdf", pdf), 7L)).hasSize(1);
 
         var captor = org.mockito.ArgumentCaptor.forClass(List.class);
-        org.mockito.Mockito.verify(claude).extraerConClaudeVision(captor.capture());
+        org.mockito.Mockito.verify(claude).extraerConClaudeVision(captor.capture(), org.mockito.ArgumentMatchers.any());
         String textos = captor.getValue().toString();
         assertThat(textos).contains(PaginasPdfPendientes.PREFIJO).doesNotContain("https://");
         assertThat(store.cantidad()).isEqualTo(2);
 
         CatalogoPdfExtractor estricto = new CatalogoPdfExtractor(claude, store, 1, 32, 1);
-        assertThatThrownBy(() -> estricto.extraerDePdf(archivo("application/pdf", pdf)))
+        assertThatThrownBy(() -> estricto.extraerDePdf(archivo("application/pdf", pdf), 7L))
             .hasMessage(String.format(CatalogoPdfExtractor.MSG_DEMASIADAS_PAGINAS, 1));
     }
 

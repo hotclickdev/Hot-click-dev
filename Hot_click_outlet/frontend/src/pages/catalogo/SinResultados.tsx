@@ -7,15 +7,15 @@ import type { Producto } from '@/types/producto'
 import { mensajeServiciosHot } from './buscarExplorar'
 import { ICONOS_CATALOGO } from './iconosCatalogo'
 import { CLASE_GRILLA_TARJETAS } from './catalogoGrilla'
-import { SOPORTE_WA } from '@/config/soporteTelefono'
+import { SOPORTE_WA, urlWa } from '@/config/soporteTelefono'
 
-const WHATSAPP_HOTCLICK = SOPORTE_WA
 const SUGERIDOS_MAX = 4
 
 /** Búsqueda sin resultados (Figma `27:804`): asistente, "Te lo conseguimos" por WhatsApp y productos para seguir. */
 export default function SinResultados({ consulta, sugeridos }: { consulta: string; sugeridos: Producto[] }) {
   const { t } = useTranslation()
-  const enlaceWhatsApp = `https://wa.me/${WHATSAPP_HOTCLICK}?text=${encodeURIComponent(mensajeServiciosHot(consulta))}`
+  // null sin teléfono de soporte: no se pinta un wa.me/ sin número (QA C-007).
+  const enlaceWhatsApp = urlWa(SOPORTE_WA, mensajeServiciosHot(consulta))
 
   return (
     <div className="flex flex-col lg:py-6">
@@ -50,15 +50,17 @@ export default function SinResultados({ consulta, sugeridos }: { consulta: strin
           {t('products.noResultsWeGetIt')}
         </p>
         <p className="text-[13px] leading-[18px] text-hc-n-600">{t('products.noResultsWeGetItSub')}</p>
-        <a
-          href={enlaceWhatsApp}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 py-[13px] text-[14px] font-semibold text-hc-n-900"
-        >
-          <IconoFigma src={ICONOS_COMPRADOR.buscarFoto} size={18} />
-          {t('products.noResultsWhatsApp')}
-        </a>
+        {enlaceWhatsApp && (
+          <a
+            href={enlaceWhatsApp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 rounded-[12px] border border-hc-n-200 bg-hc-n-0 px-4 py-[13px] text-[14px] font-semibold text-hc-n-900"
+          >
+            <IconoFigma src={ICONOS_COMPRADOR.buscarFoto} size={18} />
+            {t('products.noResultsWhatsApp')}
+          </a>
+        )}
       </div>
       </div>
 

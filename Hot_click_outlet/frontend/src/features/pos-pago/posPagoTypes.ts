@@ -17,6 +17,8 @@ export type QrPagoInfo = {
   logoUrl?: string | null
   colorPrimario?: string | null
   sinpeNumero?: string
+  /** El backend puede cobrar con tarjeta por ONVO (la caja la habilitó y ONVO está disponible). */
+  tarjetaDisponible?: boolean
   expiracion?: string
   /** Minutos que dura el cobro (backend `PosQrSessionService.VIGENCIA_MINUTOS`). */
   vigenciaMinutos?: number
@@ -41,6 +43,8 @@ export type QrComprobante = {
   items?: QrPagoItem[]
   fechaPago?: string | null
   referencia?: string
+  /** El servidor puede mandar el recibo por correo (interruptor, apagado por defecto). */
+  reciboPorCorreo?: boolean
 }
 
 export type PosPagoVista =

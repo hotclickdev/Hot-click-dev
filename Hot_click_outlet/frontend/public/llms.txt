@@ -4,9 +4,10 @@ HOTCLICK (hotclick.lat) es la tienda en línea de Costa Rica para comprar a empr
 
 ## Para quién compra
 
-- Catálogo: https://hotclick.lat/productos
+- Categorías: https://hotclick.lat/categorias
+- Página de una categoría: https://hotclick.lat/categoria/{slug}
+- Buscar en todo el catálogo: https://hotclick.lat/productos?search={texto}
 - Ficha de producto (canónica): https://hotclick.lat/productos/{id}
-- Sector: https://hotclick.lat/comprar/{slug} (solo categorías con productos publicados)
 - Tiendas por provincia: https://hotclick.lat/tiendas/{provincia}
 - Si el producto no está publicado: https://hotclick.lat/servicios/buscar-producto (gratis)
 

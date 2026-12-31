@@ -5,6 +5,7 @@ import { MAX_LINEAS_CARRITO, MENSAJE_MAX_LINEAS_CARRITO } from '@/store/cartStor
 export type DenominacionPos = {
   v: number
   label: string
+  /** Color del billete: solo borde y fondo. Como texto no llega a AA (₡100 daba 1,38:1). */
   color: string
   bg: string
 }
@@ -34,7 +35,6 @@ export type ItemCarritoPos = {
   nombre: string | undefined
   imagen: string | null
   precio: number | undefined
-  precioOriginal: number | undefined
   stockActual: number
   cantidad: number
 }
@@ -123,6 +123,11 @@ export function qrDataDesdeRespuesta(data: unknown, totalFallback: number): PosQ
   }
 }
 
+/** M1 (PR 927): el servidor marcó un cobro recibido sin venta (fuera de plazo o sin stock): hay que devolverlo. */
+export function hayReembolsoPendiente(res: { estado?: string; reembolsoPendiente?: boolean } | undefined): boolean {
+  return res?.reembolsoPendiente === true || res?.estado === 'REEMBOLSO_PENDIENTE'
+}
+
 export function enlacePagoPosQr(token: string) {
   // Preferir URL pública (celular no puede abrir localhost del cajero).
   const publica = (import.meta.env.VITE_PUBLIC_APP_URL as string | undefined)?.replace(/\/$/, '')
@@ -146,6 +151,11 @@ export type PosVenta = {
   metodoPago?: string
   totalPedido?: number
   descuentoTotal?: number
+  /** IVA que sumó el servidor (factura en régimen simplificado). */
+  aplicaImpuesto?: boolean
+  montoImpuesto?: number
+  /** Efectivo que entregó el cliente: no viene del servidor, lo agrega la caja al registrar la venta. */
+  montoRecibido?: number | null
   items?: PosVentaItem[]
   usuarioFinal?: { id?: number; nombre?: string }
   data?: PosVenta[] | PosVenta
@@ -237,7 +247,6 @@ export function agregarProductoAlCarrito(prev: ItemCarritoPos[], producto: Produ
     nombre:        producto.nombreProducto ?? producto.nombre,
     imagen:        producto.imagenPrincipalUrl ?? null,
     precio:        producto.precioEfectivo ?? producto.precioVenta,
-    precioOriginal: producto.precioEfectivo ?? producto.precioVenta,
     stockActual:   producto.stockActual ?? 0,
     cantidad:      1,
   }]
@@ -253,7 +262,65 @@ export function mensajeErrorPos(err: unknown, fallback = ''): string {
   return fallback
 }
 
+/** Códigos de validación de entradas de la caja (F2-03/04/05/07). El servidor manda `data.codigo`; el texto sale de i18n. */
+export const CODIGOS_VALIDACION_POS = [
+  'POS_MONTO_INICIAL_INVALIDO',
+  'POS_MONTO_DECLARADO_INVALIDO',
+  'POS_MONTO_RECIBIDO_INVALIDO',
+  'POS_MONTO_RECIBIDO_INSUFICIENTE',
+  'POS_DESCUENTO_INVALIDO',
+  'POS_QR_CON_DESCUENTO',
+  'POS_NOTAS_INVALIDAS',
+  'POS_CLIENTE_INVALIDO',
+  'POS_CLIENTE_TELEFONO_INVALIDO',
+  'POS_CLIENTE_CORREO_INVALIDO',
+] as const
+
+export function codigoValidacionPos(err: unknown): string | null {
+  if (!err || typeof err !== 'object') return null
+  const inner = (err as AxiosErrorBody).response?.data?.data
+  const codigo = inner && typeof inner === 'object' ? (inner as { codigo?: unknown }).codigo : undefined
+  return typeof codigo === 'string' && (CODIGOS_VALIDACION_POS as readonly string[]).includes(codigo) ? codigo : null
+}
+
+/**
+ * Mensaje claro y traducido (es/en/pt) de un rechazo de validación del servidor; si el error no trae un código
+ * conocido, cae al texto del servidor o al respaldo.
+ */
+export function mensajeValidacionPos(
+  err: unknown,
+  t: (clave: string, opciones?: Record<string, unknown>) => string,
+  fallback = '',
+): string {
+  const codigo = codigoValidacionPos(err)
+  if (!codigo) return mensajeErrorPos(err, fallback)
+  const datos = ((err as AxiosErrorBody).response?.data?.data ?? {}) as Record<string, unknown>
+  const num = (v: unknown) => (typeof v === 'number' ? formatMiles(v) : '')
+  return t(`pos.validacion.${codigo}`, {
+    maxFondo: formatMiles(10_000_000),
+    maxDeclarado: formatMiles(1_000_000_000),
+    recibido: num(datos.recibido),
+    total: num(datos.total),
+  })
+}
+
 export function statusErrorPos(err: unknown): number | undefined {
   if (!err || typeof err !== 'object' || !('response' in err)) return undefined
   return (err as AxiosErrorBody).response?.status
+}
+
+/** H-36: el servidor rechazó por un límite del plan (p. ej. todas las cajas del plan ya están abiertas). */
+export function esLimitePlanPos(err: unknown): boolean {
+  if (statusErrorPos(err) !== 403) return false
+  return (err as AxiosErrorBody).response?.data?.error === 'LIMIT_REACHED'
+}
+
+const PANELES_CON_PLAN = new Set(['/emprendedor', '/pyme', '/negocio-plus'])
+
+/**
+ * «Tu plan» del panel del negocio (`/pyme/plan`, `/negocio-plus/plan`, `/emprendedor/plan`).
+ * Sin enlace para quien no administra el plan (cajero en `/caja`, plataforma en `/admin`).
+ */
+export function rutaTuPlanPos(rutaPanel: string): string | null {
+  return PANELES_CON_PLAN.has(rutaPanel) ? `${rutaPanel}/plan` : null
 }

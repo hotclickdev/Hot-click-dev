@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { usePuede } from '@/utils/capacidades'
 import { Boton } from '@/prototipo/compartido/ui'
 import CabeceraAtras from '../ui/CabeceraAtras'
 import { RUTA_EMPRENDEDOR } from '../constants'
@@ -29,6 +30,8 @@ export default function EditarProductoPage() {
   const form = useFormProductoVendedor(esPersonalizado)
   const { cargarDesde } = form
   const [iniciado, setIniciado] = useState(false)
+  /** Stock con que se abrió el formulario (base del ajuste relativo): no cambia si la lista se refresca. */
+  const stockCargado = useRef<number | null>(null)
   const [exito, setExito] = useState(false)
   const pasos = useMemo(() => pasosProducto(esPersonalizado, true), [esPersonalizado])
   const idPaso = pasos[form.paso]?.id
@@ -50,7 +53,8 @@ export default function EditarProductoPage() {
       compra: String(original.precioCompra),
       venta: String(original.precio),
       descripcion: original.descripcion,
-      stock: String(original.stock),
+      stock: original.ocultaExistencias ? '1' : String(original.stock),
+      bodegaId: original.bodegaId,
       categoria: original.categoria,
       categoriaId: original.categoriaId ?? '',
       estado: original.estado,
@@ -60,8 +64,13 @@ export default function EditarProductoPage() {
       precioMax: original.precioPersonalizadoMax != null ? String(original.precioPersonalizadoMax) : '',
       imagenUrl: original.imagenUrl ?? '',
     })
+    stockCargado.current = original.ocultaExistencias ? null : original.stock
     setIniciado(true)
   }, [original, iniciado, cargarDesde])
+
+  // El wizard no tiene modo lectura: sin permiso de edición no entra.
+  const puedeEditar = usePuede('editar')
+  if (!puedeEditar) return <Navigate to={`${RUTA_EMPRENDEDOR}/productos`} replace />
 
   const estado = estadoEditor(cargando, error, Boolean(original))
 
@@ -97,7 +106,10 @@ export default function EditarProductoPage() {
     form.setGuardando(true)
     form.setErrorSubmit(null)
     try {
-      await guardarProductoVendedor(id, form.payloadPublicacion())
+      const datos = form.payloadPublicacion()
+      // La bodega solo viaja si la cambiaron: guardar otra cosa no la toca.
+      if (datos.bodegaId === original?.bodegaId) delete datos.bodegaId
+      await guardarProductoVendedor(id, datos, stockCargado.current)
       setExito(true)
     } catch (err: unknown) {
       form.setErrorSubmit(mensajeErrorProducto(err, 'No se pudo guardar el producto.'))
@@ -162,6 +174,10 @@ export default function EditarProductoPage() {
           onPrecioMaxChange={form.setPrecioMax}
           imagenUrl={form.imagenUrl}
           onImagenChange={form.setImagenUrl}
+          bodegaId={form.bodegaId}
+          onBodegaChange={original.ocultaBodega ? undefined : form.setBodegaId}
+          ocultaCostos={original.ocultaCostos}
+          ocultaExistencias={original.ocultaExistencias}
           errorSubmit={form.errorSubmit}
         />
       </FormularioPorPasos>

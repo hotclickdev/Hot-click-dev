@@ -24,7 +24,16 @@ export function mapMetodoCobroApi(m: MetodoCobroApi): MetodoCobro {
   }
 }
 
+/** Registro del negocio en ONVO (cuenta para repartir los cobros con tarjeta). */
+export type CuentaOnvoApi = {
+  estado: string
+  enlace?: string | null
+  puedeCompletar?: boolean
+}
+
 export const metodosCobroService = {
+  onvoEstado: () => api.get<CuentaOnvoApi>('/metodos-cobro/onvo'),
+  onvoEnlace: () => api.post<CuentaOnvoApi>('/metodos-cobro/onvo/enlace'),
   listar: () => api.get<MetodoCobroApi[]>('/metodos-cobro'),
   crear: (tipo: TipoMetodoCobro, dato: string) =>
     api.post<MetodoCobroApi>('/metodos-cobro', { tipo, dato }),

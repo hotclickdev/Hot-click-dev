@@ -9,7 +9,7 @@ const raiz = resolve(aqui, '../../../..')
 
 describe('Buscar con una foto · explicación y privacidad', () => {
   it('textos en es/en/pt para título, pasos, consejos y privacidad', async () => {
-    const claves = ['photoHeroTitle', 'photoHeroSub', 'photoStep1', 'photoStep2', 'photoStep3', 'photoTip1', 'photoTip2', 'photoTip3', 'photoPrivacy', 'photoChoose', 'photoExplore', 'photoBadType', 'photoTooBig']
+    const claves = ['photoHeroTitle', 'photoHeroSub', 'photoStep1', 'photoStep2', 'photoStep3', 'photoTip1', 'photoTip2', 'photoTip3', 'photoPrivacy', 'photoChoose', 'photoExplore', 'photoBadType', 'photoTooBig', 'photoHeic', 'photoError']
     for (const lang of ['es', 'en', 'pt']) {
       await i18n.changeLanguage(lang)
       for (const k of claves) expect(i18n.exists(`search.${k}`), `${lang}:${k}`).toBe(true)

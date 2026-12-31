@@ -110,7 +110,7 @@ public class PosVentaIvaRegimenTest {
         com.hotclick.model.TurnoCaja turno = new com.hotclick.model.TurnoCaja();
         turno.setId(77L);
         turno.setEmpresa(empresa);
-        when(turnoCajaService.getTurnoActivo(5L)).thenReturn(Optional.of(turno));
+        when(turnoCajaService.getTurnoActivo(5L, 1L)).thenReturn(Optional.of(turno));
         when(cacheManager.getCache(anyString())).thenReturn(null);
     }
 
@@ -199,7 +199,7 @@ public class PosVentaIvaRegimenTest {
     @Test
     @DisplayName("cotizar (lo que muestra StepCobro) da el mismo total e IVA que la venta real")
     void cotizarIgualAVenta() {
-        when(productoRepository.findById(10L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findAllById(List.of(10L))).thenReturn(List.of(producto));
         java.util.Map<String, Object> cot = service.cotizarCobro(ventaConDescuento(true, 3, 1500), 1L);
         Pedido pedido = service.crearVenta(ventaConDescuento(true, 3, 1500), 5L, 1L, "caja@test.cr");
         assertThat(cot.get("impuesto")).isEqualTo(1755L);
@@ -219,7 +219,7 @@ public class PosVentaIvaRegimenTest {
         Empresa otra = new Empresa();
         otra.setId(9L);
         producto.setEmpresa(otra);
-        when(productoRepository.findById(10L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findAllById(List.of(10L))).thenReturn(List.of(producto));
         assertThatThrownBy(() -> service.cotizarCobro(venta(true, 1), 1L)).isInstanceOf(RuntimeException.class);
     }
 
@@ -232,8 +232,7 @@ public class PosVentaIvaRegimenTest {
         ajeno.setId(11L);
         ajeno.setPrecioVenta(5000);
         ajeno.setEmpresa(otra);
-        when(productoRepository.findById(11L)).thenReturn(Optional.of(ajeno));
-        when(productoRepository.findById(404L)).thenReturn(Optional.empty());
+        when(productoRepository.findAllById(List.of(11L))).thenReturn(List.of(ajeno));
 
         PosVentaDTO dtoAjeno = venta(true, 1);
         dtoAjeno.getItems().get(0).setProductoId(11L);

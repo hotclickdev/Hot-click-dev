@@ -94,10 +94,19 @@ async function mockApi(page: Page, {
       return
     }
     if (path.includes('/pos/caja/activo')) {
+      // Forma real de TurnoCajaController: 200 con data null cuando no hay turno.
       await route.fulfill({
-        status: 404,
+        status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ success: false, message: 'Sin turno' }),
+        body: JSON.stringify({ success: true, message: 'Sin turno activo', data: null }),
+      })
+      return
+    }
+    if (path.includes('/pos/caja/abrir')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { id: 1, estado: 'ABIERTA', montoInicial: 0 } }),
       })
       return
     }
@@ -186,9 +195,33 @@ test.describe('Vender — Sistema, no un admin genérico', () => {
   test('el dueño abre la caja desde los modos, sin permiso pos.usar', async ({ page }) => {
     await sesionEmprendedor(page)
     await page.goto('/mode-select', { waitUntil: 'domcontentloaded' })
+    const apertura = page.waitForResponse('**/pos/caja/abrir')
     await page.getByRole('button', { name: /caja registradora/i }).click()
-    await expect(page).toHaveURL(/\/admin\/pos/)
-    await expect(page.getByRole('heading', { name: /abrí el turno/i })).toBeVisible()
+    // df3127371: la caja del dueño vive en el prefijo de su plan.
+    await expect(page).toHaveURL(/\/emprendedor\/pos/)
+    // La caja se abre sola al entrar (#1007).
+    await apertura
+    await expect(page.getByRole('link', { name: 'Historial' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /no pudimos abrir la caja/i })).toHaveCount(0)
+  })
+
+  test('selector de modo sin scroll horizontal en 360 px y confirma al olvidar preferencia', async ({ page }) => {
+    await sesionEmprendedor(page)
+    await page.setViewportSize({ width: 360, height: 667 })
+    await page.addInitScript(() => localStorage.setItem('hotclick-mode-pref', 'admin'))
+    await page.goto('/mode-select', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('heading', { name: /qué vas a hacer hoy/i })).toBeVisible()
+
+    const anchos = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }))
+    expect(anchos.scroll).toBeLessThanOrEqual(anchos.client)
+    expect(anchos.scroll).toBeLessThanOrEqual(360)
+
+    await page.getByRole('button', { name: /no recordar mi elección/i }).click()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('hotclick-mode-pref'))).toBeNull()
+    await expect(page.getByText('Se borró tu preferencia de modo.')).toBeVisible()
   })
 })
 

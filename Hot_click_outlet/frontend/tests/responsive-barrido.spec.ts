@@ -5,7 +5,7 @@ test.use(process.env.CI ? {} : { channel: 'chrome' })
 
 /** P15 (responsive): barrido compacto del comprador a 390 y 1440 con la API simulada. */
 const RUTAS = [
-  '/', '/productos', '/productos/1', '/categorias', '/carrito', '/checkout', '/servicios',
+  '/', '/productos?q=taza', '/productos/1', '/categorias', '/carrito', '/checkout', '/servicios',
   '/tienda/demo', '/tienda/demo/producto/1', '/envios', '/login', '/registro', '/404', '/wishlist',
 ]
 const ANCHOS = [390, 1440]

@@ -425,7 +425,7 @@ Esto no se construye dentro del panel del dueño. Vive en `/plataforma`.
 | D213 | Cambiar el plan. | Operador | Listo |
 | D214 | Prender o apagar la visibilidad en el marketplace. | Operador | Listo |
 | D215 | Entrar como la tienda para soporte, dejando rastro. | Operador | Listo |
-| D216 | Invitar o quitar gente del equipo desde la ficha, cuando soporte tiene que destrabar. | Operador | Falta |
+| D216 | Invitar gente al equipo (solo como Empleado de solo lectura) desde «Ver como el negocio» en modo escritura, con código 2FA, motivo y aviso al dueño. Quitar gente sigue sin hacerse. | Operador | Listo |
 | D217 | Ver tiendas sin ubicación. | Operador | Falta |
 
 #### Revisión

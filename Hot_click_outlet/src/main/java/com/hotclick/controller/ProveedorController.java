@@ -1,14 +1,20 @@
 package com.hotclick.controller;
 
+import com.hotclick.exception.EmpresaRequeridaException;
 import com.hotclick.exception.RecursoNoEncontradoException;
+import com.hotclick.exception.TenantAccessDeniedException;
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.model.Empresa;
 import com.hotclick.model.OrdenCompra;
 import com.hotclick.model.Proveedor;
 import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.OrdenCompraRepository;
 import com.hotclick.repository.ProveedorRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.TenantContext;
 import com.hotclick.utils.Constants;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,10 +30,34 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/proveedores")
 public class ProveedorController {
 
+    private static final Logger log = LoggerFactory.getLogger(ProveedorController.class);
+
+    /** Mismo texto para un proveedor que no existe y para uno de otro negocio: nada distingue un caso del otro. */
+    static final String PROVEEDOR_NO_ENCONTRADO = "Proveedor no encontrado";
+
     @Autowired private ProveedorRepository   proveedorRepository;
     @Autowired private EmpresaRepository     empresaRepository;
     @Autowired private OrdenCompraRepository ordenCompraRepository;
     @Autowired private CompanyScope          companyScope;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
+
+    /**
+     * El proveedor debe ser del negocio de la sesión (mismo criterio que los gastos): si no existe o es de otro
+     * negocio se responde igual (404, mismo texto), para que nadie pueda averiguar qué ids existen en otros negocios.
+     */
+    private Proveedor delNegocio(Long id) {
+        Proveedor p = proveedorRepository.findById(id)
+            .orElseThrow(() -> new RecursoNoEncontradoException(PROVEEDOR_NO_ENCONTRADO));
+        Long duenoId = p.getEmpresa() != null ? p.getEmpresa().getId() : null;
+        try {
+            companyScope.assertCanAccessNullable(duenoId);
+        } catch (TenantAccessDeniedException e) {
+            log.warn("Proveedor de otro negocio: acceso rechazado (proveedor={}, negocioDueno={}, negocioSesion={})",
+                p.getId(), duenoId, TenantContext.get());
+            throw new RecursoNoEncontradoException(PROVEEDOR_NO_ENCONTRADO);
+        }
+        return p;
+    }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
@@ -43,8 +73,11 @@ public class ProveedorController {
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> crear(@RequestBody Map<String, Object> body) {
+        // El proveedor es siempre del negocio de la sesión; sin negocio no se crea (quedaría sin dueño): 403 EMPRESA_REQUERIDA.
+        // Va fuera del try para que no pase a 500. Un `empresa` o `empresaId` en el cuerpo se ignora.
+        Long empresaId = companyScope.requireEmpresaId();
+        Empresa empresa = empresaRepository.findById(empresaId).orElseThrow(EmpresaRequeridaException::new);
         try {
-            Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
             String nombre = (String) body.get("nombre");
             if (nombre == null || nombre.isBlank())
                 return ResponseEntity.badRequest().body(ResponseDTO.error("El nombre es requerido"));
@@ -59,9 +92,7 @@ public class ProveedorController {
             if ("MATERIA_PRIMA".equals(tipo)) p.setTipo("MATERIA_PRIMA");
             p.setEstado(Constants.ESTADO_ACTIVO);
 
-            if (empresaId != null) {
-                empresaRepository.findById(empresaId).ifPresent(p::setEmpresa);
-            }
+            p.setEmpresa(empresa);
             return ResponseEntity.ok(ResponseDTO.success("Proveedor creado", proveedorRepository.save(p)));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al crear proveedor"));
@@ -71,11 +102,9 @@ public class ProveedorController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        // Fuera del try: el 404 debe llegar igual para un id que no existe y para uno de otro negocio.
+        Proveedor p = delNegocio(id);
         try {
-            Proveedor p = proveedorRepository.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Proveedor no encontrado"));
-            companyScope.assertCanAccessNullable(p.getEmpresa() != null ? p.getEmpresa().getId() : null);
-
             if (body.containsKey("nombre"))   p.setNombre(body.get("nombre").toString().trim());
             if (body.containsKey("contacto")) p.setContacto((String) body.get("contacto"));
             if (body.containsKey("telefono")) p.setTelefono((String) body.get("telefono"));
@@ -84,10 +113,11 @@ public class ProveedorController {
             if (body.containsKey("tipo"))     p.setTipo("MATERIA_PRIMA".equals(body.get("tipo")) ? "MATERIA_PRIMA" : "PRODUCTO_TERMINADO");
 
             return ResponseEntity.ok(ResponseDTO.success("Proveedor actualizado", proveedorRepository.save(p)));
-        } catch (com.hotclick.exception.TenantAccessDeniedException e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            // El detalle (puede traer SQL o datos) no sale al cliente; al log solo la clase.
+            log.warn("No se pudo actualizar el proveedor {}: {}", p.getId(), e.getClass().getSimpleName());
+            return ResponseEntity.badRequest()
+                .body(ResponseDTO.error("No se pudo actualizar el proveedor. Revisá los datos."));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al actualizar"));
         }
@@ -98,9 +128,11 @@ public class ProveedorController {
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     @Transactional(readOnly = true)
     public ResponseEntity<?> historialCostos(@PathVariable Long id) {
-        Proveedor p = proveedorRepository.findById(id)
-            .orElseThrow(() -> new RecursoNoEncontradoException("Proveedor no encontrado"));
-        companyScope.assertCanAccessNullable(p.getEmpresa() != null ? p.getEmpresa().getId() : null);
+        Proveedor proveedor = delNegocio(id);
+        // Null solo en las pruebas unitarias que arman el controller a mano.
+        boolean sinCostos = visibilidadEmpleado != null && visibilidadEmpleado.oculta(
+            proveedor.getEmpresa() != null ? proveedor.getEmpresa().getId() : null,
+            com.hotclick.security.VisibilidadEmpleado.Dato.COSTOS);
 
         List<OrdenCompra> ordenes = ordenCompraRepository.findByProveedorIdConDetalles(id);
         List<Map<String, Object>> filas = ordenes.stream()
@@ -111,7 +143,9 @@ public class ProveedorController {
                 fila.put("estadoOrden",  o.getEstado());
                 fila.put("producto",     item.getProducto().getNombreProducto());
                 fila.put("cantidad",     item.getCantidad());
-                fila.put("precioUnitario", item.getPrecioUnitario());
+                // La columna no admite vacío: una compra sin precio queda en 0 y aquí es «sin dato», no un costo.
+                Integer precio = item.getPrecioUnitario();
+                if (!sinCostos) fila.put("precioUnitario", precio != null && precio > 0 ? precio : null);
                 return fila;
             }))
             .collect(Collectors.toList());
@@ -121,17 +155,13 @@ public class ProveedorController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
+        Proveedor p = delNegocio(id);
         try {
-            Proveedor p = proveedorRepository.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Proveedor no encontrado"));
-            companyScope.assertCanAccessNullable(p.getEmpresa() != null ? p.getEmpresa().getId() : null);
             p.setEstado(Constants.ESTADO_INACTIVO);
             proveedorRepository.save(p);
             return ResponseEntity.ok(ResponseDTO.success("Proveedor eliminado", null));
-        } catch (com.hotclick.exception.TenantAccessDeniedException e) {
-            return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 }

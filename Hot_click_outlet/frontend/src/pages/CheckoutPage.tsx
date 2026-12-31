@@ -15,14 +15,16 @@ import { notasConEncomienda } from './checkout/checkoutHelpers'
  * Bajo `/visitante/*` omite MainLayout (skin vía pathname en subvistas).
  */
 export default function CheckoutPage() {
-  const { items, total, toWhatsAppMessage } = useCartStore()
-  const { token } = useAuthStore()
+  const items = useCartStore((s) => s.items)
+  const total = useCartStore((s) => s.total)
+  const toWhatsAppMessage = useCartStore((s) => s.toWhatsAppMessage)
+  const token = useAuthStore((s) => s.token)
   const { estado, pagoData, error, intentos, maxIntentos, iniciarPago } = usePayment()
   const errorBannerRef = useRef<HTMLDivElement | null>(null)
 
   const form = useCheckoutForm({ items, total })
 
-  const { clearCart: clearCartFn } = useCartStore()
+  const clearCartFn = useCartStore((s) => s.clearCart)
   useEffect(() => {
     if (estado === 'sinpe_pendiente') clearCartFn()
   }, [estado, clearCartFn])

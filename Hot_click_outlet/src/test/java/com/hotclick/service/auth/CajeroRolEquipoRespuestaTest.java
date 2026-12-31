@@ -151,6 +151,8 @@ class CajeroRolEquipoRespuestaTest {
         ReflectionTestUtils.setField(h, "miembroEmpresaRepository", miembros);
         ReflectionTestUtils.setField(h, "empresaRepository", empresas);
         ReflectionTestUtils.setField(h, "authSupport", as);
+        // Interruptor de 2FA ADMIN apagado (por defecto): el flujo no cambia.
+        ReflectionTestUtils.setField(h, "adminDosPasosPolicy", new AdminDosPasosPolicy());
 
         ResponseEntity<?> res = h.cambiarNegocio(Map.of("empresaId", 41L), mock(HttpServletRequest.class), mock(HttpServletResponse.class));
         AuthResponse r = (AuthResponse) ((com.hotclick.dto.ResponseDTO) res.getBody()).getData();

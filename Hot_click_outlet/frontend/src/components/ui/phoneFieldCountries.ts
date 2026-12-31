@@ -117,3 +117,13 @@ const ORDERED_ISO2 = [
 const iso2Map = Object.fromEntries(defaultCountries.map(c => [parseCountry(c).iso2, c]))
 
 export const PHONE_FIELD_COUNTRIES = ORDERED_ISO2.map(iso2 => iso2Map[iso2]).filter(Boolean)
+
+/** GIF transparente de 1×1: la CSP admite `data:` y no hace pedido de red. */
+export const BANDERA_VACIA = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
+/**
+ * Barrido prod 13-dic: las banderas van ocultas, pero la librería igual pedía ~110 SVG por campo a
+ * cdnjs (twemoji), que la CSP bloquea → cientos de errores en consola en /registro.
+ * Con una imagen propia por país no sale ningún pedido externo.
+ */
+export const PHONE_FIELD_FLAGS = PHONE_FIELD_COUNTRIES.map(c => ({ iso2: parseCountry(c).iso2, src: BANDERA_VACIA }))

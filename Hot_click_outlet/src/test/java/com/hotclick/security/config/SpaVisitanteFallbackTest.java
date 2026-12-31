@@ -40,4 +40,23 @@ class SpaVisitanteFallbackTest {
         assertThat(SpaVisitanteFallback.esNavegacionVisitante(pedido("POST", "/no-existe", "text/html"))).isFalse();
         assertThat(SpaVisitanteFallback.esNavegacionVisitante(pedido("GET", "/", "text/html"))).isFalse();
     }
+
+    @Test
+    @DisplayName("N-053: Accept */* (curl, rastreadores) a una ruta desconocida también cae en el fallback")
+    void aceptaCualquiera() {
+        assertThat(SpaVisitanteFallback.esNavegacionVisitante(pedido("GET", "/ruta-inexistente", "*/*"))).isTrue();
+        assertThat(SpaVisitanteFallback.esNavegacionVisitante(pedido("GET", "/explorar", "image/png, */*;q=0.8"))).isTrue();
+    }
+
+    @Test
+    @DisplayName("N-053: con */* las rutas protegidas reales siguen fuera del fallback (se mantiene el 401)")
+    void protegidasSiguenFuera() {
+        for (String ruta : new String[] {"/api/pedidos", "/api", "/actuator/health", "/admin/x", "/plataforma/x",
+            "/emprendedor/x", "/pos/caja", "/caja", "/error", "/ws/chat"}) {
+            assertThat(SpaVisitanteFallback.esNavegacionVisitante(pedido("GET", ruta, "*/*"))).as(ruta).isFalse();
+        }
+        assertThat(SpaVisitanteFallback.esNavegacionVisitante(pedido("POST", "/ruta-inexistente", "*/*"))).isFalse();
+        assertThat(SpaVisitanteFallback.esNavegacionVisitante(pedido("GET", "/ruta", "text/*"))).isFalse();
+        assertThat(SpaVisitanteFallback.esNavegacionVisitante(pedido("GET", "/app.js", "*/*"))).isFalse();
+    }
 }

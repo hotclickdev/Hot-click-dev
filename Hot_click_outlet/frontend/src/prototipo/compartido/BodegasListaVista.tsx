@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react'
+import { usePuede } from '@/utils/capacidades'
 import PinBodegaLista from './PinBodegaLista'
+import EnvioPropioBodegaLista from './EnvioPropioBodegaLista'
 import { Boton } from './ui'
 import { ListaStagger, ItemListaStagger } from './motion/ListaStagger'
 import EstadoVacioConversacional from './motion/EstadoVacioConversacional'
 import ListadoFeedback from './ListadoFeedback'
+import { avisoTopeBodegas } from './nuevaBodegaHelpers'
+import { useTenantPlanListo } from '@/app/useTenantPlanListo'
+import useTenantStore from '@/store/tenantStore'
 
 export type BodegaListaItem = {
   id: string
@@ -13,6 +18,8 @@ export type BodegaListaItem = {
   principal: boolean
   latitud?: number | null
   longitud?: number | null
+  envioPropio?: boolean
+  envioPropioTarifa?: number
 }
 
 export type BodegasListaVariante = 'emp' | 'seller'
@@ -38,7 +45,22 @@ export default function BodegasListaVista({
   variante = 'seller',
   ctaNueva,
 }: Props) {
-  const cta = ctaNueva ?? <Boton to={rutaNueva}>+ Nueva bodega</Boton>
+  const puedeEditar = usePuede('editar')
+  useTenantPlanListo()
+  const loaded = useTenantStore((s) => s.loaded)
+  const loadError = useTenantStore((s) => s.loadError)
+  const planNombre = useTenantStore((s) => s.planNombre)
+  const maxBodegas = useTenantStore((s) => s.maxBodegas)
+  const aviso = avisoTopeBodegas({ loaded, loadError, planNombre, maxBodegas }, bodegas.length)
+  const ctaSegunTope = aviso ? (
+    <div>
+      <Boton disabled>+ Nueva bodega</Boton>
+      <p className="mt-2 text-[13px] text-hc-muted" role="status">{aviso}</p>
+    </div>
+  ) : (
+    ctaNueva ?? <Boton to={rutaNueva}>+ Nueva bodega</Boton>
+  )
+  const cta = puedeEditar ? ctaSegunTope : null
   const emp = variante === 'emp'
 
   return (
@@ -76,6 +98,7 @@ function TarjetaEmp({ bodega }: { bodega: BodegaListaItem }) {
         <p className="text-[15px] font-semibold text-hc-text">{bodega.nombre}</p>
         <p className="text-[13px] text-hc-muted">{detalleEmp(bodega)}</p>
         <PinBodegaLista bodega={bodega} />
+        <div className="mt-3"><EnvioPropioBodegaLista bodegaId={bodega.id} envioPropio={bodega.envioPropio} tarifa={bodega.envioPropioTarifa} /></div>
       </div>
     </div>
   )
@@ -91,6 +114,7 @@ function TarjetaSeller({ bodega }: { bodega: BodegaListaItem }) {
         <p className="text-sm font-medium">{bodega.nombre}</p>
         <p className="text-xs text-hc-muted">{bodega.ubicacion || 'Sin ubicación'}</p>
         <PinBodegaLista bodega={bodega} />
+        <div className="mt-3"><EnvioPropioBodegaLista bodegaId={bodega.id} envioPropio={bodega.envioPropio} tarifa={bodega.envioPropioTarifa} /></div>
       </div>
       {bodega.principal ? (
         <span

@@ -11,11 +11,25 @@ export const PAGO_SINPE = 'PASARELA_SINPE'
 export const PAGO_TARJETA = 'PASARELA_TARJETA'
 export const PAGO_EFECTIVO = 'EFECTIVO'
 
+/** F1-005: estado de /public/checkout-config. Solo `lista` confirma qué métodos existen. */
+export type EstadoConfigPago = 'cargando' | 'lista' | 'error'
+/** Esperas (ms) antes de cada reintento automático de la config: máx. 3 reintentos y luego «Reintentar» manual. */
+export const BACKOFF_CONFIG_PAGO_MS = [600, 1500, 3000] as const
+/** «Pagar» solo con la config confirmada (nunca mientras carga ni tras un fallo). */
+export function configPermitePagar(estado: EstadoConfigPago): boolean {
+  return estado === 'lista'
+}
+
 /** true si el método se muestra deshabilitado con «Próximamente». */
 export function metodoProximamente(metodoUi: string, sinpeManualHabilitado: boolean, tarjetaOnvoHabilitada = false): boolean {
   if (metodoUi === PAGO_SINPE) return !(tarjetaOnvoHabilitada || sinpeManualHabilitado)
   if (metodoUi === PAGO_TARJETA) return !tarjetaOnvoHabilitada
   return true
+}
+
+/** H-90: la etiqueta «Más usado» va solo en SINPE Móvil (disponible y con otra opción al lado), nunca en Tarjeta. */
+export function muestraMasUsado(metodoUi: string, proximamente: boolean, cantidadMetodos: number): boolean {
+  return metodoUi === PAGO_SINPE && !proximamente && cantidadMetodos > 1
 }
 
 /** Valor que viaja como `provider` al API; null = método no disponible (no se inicia ningún pago). */

@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import IconoFigma from '@/components/comprador/IconoFigma'
 import { ICONOS_COMPRADOR } from '@/components/comprador/iconosComprador'
 import TurnstileCampo from '@/components/security/TurnstileCampo'
 import { useTurnstileForm } from '@/hooks/useTurnstileForm'
 import { mensajeErrorApi } from '@/utils/mensajeErrorApi'
+import CasillaFoto from './CasillaFoto'
 import { SolicitudFotoError, enviarSolicitudDesdeFoto, telefonoSolicitudFoto } from './solicitudDesdeFoto'
 
 export type PasoResultadoFoto = 'producto' | 'solicitud' | 'enviando' | 'enviada' | 'esEste' | 'cerrada'
@@ -17,8 +19,6 @@ type Props = {
   paso: PasoResultadoFoto
   /** Sin productos parecidos la pregunta va directo a la solicitud. */
   sinParecidos: boolean
-  /** La foto no se pudo analizar: el texto no dice que el catálogo no lo tiene. */
-  analisisFallo?: boolean
   archivo: File | null
   descripcion: string
   nombre: string | null
@@ -28,10 +28,11 @@ type Props = {
 }
 
 /** Confirmación en la misma pantalla (derivada de la tarjeta de `/buscar/foto`, Figma `27:882`). */
-export default function PreguntaResultadoFoto({ paso, sinParecidos, analisisFallo = false, archivo, descripcion, nombre, tieneSesion, onPaso }: Props) {
+export default function PreguntaResultadoFoto({ paso, sinParecidos, archivo, descripcion, nombre, tieneSesion, onPaso }: Props) {
   const { t } = useTranslation()
   const [error, setError] = useState('')
   const [telefono, setTelefono] = useState('')
+  const [acepta, setAcepta] = useState(false)
   const enviandoRef = useRef(false)
   const { turnstileRef, turnstileToken, setTurnstileToken, resetTurnstile, turnstileSiteKey, turnstileBloqueaSubmit } = useTurnstileForm()
 
@@ -57,12 +58,12 @@ export default function PreguntaResultadoFoto({ paso, sinParecidos, analisisFall
     : t(sinParecidos ? 'search.photoAskRequestEmpty' : 'search.photoAskRequest')
   const detalle = preguntaProducto
     ? t('search.photoAskMatchSub')
-    : t(analisisFallo ? 'search.photoAskRequestFailSub' : sinParecidos ? 'search.photoAskRequestEmptySub' : 'search.photoAskRequestSub')
+    : t(sinParecidos ? 'search.photoAskRequestEmptySub' : 'search.photoAskRequestSub')
 
   const tel = tieneSesion ? null : telefonoSolicitudFoto(telefono)
 
   const mandar = async () => {
-    if (!archivo || enviandoRef.current || (!tieneSesion && !tel)) return
+    if (!archivo || !acepta || enviandoRef.current || (!tieneSesion && !tel)) return
     enviandoRef.current = true
     setError('')
     onPaso('enviando')
@@ -99,6 +100,17 @@ export default function PreguntaResultadoFoto({ paso, sinParecidos, analisisFall
           <p className="text-[12px] leading-[17px] text-hc-n-600">{t('search.photoRequestPhoneHint')}</p>
         </div>
       )}
+      {!preguntaProducto && (
+        <div className="flex flex-col gap-1">
+          <CasillaFoto id="foto-acepta" marcada={acepta} deshabilitada={enviando} onCambio={() => setAcepta((a) => !a)}>
+            {t('search.photoRequestConsent')}
+          </CasillaFoto>
+          <p className="text-[12px] leading-[17px] text-hc-n-600">
+            {t('encargoFoto.privacidadDetalle')}{' '}
+            <Link to="/privacidad" target="_blank" rel="noopener" className="font-semibold text-hc-blue-600 underline">{t('encargoFoto.privacidadEnlace')}</Link>
+          </p>
+        </div>
+      )}
       {!preguntaProducto && turnstileBloqueaSubmit && (
         <p className="text-[12px] leading-[17px] text-hc-n-600">{t('search.photoRequestChecking')}</p>
       )}
@@ -113,7 +125,7 @@ export default function PreguntaResultadoFoto({ paso, sinParecidos, analisisFall
           </>
         ) : (
           <>
-            <button type="button" className={PRIMARIO} disabled={enviando || turnstileBloqueaSubmit || !archivo || (!tieneSesion && !tel)} onClick={() => { void mandar() }}>
+            <button type="button" className={PRIMARIO} disabled={enviando || turnstileBloqueaSubmit || !archivo || !acepta || (!tieneSesion && !tel)} onClick={() => { void mandar() }}>
               {enviando ? t('search.photoRequestSending') : t('search.photoAskRequestYes')}
             </button>
             <button type="button" className={SECUNDARIO} disabled={enviando} onClick={() => onPaso('cerrada')}>{t('search.photoAskRequestNo')}</button>

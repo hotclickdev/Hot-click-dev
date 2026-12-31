@@ -1,0 +1,1 @@
+import{t as e}from"./useCatalogoVendedor-Ca-OAqac.js";function t(){return e()}export{t};

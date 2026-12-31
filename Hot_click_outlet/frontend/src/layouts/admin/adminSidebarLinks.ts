@@ -3,7 +3,6 @@ import {
   buildAdminItLinks,
   filtrarLinksPorPermiso,
   SISTEMA_SECCION,
-  ADMIN_IT_SECCION,
   type SidebarLink,
 } from './adminItJobs'
 import type { TFunction } from 'i18next'
@@ -35,7 +34,6 @@ export function buildSistemaLinks(t: TFunction): SidebarLink[] {
 function linksPos(t: TFunction): SidebarLink[] {
   return [
     { to: '/caja', label: t('admin.sidebar.cajaRegistradora'), icon: 'pos' },
-    { to: '/caja/caja', label: t('admin.sidebar.cuadreCaja'), icon: 'chart' },
     { to: '/caja/historial', label: t('admin.sidebar.historialVentas'), icon: 'clipboard' },
   ]
 }
@@ -69,14 +67,8 @@ export function buildSidebarLinks(
 
   if (userRole === 'GERENTE' || userRole === 'SUPERVISOR') {
     return [
-      { to: '/admin', label: t('admin.sidebar.inicio'), icon: 'home', exact: true },
       { section: SISTEMA_SECCION.POS },
       ...linksPos(t),
-      { section: ADMIN_IT_SECCION.VENTAS },
-      { to: '/admin/pedidos', label: t('admin.sidebar.pedidos'), icon: 'clipboard' },
-      { section: ADMIN_IT_SECCION.CATALOGO },
-      { to: '/admin/productos', label: t('admin.sidebar.productos'), icon: 'box' },
-      { to: '/admin/bodegas', label: t('admin.sidebar.bodegas'), icon: 'building' },
     ]
   }
 

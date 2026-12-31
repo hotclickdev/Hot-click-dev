@@ -32,9 +32,9 @@ public class ProductoCatalogQueries {
         this.productoRepository = productoRepository;
     }
 
-    /** VIS-3c: mismo filtro que el catálogo público: visible en catálogo y negocio ACTIVO + visible. */
+    /** VIS-3c: mismo filtro que el catálogo público: visible en catálogo, sin vender y negocio ACTIVO + visible. */
     static boolean esPublico(Producto p) {
-        if (p == null || !Boolean.TRUE.equals(p.getVisibleCatalogo())) return false;
+        if (p == null || !Boolean.TRUE.equals(p.getVisibleCatalogo()) || Boolean.TRUE.equals(p.getVendido())) return false;
         var e = p.getEmpresa() != null ? p.getEmpresa() : (p.getBodega() != null ? p.getBodega().getEmpresa() : null);
         return e != null && "ACTIVO".equals(String.valueOf(e.getEstadoEmpresa()))
             && !Boolean.FALSE.equals(e.getVisibilidadPublica())
@@ -42,11 +42,12 @@ public class ProductoCatalogQueries {
             && com.hotclick.catalogo.CatalogoPublicoGate.membresiaConfirmada(e.getEstadoPlan());
     }
 
-    @Cacheable(value = "productos-publicos", key = "'rec-' + #id + '-' + #limit")
+    @Cacheable(value = "productos-publicos", key = "'rec-' + #id + '-' + #limit", sync = true)
     @Transactional(readOnly = true)
     public List<Producto> getRecomendaciones(Long id, int limit) {
         Producto base = productoRepository.findById(id).orElse(null);
-        if (base == null) return List.of();
+        // Ficha no pública (oculta, vendida o negocio no visible): misma respuesta que si no existiera.
+        if (base == null || !esPublico(base)) return List.of();
 
         List<Producto> result = new ArrayList<>();
 
@@ -82,7 +83,7 @@ public class ProductoCatalogQueries {
         return result.stream().limit(limit).toList();
     }
 
-    @Cacheable(value = "productos-publicos", key = "'marca-' + #marcaId + '-' + #pageable.pageNumber + '-' + #pageable.pageSize")
+    @Cacheable(value = "productos-publicos", key = "'marca-' + #marcaId + '-' + #pageable.pageNumber + '-' + #pageable.pageSize", sync = true)
     @Transactional(readOnly = true)
     public Page<Producto> listarPorMarca(Long marcaId, Pageable pageable) {
         // Solo negocios aprobados y visibles
@@ -96,7 +97,7 @@ public class ProductoCatalogQueries {
         return productoRepository.findByEstado(Constants.ESTADO_ACTIVO, pageable);
     }
 
-    @Cacheable(value = "productos-publicos", key = "'todos-' + #pageable.pageNumber + '-' + #pageable.pageSize")
+    @Cacheable(value = "productos-publicos", key = "'todos-' + #pageable.pageNumber + '-' + #pageable.pageSize", sync = true)
     @Transactional(readOnly = true)
     public Page<Producto> listarTodosActivos(Pageable pageable) {
         // Solo negocios aprobados visibles en catálogo público
@@ -105,7 +106,7 @@ public class ProductoCatalogQueries {
         return page;
     }
 
-    @Cacheable(value = "productos-publicos", key = "'cat-' + #categoriaId + '-' + #pageable.pageNumber + '-' + #pageable.pageSize")
+    @Cacheable(value = "productos-publicos", key = "'cat-' + #categoriaId + '-' + #pageable.pageNumber + '-' + #pageable.pageSize", sync = true)
     @Transactional(readOnly = true)
     public Page<Producto> listarPorCategoria(Long categoriaId, Pageable pageable) {
         var page = productoRepository.findByCategoriaPublico(categoriaId, Constants.ESTADO_ACTIVO, pageable);
@@ -113,14 +114,14 @@ public class ProductoCatalogQueries {
         return page;
     }
 
-    @Cacheable(value = "productos-publicos", key = "'destacados'")
+    @Cacheable(value = "productos-publicos", key = "'destacados'", sync = true)
     @Transactional(readOnly = true)
     public List<Producto> listarDestacados() {
         // QA 2026-11-30 (B1): sin el nombre de la tienda, el front mostraba "HotClick" como vendedor.
         return conBadge(productoRepository.findDestacadosPublicos(Constants.ESTADO_ACTIVO));
     }
 
-    @Cacheable(value = "productos-publicos", key = "'carrusel'")
+    @Cacheable(value = "productos-publicos", key = "'carrusel'", sync = true)
     @Transactional(readOnly = true)
     public List<Producto> listarCarrusel() {
         return conBadge(productoRepository.findCarruselPublico(Constants.ESTADO_ACTIVO));
@@ -196,5 +197,20 @@ public class ProductoCatalogQueries {
         if (e.getId().equals(empresaPrincipalId)) return;
         p.setEmpresaNombre(com.hotclick.utils.EmpresaNombre.mostrar(e, null));
         p.setEmpresaSlug(e.getSlug());
+    }
+
+    /**
+     * Página del catálogo público con filtros y orden. Sin caché a propósito: tienda y precio son texto libre del
+     * visitante y llenarían el caché compartido (500 entradas), desalojando las páginas que sí se repiten.
+     */
+    @Transactional(readOnly = true)
+    public Page<Producto> listarFiltrados(CatalogoFiltros filtros, Pageable pageable) {
+        return conBadges(productoRepository.findAll(filtros.especificacion(), pageable));
+    }
+
+    /** Solo asigna campos en memoria: el negocio ya viene en la consulta (grafo de entidad de findAll). */
+    private Page<Producto> conBadges(Page<Producto> page) {
+        page.iterator().forEachRemaining(this::poblarBadgeEmpresa);
+        return page;
     }
 }

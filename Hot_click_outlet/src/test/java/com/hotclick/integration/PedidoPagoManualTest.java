@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -201,6 +202,23 @@ class PedidoPagoManualTest extends BaseIntegrationTest {
         verifyNoInteractions(aggregatorService);
     }
 
+    @Test
+    @DisplayName("Regresión LAZY: GET /api/sinpe/admin/comprobantes con un comprobante → 200 con número de pedido (antes 500)")
+    void listarComprobantesConPedido_200() throws Exception {
+        Pedido p = crearPedido(empresa, Constants.PEDIDO_PENDIENTE_APROBACION, "SINPE");
+        ComprobanteSinpe c = new ComprobanteSinpe();
+        c.setPedido(p);
+        c.setUrlComprobante("https://example.test/c.png");
+        c.setNombreRemitente("Cliente");
+        c.setFechaSubida(LocalDateTime.now());
+        comprobanteRepository.saveAndFlush(c);
+
+        // ComprobanteSinpeDTO.from lee pedido.numeroPedido fuera de la transacción de listar.
+        mockMvc.perform(get("/api/sinpe/admin/comprobantes").header("Authorization", adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.content[0].numeroPedido").value(p.getNumeroPedido()));
+    }
+
     @ParameterizedTest(name = "[{index}] {0} + referencia libre → 400 para vendedor y admin, sin crédito a billetera")
     @CsvSource({"SINPE", "SINPE_MOVIL", "sinpe-movil", "TRANSFERENCIA"})
     @DisplayName("Ataque G1: pedido SINPE/transferencia con Pago pendiente no se marca PAGADO a mano")
@@ -372,6 +390,8 @@ class PedidoPagoManualTest extends BaseIntegrationTest {
     @DisplayName("SEC-09: con Pago CAPTURADO la guía se asigna (200) aunque sea el mismo pedido")
     void sec09_pagoCapturado_despacha() throws Exception {
         Pedido p = crearPedido(empresa, Constants.PEDIDO_PAGADO, Constants.PROVEEDOR_ONVO);
+        p.setMetodoEnvio("DOMICILIO"); // despacho con guía: no aplica a retiro en tienda (N-030)
+        pedidoRepository.saveAndFlush(p);
         crearPago(p, Constants.PROVEEDOR_ONVO, Constants.PAGO_CAPTURADO);
         guia(tokenEmp, p, "RR100000003CR").andExpect(status().isOk());
         assertEstado(p, Constants.PEDIDO_ENVIADO);
@@ -481,6 +501,7 @@ class PedidoPagoManualTest extends BaseIntegrationTest {
     @DisplayName("Regresión: corregir la guía de un pedido ya ENVIADO sigue en 200")
     void corregirGuiaEnviado_200() throws Exception {
         Pedido p = crearPedido(empresa, Constants.PEDIDO_ENVIADO, "SINPE");
+        p.setMetodoEnvio("DOMICILIO"); // un retiro en tienda no lleva guía (N-030)
         p.setNumeroGuia("RR000000001CR");
         pedidoRepository.saveAndFlush(p);
 
@@ -516,13 +537,13 @@ class PedidoPagoManualTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("R1: contra entrega con Envío Normal sin Pago (tienda propia, DOMICILIO): el vendedor confirma sin 403")
-    void contraEntregaDomicilioSinPago_vendedorConfirma() throws Exception {
+    @DisplayName("S-041 (reemplaza R1): contra entrega con Envío Normal sin Pago (tienda pública, DOMICILIO): el vendedor ya no confirma, solo el ADMIN")
+    void contraEntregaDomicilioSinPago_vendedorNoConfirma() throws Exception {
         Pedido p = crearPedido(empresa, Constants.PEDIDO_PENDIENTE, "CONTRA_ENTREGA");
         p.setMetodoEnvio("DOMICILIO");
         pedidoRepository.saveAndFlush(p);
-        cambiar(tokenEmp, p, "{\"estado\":\"PAGADO\",\"referencia\":\"recibido\"}").andExpect(status().isOk());
-        assertEstado(p, Constants.PEDIDO_PAGADO);
+        cambiar(tokenEmp, p, "{\"estado\":\"PAGADO\",\"referencia\":\"recibido\"}").andExpect(status().isForbidden());
+        assertEstado(p, Constants.PEDIDO_PENDIENTE);
     }
 
     @Test

@@ -89,6 +89,23 @@ export function miniaturasDePedido(pedidos: PedidoCliente[], limite = 2): Miniat
   return salida
 }
 
+/**
+ * "Taza" o "Taza y 2 más": nombre del primer producto del pedido y cuántos distintos quedan.
+ * Distingue pedidos en Mi cuenta y Mis pedidos sin repetir el estado (QA C-008, C-009). '' si no hay nombres.
+ */
+export function textoProductosPedido(t: (clave: string, valores?: Record<string, unknown>) => string, pedidos: PedidoCliente[]): string {
+  const nombres = new Set<string>()
+  for (const pedido of pedidos) {
+    for (const item of itemsDePedido(pedido)) {
+      const nombre = (item.nombreProducto ?? item.producto?.nombreProducto ?? '').trim()
+      if (nombre) nombres.add(nombre)
+    }
+  }
+  const [primero] = nombres
+  if (!primero) return ''
+  return nombres.size === 1 ? primero : t('cuenta.activo.productosMas', { nombre: primero, mas: nombres.size - 1 })
+}
+
 export function solicitudesCotizadas(solicitudes: SolicitudBusqueda[]): number {
   return solicitudes.filter((s) => s.estado === 'ENCONTRADO').length
 }
@@ -100,6 +117,22 @@ export function solicitudesEnBusqueda(solicitudes: SolicitudBusqueda[]): number 
 /** Productos entregados que todavía esperan la primera opinión del comprador. */
 export function productosPendientesDeOpinar(productos: ProductoPorOpinar[]): ProductoPorOpinar[] {
   return productos.filter((p) => p.puedeResenar !== false && (p.resenasEnviadas ?? 0) === 0)
+}
+
+/** Ruta de «Mis opiniones» con el foco puesto en un pedido (o producto) concreto, para que «Opinar» no abra otro (QA C-005). */
+export function rutaOpinar(foco: { pedidoId?: number | string | null; productoId?: number | string | null } = {}): string {
+  const q = new URLSearchParams({ vista: 'opiniones' })
+  if (foco.pedidoId != null && String(foco.pedidoId) !== '') q.set('pedido', String(foco.pedidoId))
+  if (foco.productoId != null && String(foco.productoId) !== '') q.set('producto', String(foco.productoId))
+  return `/perfil?${q.toString()}`
+}
+
+/** Primer producto pendiente que coincide con el foco de la URL; si no hay coincidencia, el primero pendiente. */
+export function productoPendienteEnFoco(pendientes: ProductoPorOpinar[], foco: { pedidoId?: string | null; productoId?: string | null }): ProductoPorOpinar | undefined {
+  const porProducto = foco.productoId ? pendientes.find((p) => String(p.productoId) === foco.productoId) : undefined
+  if (porProducto) return porProducto
+  const porPedido = foco.pedidoId ? pendientes.find((p) => String(p.pedidoId) === foco.pedidoId) : undefined
+  return porPedido ?? pendientes[0]
 }
 
 export type EventoActividad = {
@@ -171,7 +204,7 @@ export function construirEventos(
       titulo: { clave: 'cuenta.actividad.contanos', valores: { producto: p.nombre ?? '' } },
       detalle: null,
       fecha: '',
-      to: '/perfil?vista=opiniones',
+      to: rutaOpinar({ productoId: p.productoId, pedidoId: p.pedidoId }),
     })
   }
 

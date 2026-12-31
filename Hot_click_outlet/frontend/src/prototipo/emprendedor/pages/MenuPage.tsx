@@ -6,9 +6,12 @@ import BrandLogo from '@/components/ui/BrandLogo'
 import EnlacePrimario from '../ui/EnlacePrimario'
 import AvisoFaltaUbicacion from '../ui/AvisoFaltaUbicacion'
 import AvisoFacturaHotclick from '@/prototipo/compartido/AvisoFacturaHotclick'
+import AvisoFacturaPedidos from '@/prototipo/compartido/AvisoFacturaPedidos'
 import { RUTA_EMPRENDEDOR } from '../constants'
+import { usePuedeRutaEmprendedor } from '../capacidadEmprendedor'
 import { consolaService } from '@/pages/plataforma/consola'
 import { RUTA_ONBOARDING_RAPIDO, onboardingPendiente } from '@/pages/plataforma/tiendaRapida'
+import GuiaTiendaLista from '@/features/guiaTienda/GuiaTiendaLista'
 import NegocioPertenenciaChip from '@/prototipo/compartido/NegocioPertenenciaChip'
 import OnboardingPrimeraVez from '@/prototipo/compartido/OnboardingPrimeraVez'
 import TarjetaTrialCard from '@/features/billing/TarjetaTrialCard'
@@ -20,7 +23,7 @@ import { EASE_PREMIUM } from '@/prototipo/compartido/motion/formularioMotionToke
 const ACCIONES_BASE = [
   { to: `${RUTA_EMPRENDEDOR}/productos`, etiqueta: 'PRODUCTOS SUBIDOS' },
   { to: `${RUTA_EMPRENDEDOR}/encargos`, etiqueta: 'ENCARGOS', conBadge: true },
-  { to: `${RUTA_EMPRENDEDOR}/recoleccion`, etiqueta: 'RECOLECCIÓN Y ENTREGA' },
+  { to: `${RUTA_EMPRENDEDOR}/recoleccion`, etiqueta: 'HOTCLICK LO LLEVA' },
   { to: `${RUTA_EMPRENDEDOR}/reportes`, etiqueta: 'VER REPORTES' },
   { to: `${RUTA_EMPRENDEDOR}/opciones`, etiqueta: 'OPCIONES' },
 ] as const
@@ -31,6 +34,7 @@ const ACCIONES_BASE = [
 export default function MenuPage() {
   const { data: pendientesEncargos = 0 } = useEncargosPendientesCount()
   const { t } = useTranslation()
+  const puedeRuta = usePuedeRutaEmprendedor()
   const [armarTienda, setArmarTienda] = useState(false)
 
   useEffect(() => {
@@ -43,11 +47,13 @@ export default function MenuPage() {
   }, [])
 
   return (
-    <main className="flex min-h-[calc(100dvh-4rem)] flex-col items-center gap-2 px-6 pb-10 pt-16 md:max-w-[480px] md:items-stretch md:px-16 md:py-12">
+    <main className="flex min-h-[calc(100dvh-4rem)] flex-col items-center gap-2 px-6 pb-10 pt-4 md:max-w-[480px] md:items-stretch md:px-16 md:py-12">
       <EntradaPagina className="flex w-full flex-col items-center gap-2 md:items-stretch">
         <HeroMarca />
         <AvisoFaltaUbicacion className="mb-2" />
         <AvisoFacturaHotclick to={`${RUTA_EMPRENDEDOR}/opciones/cobro?tab=factura`} className="mb-2" />
+        <AvisoFacturaPedidos to={`${RUTA_EMPRENDEDOR}/opciones/cobro?tab=pedidos`} className="mb-2" />
+        <GuiaTiendaLista planPanel="emprendedor" basePath={RUTA_EMPRENDEDOR} />
         <OnboardingPrimeraVez rol="emprendedor" />
         <div className="mb-2 w-full empty:hidden"><TarjetaTrialCard /></div>
         <ListaStagger className="flex w-full flex-col gap-2">
@@ -62,7 +68,7 @@ export default function MenuPage() {
               </Link>
             </ItemMenu>
           )}
-          {ACCIONES_BASE.map((accion) => (
+          {ACCIONES_BASE.filter((accion) => puedeRuta(accion.to)).map((accion) => (
             <ItemMenu key={accion.to}>
               <Link
                 to={accion.to}
@@ -78,20 +84,24 @@ export default function MenuPage() {
               </Link>
             </ItemMenu>
           ))}
-          <ItemMenu>
-            <EnlacePrimario to={`${RUTA_EMPRENDEDOR}/pos`} variante="oscuro" dataMm="seller-menu-pos">
-              Abrí la caja (POS)
-            </EnlacePrimario>
-          </ItemMenu>
-          <ItemMenu>
-            <Link
-              to={`${RUTA_EMPRENDEDOR}/pedidos`}
-              data-mm="seller-menu-pedidos"
-              className="flex min-h-11 w-full items-center justify-center rounded-[14px] border border-hc-border py-4 text-sm font-bold"
-            >
-              Mirá los pedidos
-            </Link>
-          </ItemMenu>
+          {puedeRuta(`${RUTA_EMPRENDEDOR}/pos`) && (
+            <ItemMenu>
+              <EnlacePrimario to={`${RUTA_EMPRENDEDOR}/pos`} variante="oscuro" dataMm="seller-menu-pos">
+                Abrí la caja (POS)
+              </EnlacePrimario>
+            </ItemMenu>
+          )}
+          {puedeRuta(`${RUTA_EMPRENDEDOR}/pedidos`) && (
+            <ItemMenu>
+              <Link
+                to={`${RUTA_EMPRENDEDOR}/pedidos`}
+                data-mm="seller-menu-pedidos"
+                className="flex min-h-11 w-full items-center justify-center rounded-[14px] border border-hc-border py-4 text-sm font-bold"
+              >
+                Mirá los pedidos
+              </Link>
+            </ItemMenu>
+          )}
         </ListaStagger>
       </EntradaPagina>
     </main>
@@ -116,9 +126,9 @@ function ItemMenu({ children }: { children: ReactNode }) {
 
 function HeroMarca() {
   return (
-    <div className="relative mb-4 flex w-full flex-col items-center pb-5 pt-10">
+    <div className="relative mb-2 flex w-full flex-col items-center pb-2 pt-3">
       <div
-        className="pointer-events-none absolute top-8 size-28 rounded-full opacity-40"
+        className="pointer-events-none absolute top-1 size-28 rounded-full opacity-40"
         style={{ background: 'radial-gradient(circle, var(--hc-danger-bg), transparent 70%)' }}
         aria-hidden
       />

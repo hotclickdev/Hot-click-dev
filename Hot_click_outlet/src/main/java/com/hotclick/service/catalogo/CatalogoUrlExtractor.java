@@ -43,7 +43,7 @@ public class CatalogoUrlExtractor {
         this.headlessBrowserRenderer = headlessBrowserRenderer;
     }
 
-    public List<com.hotclick.dto.ProductoExtraidoDto> extraerDeUrl(String rawUrl) throws Exception {
+    public List<com.hotclick.dto.ProductoExtraidoDto> extraerDeUrl(String rawUrl, Long empresaId) throws Exception {
         log.info("[import-url] descargando {}", rawUrl);
 
         String html = descargarHtml(rawUrl);
@@ -52,11 +52,11 @@ public class CatalogoUrlExtractor {
         List<com.hotclick.dto.ProductoExtraidoDto> productos;
         if (jsonProductos != null) {
             log.info("[import-url] usando JSON de hidratación embebido: {} chars", jsonProductos.length());
-            productos = claudeClient.extraerConClaude(truncar(jsonProductos, MAX_TEXT_CHARS_JSON), "página web (datos JSON embebidos)");
+            productos = claudeClient.extraerConClaude(truncar(jsonProductos, MAX_TEXT_CHARS_JSON), "página web (datos JSON embebidos)", empresaId);
         } else {
             String texto = limpiarHtml(html, rawUrl);
             log.info("[import-url] texto extraído con Jsoup: {} chars", texto.length());
-            productos = claudeClient.extraerConClaude(truncar(texto, MAX_TEXT_CHARS), "página web");
+            productos = claudeClient.extraerConClaude(truncar(texto, MAX_TEXT_CHARS), "página web", empresaId);
         }
 
         if (productos.isEmpty() && headlessBrowserRenderer.navegadorDisponible()) {
@@ -67,13 +67,15 @@ public class CatalogoUrlExtractor {
                 String textoRenderizado = limpiarHtml(htmlRenderizado, rawUrl);
                 log.info("[import-url] texto extraído con navegador: {} chars", textoRenderizado.length());
                 List<com.hotclick.dto.ProductoExtraidoDto> productosRenderizado =
-                    claudeClient.extraerConClaude(truncar(textoRenderizado), "página web (renderizada con navegador)");
+                    claudeClient.extraerConClaude(truncar(textoRenderizado), "página web (renderizada con navegador)", empresaId);
                 if (!productosRenderizado.isEmpty()) {
                     productos = productosRenderizado;
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 log.warn("[import-url] fallback con navegador headless interrumpido");
+            } catch (com.hotclick.exception.PlanLimitException e) {
+                throw e;
             } catch (Exception e) {
                 log.warn("[import-url] fallback con navegador headless falló: {}", e.getMessage());
             }

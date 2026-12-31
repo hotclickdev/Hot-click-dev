@@ -9,6 +9,8 @@ import { leoDeclaraMayoriaEdad } from '@/utils/mayoriaEdad'
 import type { AuthResponse } from '@/types/auth'
 import { saludoLogin } from './auth/authHelpers'
 import { obtenerTokenSesion } from './sso/tokenSesionClerk'
+import { guardarAvisoErrorSso } from './sso/avisoErrorSso'
+import { destinoTrasGoogle } from './sso/destinoTrasGoogle'
 import { sincronizarClerk, type SsoClerkPayload, type SsoClerkResultado } from './sso/ssoClerkSync'
 
 /**
@@ -33,22 +35,30 @@ export default function SSOComplete() {
   const [error, setError] = useState('')
   const [pendiente, setPendiente] = useState<{ token: string; payload: SsoClerkPayload; email: string } | null>(null)
 
+  // H-112: signOut() sin destino hace que Clerk recargue en «/» y pisa el navigate(). Se le pasa el destino real.
   const terminarOk = async (data: AuthResponse) => {
     login(data)
-    try { await signOut() } catch { /* ignore */ }
+    const destino = destinoTrasGoogle()
+    try { await signOut({ redirectUrl: destino }) } catch { /* ignore */ }
     toast({ message: saludoLogin(data.rol, data.nombre, t), type: 'success' })
-    const isNewUser = !data.empresaId && data.rol === 'USUARIO_FINAL'
-    navigate(isNewUser ? '/registrar-negocio' : '/', { replace: true })
+    navigate(destino, { replace: true })
   }
 
   const mensajeFallo = (r: Extract<SsoClerkResultado, { ok: false; requiereEdad: false }>) => {
     if (r.codigo === 'vinculo-conflicto') return t('login.googleVinculado')
     if (r.codigo === 'correo-no-verificado') return t('login.googleCorreoNoVerificado')
+    if (r.codigo === 'cuenta-protegida') return t('login.googleCuentaProtegida')
     return r.message
   }
 
+  // H-112: el toast se pierde en la recarga que hace Clerk al cerrar sesión; el motivo queda guardado y /login lo muestra.
   const fallar = async (msg: string) => {
-    try { await signOut() } catch { /* ignore */ }
+    guardarAvisoErrorSso(msg)
+    let recargara = false
+    try { await signOut({ redirectUrl: '/login' }); recargara = true } catch { /* ignore */ }
+    // S-051: si Clerk ya mandó a recargar /login, NO se navega aquí: el login montaría antes de la recarga, leería y borraría
+    // el aviso, y la recarga lo dejaría vacío (la persona volvía al login sin saber por qué). Solo sin recarga se navega.
+    if (recargara) return
     toast({ message: msg, type: 'error' })
     navigate('/login', { replace: true })
   }
@@ -110,37 +120,23 @@ export default function SSOComplete() {
 
   if (fase === 'edad') {
     return (
-      <div
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 16,
-          background: 'var(--hc-bg)',
-          padding: 24,
-        }}
-      >
-        <p style={{ color: 'var(--hc-text)', fontSize: 16, fontWeight: 700, textAlign: 'center', maxWidth: 360 }}>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-hc-n-0 p-6">
+        <p className="max-w-[360px] text-center text-base font-bold text-hc-n-900">
           HotClick solo admite personas mayores de 18 años.
         </p>
         <label
-          className="flex items-start gap-2.5 cursor-pointer rounded-xl p-3"
-          style={{
-            maxWidth: 360,
-            border: `1px solid ${declara ? 'var(--hc-accent)' : 'var(--hc-border)'}`,
-            background: declara ? 'color-mix(in srgb, var(--hc-accent) 5%, transparent)' : 'var(--hc-surface)',
-          }}
+          className={`flex max-w-[360px] cursor-pointer items-start gap-2.5 rounded-xl border p-3 ${
+            declara ? 'border-hc-blue-600 bg-hc-blue-50' : 'border-hc-n-200 bg-hc-n-0'
+          }`}
         >
           <input
             type="checkbox"
             checked={declara}
             onChange={(e) => setDeclara(e.target.checked)}
             className="mt-0.5 shrink-0"
-            style={{ accentColor: 'var(--hc-accent)', width: 15, height: 15 }}
+            style={{ accentColor: 'var(--hc-blue-600)', width: 15, height: 15 }}
           />
-          <span className="text-xs leading-relaxed" style={{ color: 'var(--hc-muted)' }}>
+          <span className="text-xs leading-relaxed text-hc-n-600">
             Declaro que soy mayor de 18 años. HotClick no permite cuentas de personas menores de edad.
           </span>
         </label>
@@ -149,8 +145,7 @@ export default function SSOComplete() {
           type="button"
           disabled={!declara}
           onClick={() => { void confirmarEdad() }}
-          className="h-11 px-6 rounded-xl font-bold text-sm text-white disabled:opacity-60"
-          style={{ background: 'var(--hc-accent)' }}
+          className="h-11 rounded-xl bg-hc-primary-boton px-6 text-sm font-bold text-hc-n-0 hover:bg-hc-primary-boton-hover active:bg-hc-primary-boton-press disabled:bg-hc-primary-boton-inactivo"
         >
           Continuar
         </button>
@@ -163,7 +158,7 @@ export default function SSOComplete() {
       <span className="flex size-[72px] items-center justify-center rounded-full bg-hc-blue-50">
         <span aria-hidden="true" className="size-9 animate-spin rounded-full border-[3px] border-hc-blue-100 border-t-hc-blue-600" />
       </span>
-      <p className="font-display text-[19px] font-bold text-hc-n-900">Conectando tu cuenta…</p>
+      <p className="font-display text-[19px] font-bold text-hc-n-900">{t('fijos.sso.conectando')}</p>
     </div>
   )
 }

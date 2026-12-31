@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import BarraLectura from '@/components/ui/BarraLectura'
 import { Outlet, useLocation, useMatch, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import tiendaService from '@/services/tiendaService'
@@ -25,9 +26,11 @@ type EmpresaTiendaLayout = EmpresaTiendaPublica & { footerTexto?: string | null;
 export default function TiendaLayout() {
   const { slug } = useParams()
   const { pathname } = useLocation()
-  const { empresa, setEmpresa, totalItems, totalImporte } = useTiendaStore()
+  const empresa = useTiendaStore((s) => s.empresa)
+  const setEmpresa = useTiendaStore((s) => s.setEmpresa)
+  const cantidadCarrito = useTiendaStore((s) => s.totalItems())
+  const totalCarrito = useTiendaStore((s) => s.totalImporte())
   const [infoEstado, setInfoEstado] = useState('cargando')
-  const cantidadCarrito = totalItems()
   const esPerfil = useMatch({ path: '/tienda/:slug', end: true }) !== null
 
   const cargarInfo = useCallback(() => {
@@ -97,11 +100,12 @@ export default function TiendaLayout() {
           cantidadCarrito={cantidadCarrito}
         />
       )}
+      <BarraLectura />
       <main className={`flex-1 ${esPerfil && cantidadCarrito > 0 ? 'pb-24 md:pb-0' : ''}`}>
         <Outlet />
       </main>
       <TiendaFooter nombre={nombre} footerTexto={empresaVista?.footerTexto} />
-      {esPerfil && <TiendaBarraPedido slug={slug as string} cantidad={cantidadCarrito} total={totalImporte()} />}
+      {esPerfil && <TiendaBarraPedido slug={slug as string} cantidad={cantidadCarrito} total={totalCarrito} />}
     </div>
   )
 }

@@ -62,9 +62,12 @@ public class CrmController {
             return ResponseEntity.badRequest().body(ResponseDTO.error("El nombre es requerido"));
         }
         try {
+            com.hotclick.service.pos.PosEntradas.clienteNuevo(nombre, body.get("telefono"), body.get("correo"));
             return ResponseEntity.ok(ResponseDTO.success("Cliente registrado",
                 crmClientesService.crear(nombre, body.get("telefono"), body.get("correo"),
                     companyScope.getCurrentEmpresaIdOrOwn())));
+        } catch (com.hotclick.exception.PosValidacionException e) {
+            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage(), e.datos()));
         } catch (com.hotclick.exception.ClienteCorreoExistenteException e) {
             // revisión seg 063eb7f0d: antes 500 por unique; ahora 409 como asignar/crear-cliente.
             return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
@@ -118,7 +121,7 @@ public class CrmController {
         } catch (TenantAccessDeniedException e) {
             return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -133,7 +136,7 @@ public class CrmController {
         } catch (TenantAccessDeniedException e) {
             return ResponseEntity.status(403).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -154,7 +157,7 @@ public class CrmController {
         } catch (com.hotclick.exception.CrmWhatsAppLimiteException e) {
             return ResponseEntity.status(429).body(ResponseDTO.error(e.getMessage()));
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(e.getMessage()));
+            return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import ProductCard from '@/components/comprador/ProductCard'
 import { CLASE_GRILLA_TARJETAS } from './catalogoGrilla'
 import VerMasTarjeta from './VerMasTarjeta'
@@ -14,6 +15,7 @@ export default function CategoryRow({
   products: Producto[]
   onVerMas: (catId: unknown) => void
 }) {
+  const { t } = useTranslation()
   const extra = products.length - 3
   const slice = products.slice(0, 3)
   const hasMore = products.length > 3
@@ -33,7 +35,7 @@ export default function CategoryRow({
           onClick={() => onVerMas(catId)}
           className="flex items-center gap-1 text-[13px] font-semibold leading-[normal] text-hc-blue-600"
         >
-          <TextoFlecha iconClassName="w-3.5 h-3.5">Ver más</TextoFlecha>
+          <TextoFlecha iconClassName="w-3.5 h-3.5">{t('products.verMas')}</TextoFlecha>
         </button>
       </div>
 
@@ -52,7 +54,7 @@ export default function CategoryRow({
         {hasMore && (
           <VerMasTarjeta
             cantidad={extra}
-            unidad="productos más"
+            unidad={t('products.productosMas', { count: extra })}
             categoria={catName}
             onClick={() => onVerMas(catId)}
           />

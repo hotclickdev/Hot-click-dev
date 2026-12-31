@@ -20,6 +20,8 @@ import java.util.List;
 @Service
 public class OtpService {
 
+    private static final String MSG_SIN_CODIGO_ACTIVO = "No hay un código activo. Solicitá uno nuevo.";
+
     @Autowired private CodigoOtpRepository codigoOtpRepository;
     @Autowired private TipoOtpRepository tipoOtpRepository;
     @Autowired private ResendEmailService resendEmailService;
@@ -67,21 +69,24 @@ public class OtpService {
      * Anti-brute force: máx 5 intentos antes de invalidar el OTP.
      * Retorna el CodigoOtp validado para que el llamador lo marque como usado.
      */
-    @Transactional
+    @Transactional(noRollbackFor = {IllegalStateException.class, IllegalArgumentException.class})
     public CodigoOtp verificarOtp(Usuario usuario, String tipoNombre, String codigoPlano) {
         CodigoOtp otp = codigoOtpRepository
                 .findTopByUsuarioAndTipoOtpNombreAndActiveFlagTrueOrderByIdOtpCodeDesc(usuario, tipoNombre)
-                .orElseThrow(() -> new IllegalStateException("No hay un código activo. Solicitá uno nuevo."));
+                .orElseThrow(() -> new IllegalStateException(MSG_SIN_CODIGO_ACTIVO));
 
         if (otp.isExpired()) {
             codigoOtpRepository.invalidar(otp.getIdOtpCode());
             throw new IllegalStateException("El código ha expirado. Solicitá uno nuevo.");
         }
 
-        codigoOtpRepository.incrementarAttempts(otp.getIdOtpCode());
-        int intentosUsados = otp.getAttempts() + 1;
+        // El intento se reserva en la base antes de comparar: sin cupo no hay comparación.
+        if (codigoOtpRepository.reservarIntento(otp.getIdOtpCode(), Constants.OTP_MAX_INTENTOS) == 0) {
+            throw new IllegalStateException(MSG_SIN_CODIGO_ACTIVO);
+        }
 
         if (!passwordEncoder.matches(codigoPlano, otp.getCodigoHash())) {
+            int intentosUsados = codigoOtpRepository.intentosDe(otp.getIdOtpCode());
             int restantes = Constants.OTP_MAX_INTENTOS - intentosUsados;
             if (intentosUsados >= Constants.OTP_MAX_INTENTOS) {
                 codigoOtpRepository.invalidar(otp.getIdOtpCode());
@@ -110,11 +115,12 @@ public class OtpService {
         if (verificados.isEmpty()) return false;
 
         CodigoOtp otp = verificados.get(0);
-        int intentos = otp.getAttempts() == null ? 0 : otp.getAttempts();
-        if (intentos >= Constants.OTP_MAX_INTENTOS) return false;
+        if (codigoOtpRepository.reservarIntentoCanje(
+                otp.getIdOtpCode(), Constants.ESTADO_ACTIVO, Constants.OTP_MAX_INTENTOS) == 0) {
+            return false;
+        }
 
         if (codigoPlano == null || !passwordEncoder.matches(codigoPlano, otp.getCodigoHash())) {
-            codigoOtpRepository.incrementarAttempts(otp.getIdOtpCode());
             return false;
         }
 
@@ -133,10 +139,16 @@ public class OtpService {
 
     /**
      * Marca el OTP como usado (consumed). Llamar después de verificarOtp exitoso.
+     * De un solo uso: si otra petición lo consumió primero, lanza y el llamador no sigue.
      */
-    @Transactional
+    // noRollbackFor: el rechazo no debe revertir el intento ya contado en la transacción del llamador.
+    @Transactional(noRollbackFor = IllegalStateException.class)
     public void marcarUsado(CodigoOtp otp) {
-        otp.setUsedAt(LocalDateTime.now(Constants.ZONA_CR));
+        LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
+        if (codigoOtpRepository.consumir(otp.getIdOtpCode(), ahora) == 0) {
+            throw new IllegalStateException(MSG_SIN_CODIGO_ACTIVO);
+        }
+        otp.setUsedAt(ahora);
         otp.setActiveFlag(false);
         codigoOtpRepository.save(otp);
     }

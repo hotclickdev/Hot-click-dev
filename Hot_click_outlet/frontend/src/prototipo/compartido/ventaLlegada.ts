@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 /** Cómo entra una venta. Derivado del control segmentado y las tarjetas del manual de marca. */
 
 export type CaminoVenta = {
@@ -39,6 +41,9 @@ const ETIQUETAS_ORIGEN: Record<string, string> = {
   MANUAL: 'A mano',
 }
 
+/** Filtros de estado del panel de encargos, en el orden en que se muestran. */
+export const FILTROS_ESTADO_ENCARGO = ['TODOS', 'PENDIENTE', 'APROBADO', 'PENDIENTE_PAGO', 'PAGADO', 'RECHAZADO', 'VENCIDO'] as const
+
 const ETIQUETAS_ENCARGO: Record<string, string> = {
   TODOS: 'Todos',
   PENDIENTE: 'Por cotizar',
@@ -56,8 +61,13 @@ export function etiquetaOrigenPedido(origen: string | null | undefined): string 
   return ETIQUETAS_ORIGEN[clave] ?? 'Otro canal'
 }
 
-export function etiquetaEstadoEncargo(estado: string): string {
-  return ETIQUETAS_ENCARGO[estado] ?? estado
+/**
+ * Texto legible del estado de un encargo (nunca `PENDIENTE_PAGO` crudo). Con `t` sale traducido
+ * (`encargosVendedor.estado.*`, es/en/pt); sin `t` queda el texto en español de siempre.
+ */
+export function etiquetaEstadoEncargo(estado: string, t?: TFunction): string {
+  const porDefecto = ETIQUETAS_ENCARGO[estado] ?? estado
+  return t ? t(`encargosVendedor.estado.${estado}`, { defaultValue: porDefecto }) : porDefecto
 }
 
 /** Sin pedido ligado, el encargo entró por la ficha. Con pedido, ya está en una compra. */
@@ -66,7 +76,7 @@ export function llegadaEncargo(pedidoId: number | null | undefined): string {
 }
 
 export function estiloEstadoEncargo(estado: string): { background: string; color: string } {
-  if (estado === 'PAGADO') return { background: 'var(--hc-success-bg)', color: 'var(--hc-success)' }
+  if (estado === 'PAGADO') return { background: 'var(--hc-success-bg)', color: 'var(--hc-success-text)' }
   if (estado === 'RECHAZADO' || estado === 'VENCIDO') {
     return { background: 'var(--hc-danger-bg)', color: 'var(--hc-danger)' }
   }

@@ -46,8 +46,9 @@ if [ -n "$LOCAL_PROPS" ]; then
 fi
 
 # ─── 4. gitleaks (si está instalado) — cobertura amplia + detección de entropía
-if command -v gitleaks >/dev/null 2>&1; then
-  if ! gitleaks protect --staged --config .gitleaks.toml --redact --verbose; then
+GITLEAKS="${GITLEAKS_BIN:-gitleaks}"
+if command -v "$GITLEAKS" >/dev/null 2>&1; then
+  if ! "$GITLEAKS" protect --staged --config .gitleaks.toml --redact --verbose --no-banner; then
     printf "${RED}[SECRET GUARD] BLOQUEADO: gitleaks detectó un posible secreto (ver arriba).${NC}\n\n"
     ERRORS=1
   fi
