@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/auth/webauthn")
@@ -85,24 +86,38 @@ public class WebAuthnController {
         }
     }
 
-    // ── Autenticación (público — paso 2 del login para ADMIN) ───────────
+    // ── Autenticación (sin sesión — paso 2 del login para ADMIN) ────────
 
     static final String MSG_SOLICITUD_INVALIDA = "No se pudo iniciar el acceso con la llave de seguridad.";
     static final String MSG_LIMITE = "Demasiados intentos. Esperá un momento antes de volver a intentar.";
 
     /**
-     * Pública: con tope por IP (RateLimitingFilter) y por correo + IP, más un tope global por correo. La respuesta
-     * es la misma exista o no la cuenta y tenga o no llaves: ni el mensaje de error ni las opciones permiten
-     * averiguarlo.
+     * Correo de la cuenta que ya pasó la contraseña: el del {@code tempToken} que entregó el login, si es vigente y
+     * coincide con el del cuerpo. Vacío en cualquier otro caso.
+     */
+    private Optional<String> cuentaConContrasena(Map<String, String> body) {
+        String tempToken = body.get("tempToken");
+        String email = body.get("email");
+        if (tempToken == null || email == null || !jwtUtil.isTempToken(tempToken)) return Optional.empty();
+        String sujeto = jwtUtil.extractUsername(tempToken);
+        return sujeto != null && sujeto.equalsIgnoreCase(email.trim()) ? Optional.of(sujeto) : Optional.empty();
+    }
+
+    /**
+     * Segundo paso del login: exige el {@code tempToken} del paso de contraseña, así que sin él no se piden retos ni se
+     * gasta el cupo de nadie. Además tiene tope por IP (RateLimitingFilter), por correo + IP y global por correo. El
+     * 400 es el mismo exista o no la cuenta y tenga o no llaves.
      */
     @PostMapping("/login/start")
     public ResponseEntity<?> loginStart(@RequestBody Map<String, String> body,
                                         jakarta.servlet.http.HttpServletRequest httpRequest) {
         String email = PasskeyLoginLimite.normalizar(body == null ? null : body.get("email"));
         if (email == null) return ResponseEntity.badRequest().body(Map.of("error", MSG_SOLICITUD_INVALIDA));
+        var cuenta = cuentaConContrasena(body);
+        if (cuenta.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", MSG_SOLICITUD_INVALIDA));
         if (!loginLimite.permitido(email, authSupport.ipCliente(httpRequest))) return ResponseEntity.status(429).body(Map.of("error", MSG_LIMITE));
         try {
-            String options = webAuthnService.startAuthentication(body.get("email").trim());
+            String options = webAuthnService.startAuthentication(cuenta.get());
             return ResponseEntity.ok(Map.of("options", options));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", MSG_SOLICITUD_INVALIDA));
@@ -113,10 +128,13 @@ public class WebAuthnController {
     public ResponseEntity<?> loginFinish(@RequestBody Map<String, String> body,
                                          jakarta.servlet.http.HttpServletRequest httpRequest) {
         try {
-            String email    = body.get("email");
             String response = body.get("response");
-            // La cuenta es la dueña de la llave que firmó (sale de la verificación), no la que diga el cuerpo.
-            var verificado  = webAuthnService.finishAuthentication(email, response);
+            var cuenta      = cuentaConContrasena(body);
+            if (cuenta.isEmpty()) return ResponseEntity.status(401).body(Map.of("error", "Autenticación WebAuthn fallida"));
+            // La sesión es de la dueña de la llave que firmó (sale de la verificación) y tiene que ser la misma
+            // cuenta que puso la contraseña.
+            var verificado  = webAuthnService.finishAuthentication(cuenta.get(), response)
+                .filter(correo -> correo.equalsIgnoreCase(cuenta.get()));
             if (verificado.isEmpty()) return ResponseEntity.status(401).body(Map.of("error", "Autenticación WebAuthn fallida"));
 
             var usuario = usuarioRepo.findByCorreo(verificado.get())

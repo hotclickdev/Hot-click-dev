@@ -16,7 +16,7 @@ export default function LoginPage() {
   const flow = useLoginFlow()
   const clerkEnabled = useClerkDisponible()
   const {
-    step, setStep, loading, correo, setCorreo, contrasena, setContrasena,
+    step, setStep, loading, correo, setCorreo, contrasena, setContrasena, tempToken,
     code2FA, setCode2FA, useRecovery, setUseRecovery, recoveryInput, setRecoveryInput,
     navigate, error, setError, needsVerification, needsPasswordReset,
     resendLoading, verifCooldown, refs2FA, turnstileRef, turnstileToken, setTurnstileToken,
@@ -88,6 +88,7 @@ export default function LoginPage() {
         {step === 'webauthn' && (
           <WebAuthnStep
             correo={correo}
+            tempToken={tempToken}
             onSuccess={handleLoginSuccess}
             onError={(msg: string) => { setError(msg); setStep('login') }}
           />

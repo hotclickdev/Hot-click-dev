@@ -259,7 +259,7 @@ class CuentaNoActivaNoRecibeTokensTest {
         Usuario u = usuario(estado);
         when(svc.finishAuthentication(eq(u.getCorreo()), anyString())).thenReturn(java.util.Optional.of(u.getCorreo()));
         when(repo.findByCorreo(u.getCorreo())).thenReturn(Optional.of(u));
-        ResponseEntity<?> r = webauthn(svc, repo).loginFinish(Map.of("email", u.getCorreo(), "response", "{}"), new org.springframework.mock.web.MockHttpServletRequest());
+        ResponseEntity<?> r = webauthn(svc, repo).loginFinish(conPasoDeContrasena(u), new org.springframework.mock.web.MockHttpServletRequest());
         assertThat(r.getStatusCode().value()).isEqualTo(401);
         assertThat(String.valueOf(r.getBody())).contains("Autenticación WebAuthn fallida");
         sinTokens();
@@ -273,7 +273,13 @@ class CuentaNoActivaNoRecibeTokensTest {
         Usuario u = usuario(1);
         when(svc.finishAuthentication(eq(u.getCorreo()), anyString())).thenReturn(java.util.Optional.of(u.getCorreo()));
         when(repo.findByCorreo(u.getCorreo())).thenReturn(Optional.of(u));
-        ResponseEntity<?> r = webauthn(svc, repo).loginFinish(Map.of("email", u.getCorreo(), "response", "{}"), new org.springframework.mock.web.MockHttpServletRequest());
+        ResponseEntity<?> r = webauthn(svc, repo).loginFinish(conPasoDeContrasena(u), new org.springframework.mock.web.MockHttpServletRequest());
         assertThat(r.getStatusCode().value()).isEqualTo(200);
+    }
+
+    private Map<String, String> conPasoDeContrasena(Usuario u) {
+        when(jwtUtil.isTempToken("temp")).thenReturn(true);
+        when(jwtUtil.extractUsername("temp")).thenReturn(u.getCorreo());
+        return Map.of("email", u.getCorreo(), "tempToken", "temp", "response", "{}");
     }
 }
