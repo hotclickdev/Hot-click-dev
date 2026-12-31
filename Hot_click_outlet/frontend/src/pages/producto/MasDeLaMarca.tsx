@@ -35,7 +35,7 @@ export default function MasDeLaMarca({ fuente, productos, total }: { fuente: Fue
             {t('product.moreFromBrand', { brand: fuente.nombre })}
           </h2>
         </div>
-        <Link to={fuente.verTodos} className="flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-hc-blue-600">
+        <Link to={fuente.verTodos} className="flex min-h-11 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-hc-blue-600">
           {t('product.verTodosMarca')}
           <Flecha size={14} strokeWidth={2.2} />
         </Link>
@@ -51,7 +51,7 @@ export default function MasDeLaMarca({ fuente, productos, total }: { fuente: Fue
               <Flecha size={18} strokeWidth={2.2} />
             </span>
             <span className="text-[13px] font-semibold text-hc-n-900">{t('product.verLosN', { count: total })}</span>
-            <span className="text-[11px] text-hc-n-600">{t('product.productosDeMarca', { brand: fuente.nombre })}</span>
+            <span className="text-[12px] text-hc-n-600">{t('product.productosDeMarca', { brand: fuente.nombre })}</span>
           </Link>
         )}
       </div>

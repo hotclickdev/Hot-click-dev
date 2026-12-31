@@ -37,6 +37,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class PosVentaService {
@@ -59,6 +62,7 @@ public class PosVentaService {
     @Autowired private com.hotclick.controller.crm.CrmAccessGuard crmAccessGuard;
     @Autowired private ClienteMostradorResolver clienteMostradorResolver;
     @Autowired private com.hotclick.repository.PosVentaTurnoRepository ventaTurnoRepository;
+    @Autowired private com.hotclick.security.VisibilidadEmpleado visibilidadEmpleado;
 
     /**
      * Tope de líneas por venta POS: alias de la constante compartida
@@ -89,7 +93,10 @@ public class PosVentaService {
         Hibernate.initialize(saved.getItems());
         evictDashboard(empresaId);
         // C-05: dentro de la transacción; si falla, la venta no queda sin turno.
-        turnoCajaService.actualizarTotales(turno.getId(), saved.getMetodoPago(), totales.totalPedido());
+        // Si el turno se cerró mientras se cobraba, la venta se revierte entera.
+        if (turnoCajaService.actualizarTotales(turno.getId(), saved.getMetodoPago(), totales.totalPedido())) {
+            throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO);
+        }
         // A3: la venta queda ligada a su turno para decidir quién la puede anular.
         ventaTurnoRepository.save(new com.hotclick.model.PosVentaTurno(saved.getId(), turno.getId()));
         telegramNotificacionClienteService.notificarVenta(empresaId, saved.getNumeroPedido(),
@@ -245,8 +252,8 @@ public class PosVentaService {
             int disponible = producto.getStockDisponible();
             if (disponible < cantidad) {
                 throw new IllegalArgumentException(
-                    "Stock insuficiente para '" + producto.getNombreProducto()
-                    + "'. Disponible: " + disponible);
+                    "Stock insuficiente para '" + producto.getNombreProducto() + "'."
+                    + detalleDisponible(pedido.getEmpresa().getId(), disponible));
             }
             stockService.descontarPorVentaPOS(producto, cantidad, pedido.getNumeroPedido(), correo);
             items.add(itemDeVenta(pedido, producto, cantidad, precio, costo));
@@ -268,6 +275,14 @@ public class PosVentaService {
         return new TotalesPos(subtotal, costoTotal, descuento, impuesto);
     }
 
+    /** La cantidad no se le dice a quien el dueño le ocultó las existencias. */
+    private String detalleDisponible(Long empresaId, int disponible) {
+        // Null solo en las pruebas unitarias que arman el servicio a mano.
+        boolean oculto = visibilidadEmpleado != null
+            && visibilidadEmpleado.oculta(empresaId, com.hotclick.security.VisibilidadEmpleado.Dato.EXISTENCIAS);
+        return oculto ? "" : " Disponible: " + disponible;
+    }
+
     /** Descuento manual solo con permiso pos.descuento (o ADMIN_IT). */
     /**
      * M4: total que verá la caja antes de cobrar. Misma regla que {@link #crearVenta}
@@ -281,10 +296,15 @@ public class PosVentaService {
             .orElseThrow(() -> new RecursoNoEncontradoException("Empresa no encontrada"));
         long subtotal = 0;
         List<com.hotclick.service.hacienda.CalculadoraIva.Linea> lineasIva = new ArrayList<>();
+        // Una sola consulta para todos los ítems del carrito.
+        Map<Long, Producto> productos = productoRepository.findAllById(
+                dto.getItems().stream().map(PosVentaDTO.Item::getProductoId).collect(Collectors.toList()))
+            .stream()
+            .collect(Collectors.toMap(Producto::getId, Function.identity(), (a, b) -> a));
         for (PosVentaDTO.Item itemDto : dto.getItems()) {
             // L2 (#406): inexistente y de otro negocio dan exactamente la misma respuesta (404, texto fijo).
             Producto producto = PosProductoDeEmpresa.ocultandoExistencia(
-                productoRepository.findById(itemDto.getProductoId()).orElse(null), itemDto.getProductoId(), empresaId);
+                productos.get(itemDto.getProductoId()), itemDto.getProductoId(), empresaId);
             exigirVendiblePorPos(producto);
             int cantidad = cantidadValida(itemDto.getCantidad());
             Integer precio = producto.getPrecioEfectivo();
@@ -319,10 +339,11 @@ public class PosVentaService {
     /**
      * Permiso {@code pos.descuento}, ADMIN de plataforma o el PROPIETARIO del negocio de la venta (H-45): el JWT lleva rol
      * EMPRENDEDOR para todo el equipo, así que el rol no distingue al dueño y se mira la membresía. ADMIN de equipo,
-     * EDITOR y CAJERO siguen necesitando el permiso; en una sesión de soporte (impersonación) tampoco cuenta como dueño.
+     * EDITOR y CAJERO siguen necesitando el permiso; soporte cuenta como dueño solo en modo escritura.
      */
     private boolean puedeAplicarDescuento(Long empresaId) {
-        if (companyScope.hasAuthority("pos.descuento") || companyScope.isAdminIT()) {
+        if (companyScope.hasAuthority("pos.descuento") || companyScope.isAdminIT()
+                || propietarioGuard.esSoporteConEscritura(empresaId)) {
             return true;
         }
         return empresaId != null && !companyScope.isImpersonating()
@@ -380,7 +401,8 @@ public class PosVentaService {
 
     /** C-05 (fail-closed): sin turno ABIERTO del cajero en este negocio no se vende en caja. */
     private TurnoCaja exigirTurnoAbierto(Long usuarioId, Long empresaId) {
-        TurnoCaja turno = usuarioId == null ? null : turnoCajaService.getTurnoActivo(usuarioId).orElse(null);
+        TurnoCaja turno = usuarioId == null ? null
+            : turnoCajaService.getTurnoActivo(usuarioId, empresaId).orElse(null);
         if (turno == null || turno.getId() == null) {
             throw new com.hotclick.exception.TurnoCajaRequeridoException(com.hotclick.exception.TurnoCajaRequeridoException.MSG_SIN_TURNO);
         }

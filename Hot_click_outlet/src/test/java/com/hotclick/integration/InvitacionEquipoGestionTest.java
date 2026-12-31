@@ -112,16 +112,27 @@ class InvitacionEquipoGestionTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("una sesión de soporte, aun en modo escritura, recibe 403 y la invitación sigue viva")
-    void soporteNoPuede() throws Exception {
-        String soporte = "Bearer " + jwtUtil.generateImpersonationWriteToken(
-            jwtUtil.generateImpersonationToken(adminUser.getCorreo(), adminUser.getId(), Constants.ROL_EMPRENDEDOR,
-                negocio.getId(), negocio.getSlug(), adminUser.getId(), adminUser.getCorreo()),
-            "Prueba de permisos de invitaciones");
+    @DisplayName("soporte: en solo lectura 403, con escritura en otro negocio 404, con escritura en este cancela")
+    void soporteSoloConEscrituraEnEsteNegocio() throws Exception {
         Long id = pendiente().getId();
-        assertThat(estado(delete(BASE + id), soporte)).isEqualTo(403);
-        assertThat(estado(post(BASE + id + "/reenviar"), soporte)).isEqualTo(403);
+        String lectura = soporteLectura(negocio);
+        assertThat(estado(delete(BASE + id), "Bearer " + lectura)).isEqualTo(403);
+        assertThat(estado(post(BASE + id + "/reenviar"), "Bearer " + lectura)).isEqualTo(403);
+
+        String enOtro = "Bearer " + jwtUtil.generateImpersonationWriteToken(
+            soporteLectura(empresa("inv-gestion-c")), "Prueba de permisos de invitaciones");
+        assertThat(estado(delete(BASE + id), enOtro)).isEqualTo(404);
+        assertThat(estado(post(BASE + id + "/reenviar"), enOtro)).isEqualTo(404);
         assertThat(pendiente().getId()).isEqualTo(id);
+
+        String escritura = "Bearer " + jwtUtil.generateImpersonationWriteToken(lectura, "Prueba de permisos de invitaciones");
+        assertThat(estado(delete(BASE + id), escritura)).isEqualTo(200);
+        assertThat(pendientes()).isEmpty();
+    }
+
+    private String soporteLectura(Empresa e) {
+        return jwtUtil.generateImpersonationToken(adminUser.getCorreo(), adminUser.getId(), Constants.ROL_EMPRENDEDOR,
+            e.getId(), e.getSlug(), adminUser.getId(), adminUser.getCorreo());
     }
 
     @Test

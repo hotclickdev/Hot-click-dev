@@ -90,19 +90,23 @@ public class AvisoModeracionAdmin {
         if (fila == null || !ImagenModerada.RECHAZADA.equals(fila.getEstado()) || !esGrave(fila.getMotivo())) return;
         try {
             String mensaje;
+            String resumen;
             synchronized (this) {
                 Instant ahora = clock.instant();
-                String resumen = cerrarVentanaSiVencio(ahora);
-                if (resumen != null) telegram.enviar(resumen);
+                resumen = cerrarVentanaSiVencio(ahora);
                 if (inicioVentana == null) inicioVentana = ahora;
                 if (enviadosEnVentana >= maxPorVentana) {
                     agrupar(fila);
-                    return;
+                    mensaje = null;
+                } else {
+                    enviadosEnVentana++;
+                    mensaje = mensaje(fila);
                 }
-                enviadosEnVentana++;
-                mensaje = mensaje(fila);
             }
-            telegram.enviar(mensaje);
+            // Fuera del candado: un envío lento no bloquea otras subidas. No se garantiza un orden estricto
+            // entre este resumen y avisos que otro hilo envíe en paralelo; no es crítico (casos segundos aparte).
+            if (resumen != null) enviarSeguro(resumen, fila.getId());
+            if (mensaje != null) enviarSeguro(mensaje, fila.getId());
         } catch (Exception e) {
             log.warn("[moderacion-imagen] no se pudo avisar al admin (id={}): {}", fila.getId(), e.getClass().getSimpleName());
         }
@@ -119,6 +123,15 @@ public class AvisoModeracionAdmin {
             if (resumen != null) telegram.enviar(resumen);
         } catch (Exception e) {
             log.warn("[moderacion-imagen] no se pudo enviar el resumen de avisos: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    /** Envía sin lanzar: un fallo del resumen no puede impedir el aviso nuevo (ni al revés). */
+    private void enviarSeguro(String texto, Long id) {
+        try {
+            telegram.enviar(texto);
+        } catch (Exception e) {
+            log.warn("[moderacion-imagen] no se pudo avisar al admin (id={}): {}", id, e.getClass().getSimpleName());
         }
     }
 

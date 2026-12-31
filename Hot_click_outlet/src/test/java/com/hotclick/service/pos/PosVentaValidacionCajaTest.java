@@ -113,7 +113,7 @@ class PosVentaValidacionCajaTest {
         turno = new TurnoCaja();
         turno.setId(77L);
         turno.setEmpresa(empresa);
-        when(turnoCajaService.getTurnoActivo(5L)).thenReturn(Optional.of(turno));
+        when(turnoCajaService.getTurnoActivo(5L, 1L)).thenReturn(Optional.of(turno));
         when(cacheManager.getCache(anyString())).thenReturn(null);
         when(companyScope.hasAuthority("pos.descuento")).thenReturn(true);
     }
@@ -203,7 +203,7 @@ class PosVentaValidacionCajaTest {
     @Test
     @DisplayName("F2-05: la cotización aplica la misma regla que la venta")
     void cotizarDescuentoMayor() {
-        when(productoRepository.findById(10L)).thenReturn(Optional.of(producto));
+        when(productoRepository.findAllById(List.of(10L))).thenReturn(List.of(producto));
         assertThatThrownBy(() -> service.cotizarCobro(venta(1, null, 6000, null), 1L))
             .isInstanceOf(PosValidacionException.class);
         assertThat(service.cotizarCobro(venta(1, null, 5000, null), 1L)).containsEntry("total", 0L);

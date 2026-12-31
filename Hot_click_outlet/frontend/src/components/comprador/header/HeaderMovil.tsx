@@ -56,12 +56,14 @@ function HeaderMovilV2({ onBuscarConFoto }: HeaderMovilProps) {
 function BuscadorMovil({ onBuscarConFoto, texto, conAsistente = false }: HeaderMovilProps & { texto: string; conAsistente?: boolean }) {
   const { t } = useTranslation()
   const { abrirBusqueda } = useHeaderComprador()
+  // QA: sin asistente el botón de búsqueda mide lo que el texto y la cámara 36 px; el `::after` (patrón de
+  // BarraInferior/ProductCard) les da 44 px de área táctil sin agrandar el dibujo ni el encabezado.
   return (
     <div className="flex w-full items-center gap-[10px] rounded-[12px] bg-hc-n-100 py-[6px] pl-[14px] pr-[6px]">
       <button
         type="button"
         onClick={abrirBusqueda}
-        className={`flex min-w-0 flex-1 items-center gap-[10px] text-left ${conAsistente ? 'min-h-11' : ''}`}
+        className={`relative flex min-w-0 flex-1 items-center gap-[10px] text-left ${conAsistente ? 'min-h-11' : 'after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-full after:min-w-11 after:-translate-x-1/2 after:-translate-y-1/2'}`}
       >
         <IconoFigma src={ICONOS_COMPRADOR.buscador} size={20} className="text-hc-n-600" />
         <span className="min-w-0 flex-1 truncate text-[14px] text-hc-n-600">{texto}</span>
@@ -70,7 +72,7 @@ function BuscadorMovil({ onBuscarConFoto, texto, conAsistente = false }: HeaderM
         type="button"
         onClick={onBuscarConFoto}
         aria-label={t('comprador.header.buscarConFoto')}
-        className={`flex shrink-0 items-center justify-center bg-hc-n-0 text-hc-blue-600 ${conAsistente ? 'size-11 rounded-[12px]' : 'size-9 rounded-[9px]'}`}
+        className={`relative flex shrink-0 items-center justify-center bg-hc-n-0 text-hc-blue-600 ${conAsistente ? 'size-11 rounded-[12px]' : 'size-9 rounded-[9px] after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2'}`}
       >
         <IconoFigma src={ICONOS_COMPRADOR.buscarFoto} size={18} />
       </button>
