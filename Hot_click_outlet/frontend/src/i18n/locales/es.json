@@ -3711,7 +3711,6 @@
     "sysResetToast": "Base de datos restablecida. Todos los datos fueron eliminados.",
     "sysResetError": "Error al restablecer datos",
     "sysExternalTitle": "Paneles externos",
-    "sysSupabaseDesc": "DB & Storage",
     "sysServerDesc": "Servidor prod",
     "sysSendGridDesc": "Email transaccional",
     "sysOnvoDesc": "ONVO",

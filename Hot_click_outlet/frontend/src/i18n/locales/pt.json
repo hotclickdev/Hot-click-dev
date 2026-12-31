@@ -3711,7 +3711,6 @@
     "sysResetToast": "Banco de dados redefinido. Todos os dados foram excluídos.",
     "sysResetError": "Erro ao redefinir dados",
     "sysExternalTitle": "Painéis externos",
-    "sysSupabaseDesc": "BD & Armazenamento",
     "sysServerDesc": "Servidor de produção",
     "sysSendGridDesc": "E-mail transacional",
     "sysOnvoDesc": "ONVO",
