@@ -255,6 +255,24 @@ public class SpaController {
     }
 
     /**
+     * Direcciones viejas de la caja (atajos y marcadores): no tienen pantalla y daban 401. Van a /caja, que es donde
+     * vive hoy. El cobro por QR (/pos/pago/**) no entra aquí.
+     */
+    @GetMapping(value = {"/pos", "/pos/", "/pos/caja", "/pos/caja/", "/pos/historial", "/pos/historial/"})
+    public ResponseEntity<Void> cajaRutaVieja(HttpServletRequest request) {
+        String ruta = request.getRequestURI();
+        String destino = "/caja";
+        if (ruta.contains("/pos/caja")) {
+            destino = "/caja/caja";
+        } else if (ruta.contains("/pos/historial")) {
+            destino = "/caja/historial";
+        }
+        return ResponseEntity.status(org.springframework.http.HttpStatus.FOUND)
+            .header("Location", destino)
+            .build();
+    }
+
+    /**
      * Páginas públicas indexables sin datos propios en el servidor: el mismo index.html, pero con el canonical, og:url
      * y hreflang de su ruta (QA 2026-11-30, B2: todas decían https://hotclick.lat/ y Google podía tomarlas como la home).
      * El title sale de TITULOS_PUBLICOS; description y robots los pone la página; el bloque fijo se quita al pintarlos (metaInicialesSeo.ts).

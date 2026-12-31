@@ -382,6 +382,8 @@ final class SecurityAuthorizationRules {
                 // Caja registradora (POS) fuera de /admin: /caja, /caja/caja y /caja/historial. Solo el HTML del SPA
                 // (QA B-10: abrir o recargar /caja daba 401 y pantalla en blanco); los datos van por /api/pos/**.
                 "/caja", "/caja/**",
+                // Direcciones viejas de la caja: solo redirigen a /caja (SpaController).
+                "/pos", "/pos/", "/pos/caja", "/pos/caja/", "/pos/historial", "/pos/historial/",
                 "/nosotros", "/productos", "/productos/**", "/descubri", "/categorias", "/categoria/*", "/marca/*", "/buscar/foto", "/informacion", "/contacto",
                 "/carrito", "/login", "/logout", "/recuperar-contrasena", "/equipo/invitacion", "/equipo/invitacion/*", "/registro", "/registro-empresa", "/perfil", "/perfil/**", "/mis-pedidos",
                 "/wishlist", "/blog", "/blog/**", "/emprende",
