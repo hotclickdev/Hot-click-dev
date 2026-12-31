@@ -12,6 +12,7 @@ type Props = Readonly<{
   minimo?: number
   maximo?: number
   id?: string
+  errorMensaje?: string | null
 }>
 
 /**
@@ -27,6 +28,7 @@ export default function StepperNumero({
   minimo = 0,
   maximo,
   id,
+  errorMensaje,
 }: Props) {
   const reduced = useReducedMotion() ?? false
   const inputId = id ?? `stepper-${etiqueta.replaceAll(/\s+/g, '-').toLowerCase()}`
@@ -52,6 +54,7 @@ export default function StepperNumero({
           type="number"
           inputMode="numeric"
           max={maximo}
+          aria-invalid={Boolean(errorMensaje) || undefined}
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
@@ -64,6 +67,11 @@ export default function StepperNumero({
           onClick={() => aplicarDelta(paso)}
         />
       </div>
+      {errorMensaje ? (
+        <p role="alert" className="text-xs text-hc-danger">
+          {errorMensaje}
+        </p>
+      ) : null}
     </div>
   )
 }

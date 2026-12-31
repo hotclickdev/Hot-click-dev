@@ -81,7 +81,7 @@ export default function CampoAnimado({
             autoComplete={autoComplete}
             inputMode={inputMode}
             aria-describedby={descritoPor}
-            className="peer min-h-9 w-full bg-transparent text-sm text-hc-text outline-none placeholder:text-hc-muted read-only:opacity-80"
+            className="peer min-h-11 w-full bg-transparent text-base text-hc-text outline-none md:text-sm placeholder:text-hc-muted read-only:opacity-80"
           />
           {loading ? (
             <span
