@@ -18,10 +18,9 @@ Cualquiera de estos sirve; revisar sus condiciones del plan gratis antes de eleg
 
 Configuración recomendada:
 1. Monitor HTTP a `https://<dominio>/api/health`, cada 5 min, alerta tras 2 fallos seguidos, palabra esperada en la respuesta si la página de health la tiene.
-2. Monitor HTTP a `https://<dominio>/api/health/db`, mismo intervalo: responde 503 si la base no contesta (`/api/health` solo dice que la app vive).
-3. Monitor HTTP a la portada `https://<dominio>/` (detecta Nginx o el front caídos aunque el health responda).
-4. Alerta por correo y, si el plan lo permite, Telegram o app del teléfono.
-5. Página de estado pública (opcional) para avisar a los negocios.
+2. Monitor HTTP a la portada `https://<dominio>/` (detecta Nginx o el front caídos aunque el health responda).
+3. Alerta por correo y, si el plan lo permite, Telegram o app del teléfono.
+4. Página de estado pública (opcional) para avisar a los negocios.
 
 ## Respaldos: healthchecks.io
 
