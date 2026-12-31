@@ -107,6 +107,13 @@ public class FacturacionEmisionSupport {
         if (comprobanteRepo.existsByPedidoIdAndEstadoIn(pedidoId, ESTADOS_ACTIVOS)) {
             throw new IllegalStateException("Ya existe un comprobante activo para el pedido " + pedidoId);
         }
+        // El tiquete automático va ligado a la compra, no al pedido: el índice único no lo cubre.
+        // getCompra().getId() y no getCompraId(): este da null si la relación LAZY no se cargó.
+        if (pedido.getCompra() != null && comprobanteRepo
+                .findFirstByCompra_IdAndEstadoIn(pedido.getCompra().getId(), ESTADOS_ACTIVOS).isPresent()) {
+            throw new IllegalStateException(
+                "La compra de este pedido ya tiene un comprobante activo: no se emite otro.");
+        }
 
         Empresa empresa = empresaPlataforma();
         String tipoFinal = (tipo != null && !tipo.isBlank()) ? tipo : ComprobanteFiscal.TIPO_TIQUETE;
@@ -155,6 +162,13 @@ public class FacturacionEmisionSupport {
         // Área 7 N2: un pedido cobrado en modo prueba nunca se factura ante Hacienda.
         if (pedidos != null && pedidos.stream().anyMatch(Pedido::isEsPrueba)) {
             log.info("[facturacion] compra={} es de prueba — no se emite el tiquete", compraId);
+            return null;
+        }
+
+        // Sentido inverso: un paquete ya facturado por aparte entraría dos veces en el tiquete.
+        if (pedidos != null && pedidos.stream()
+                .anyMatch(p -> comprobanteRepo.existsByPedidoIdAndEstadoIn(p.getId(), ESTADOS_ACTIVOS))) {
+            log.warn("[facturacion] compra={} con un pedido ya facturado — no se emite el tiquete", compraId);
             return null;
         }
 

@@ -1,5 +1,6 @@
 package com.hotclick.service.facturacion;
 
+import com.hotclick.model.Compra;
 import com.hotclick.model.ComprobanteFiscal;
 import com.hotclick.model.Empresa;
 import com.hotclick.model.Pedido;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -54,6 +56,53 @@ class FacturacionEmisionSupportTest {
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("activo");
         verifyNoInteractions(consecutivos);
+    }
+
+    @Test
+    @DisplayName("si la compra ya tiene el tiquete automático, no se emite otro por uno de sus pedidos")
+    void tiqueteDeCompraBloqueaEmisionPorPedido() {
+        ComprobanteFiscalRepository repo = mock(ComprobanteFiscalRepository.class);
+        ConsecutivoFiscalService consecutivos = mock(ConsecutivoFiscalService.class);
+        when(repo.findFirstByCompra_IdAndEstadoIn(eq(77L), anyCollection()))
+            .thenReturn(Optional.of(new ComprobanteFiscal()));
+        CompanyScope scope = mock(CompanyScope.class);
+        when(scope.isAdminIT()).thenReturn(true);
+        FacturacionEmisionSupport support = new FacturacionEmisionSupport(repo, consecutivos,
+            mock(ClaveNumericaService.class), scope, mock(PedidoRepository.class),
+            mock(EmpresaRepository.class));
+
+        Compra compra = new Compra();
+        compra.setId(77L);
+        Pedido pedido = new Pedido();
+        pedido.setId(5L);
+        pedido.setEmpresa(new Empresa());
+        pedido.setCompra(compra);
+
+        assertThatThrownBy(() -> support.emitir(pedido, ComprobanteFiscal.TIPO_TIQUETE))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("compra");
+        verifyNoInteractions(consecutivos);
+    }
+
+    @Test
+    @DisplayName("si un paquete ya se facturó aparte, no sale el tiquete de toda la compra")
+    void comprobanteDePedidoBloqueaTiqueteDeCompra() {
+        ComprobanteFiscalRepository repo = mock(ComprobanteFiscalRepository.class);
+        ConsecutivoFiscalService consecutivos = mock(ConsecutivoFiscalService.class);
+        PedidoRepository pedidos = mock(PedidoRepository.class);
+        Pedido primero = new Pedido();
+        primero.setId(5L);
+        Pedido segundo = new Pedido();
+        segundo.setId(6L);
+        when(pedidos.findByCompra_IdOrderByNumeroPaqueteAsc(77L)).thenReturn(List.of(primero, segundo));
+        when(repo.existsByPedidoIdAndEstadoIn(eq(6L), anyList())).thenReturn(true);
+        FacturacionEmisionSupport support = new FacturacionEmisionSupport(repo, consecutivos,
+            mock(ClaveNumericaService.class), mock(CompanyScope.class), pedidos,
+            mock(EmpresaRepository.class));
+
+        assertThat(support.emitirTiqueteDeCompra(77L)).isNull();
+        verifyNoInteractions(consecutivos);
+        verify(repo, never()).save(any());
     }
 
     @Test
