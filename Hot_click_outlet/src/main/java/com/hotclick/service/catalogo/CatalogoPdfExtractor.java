@@ -64,11 +64,14 @@ public class CatalogoPdfExtractor {
     }
 
     public List<ProductoExtraidoDto> extraerDePdf(MultipartFile archivo, Long empresaId) throws Exception {
-        if (!enProceso.tryAcquire(15, TimeUnit.SECONDS)) throw new IllegalArgumentException(MSG_OCUPADO);
-        try {
-            return extraer(archivo.getBytes(), empresaId);
-        } finally {
-            enProceso.release();
+        // El plazo empieza antes de la cola: la espera por un cupo también cuenta para el proxy.
+        try (PlazoLectura plazo = PlazoLectura.iniciar()) {
+            if (!enProceso.tryAcquire(15, TimeUnit.SECONDS)) throw new IllegalArgumentException(MSG_OCUPADO);
+            try {
+                return extraer(archivo.getBytes(), empresaId);
+            } finally {
+                enProceso.release();
+            }
         }
     }
 

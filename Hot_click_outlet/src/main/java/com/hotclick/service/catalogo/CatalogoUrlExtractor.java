@@ -24,6 +24,8 @@ public class CatalogoUrlExtractor {
 
     private static final int MAX_TEXT_CHARS = 14_000;
     private static final int MAX_TEXT_CHARS_JSON = 40_000;
+    /** Lo que puede tardar el navegador antes de devolver la página. */
+    private static final int MARGEN_NAVEGADOR_MS = 20_000;
     private static final List<String> SELECTORES_JSON_HIDRATACION = List.of(
         "script#__NEXT_DATA__",
         "script#__NUXT_DATA__"
@@ -44,6 +46,12 @@ public class CatalogoUrlExtractor {
     }
 
     public List<com.hotclick.dto.ProductoExtraidoDto> extraerDeUrl(String rawUrl, Long empresaId) throws Exception {
+        try (PlazoLectura plazo = PlazoLectura.iniciar()) {
+            return extraer(rawUrl, empresaId);
+        }
+    }
+
+    private List<com.hotclick.dto.ProductoExtraidoDto> extraer(String rawUrl, Long empresaId) throws Exception {
         log.info("[import-url] descargando {}", rawUrl);
 
         String html = descargarHtml(rawUrl);
@@ -62,6 +70,9 @@ public class CatalogoUrlExtractor {
         if (productos.isEmpty() && headlessBrowserRenderer.navegadorDisponible()) {
             log.info("[import-url] 0 productos con la versión simple — probablemente un sitio JS/SPA, " +
                 "reintentando con navegador headless");
+            if (PlazoLectura.restanteMs() < MARGEN_NAVEGADOR_MS + PlazoLectura.MINIMO_LLAMADA_MS) {
+                throw RespuestaIaCortadaException.porTiempo();
+            }
             try {
                 String htmlRenderizado = headlessBrowserRenderer.renderizarConNavegador(rawUrl);
                 String textoRenderizado = limpiarHtml(htmlRenderizado, rawUrl);
@@ -74,8 +85,8 @@ public class CatalogoUrlExtractor {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 log.warn("[import-url] fallback con navegador headless interrumpido");
-            } catch (com.hotclick.exception.PlanLimitException e) {
-                throw e;
+            } catch (com.hotclick.exception.PlanLimitException | RespuestaIaCortadaException e) {
+                throw e; // tragarlo mostraría "0 productos" sin decir que la lectura quedó incompleta
             } catch (Exception e) {
                 log.warn("[import-url] fallback con navegador headless falló: {}", e.getMessage());
             }

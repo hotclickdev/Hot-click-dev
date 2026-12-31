@@ -13,8 +13,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +29,7 @@ public class CatalogoClaudeClient {
     private static final String ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
     private static final String ANTHROPIC_VERSION = "2023-06-01";
     private static final int MAX_TOKENS = 16_000;
+    private static final int MAX_CONEXION_MS = 10_000;
     private static final String CONTENT = "content";
 
     private static final String SYSTEM_PROMPT = """
@@ -74,13 +79,21 @@ public class CatalogoClaudeClient {
 
     public CatalogoClaudeClient(CatalogoClaudeResponseParser responseParser, ClaudeUsoRegistrador usoRegistrador,
                                 CupoIaHerramientas cupoIa) {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(10_000);
-        factory.setReadTimeout(180_000);
-        this.rest = new RestTemplate(factory);
+        this.rest = new RestTemplate(new EsperaSegunPlazo());
         this.responseParser = responseParser;
         this.usoRegistrador = usoRegistrador;
         this.cupoIa = cupoIa;
+    }
+
+    /** La espera de cada llamada es lo que queda del plazo de la petición. */
+    static class EsperaSegunPlazo extends SimpleClientHttpRequestFactory {
+        @Override
+        protected void prepareConnection(HttpURLConnection conexion, String metodo) throws IOException {
+            super.prepareConnection(conexion, metodo);
+            int restante = Math.max(1, PlazoLectura.restanteMs()); // 0 significaría esperar sin límite
+            conexion.setConnectTimeout(Math.min(MAX_CONEXION_MS, restante));
+            conexion.setReadTimeout(restante);
+        }
     }
 
     /** Cada llamada gasta una consulta de {@code empresaId} (null = administrador de plataforma). */
@@ -102,6 +115,9 @@ public class CatalogoClaudeClient {
 
     private List<ProductoExtraidoDto> llamarClaude(Map<String, Object> message, Long empresaId) throws Exception {
         validarApiKey();
+        if (PlazoLectura.restanteMs() < PlazoLectura.MINIMO_LLAMADA_MS) {
+            throw RespuestaIaCortadaException.porTiempo();
+        }
         cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.IMPORTACION);
 
         Map<String, Object> body = new LinkedHashMap<>();
@@ -146,9 +162,22 @@ public class CatalogoClaudeClient {
             respondio = response.getStatusCode().is2xxSuccessful();
             if (!respondio) throw new IllegalStateException("El servicio de IA no respondió. Intentá de nuevo.");
             return response;
+        } catch (RestClientException e) {
+            if (seAgotoLaEspera(e)) throw RespuestaIaCortadaException.porTiempo();
+            throw e;
         } finally {
             if (!respondio) cupoIa.devolver(empresaId);
         }
+    }
+
+    /** No poder conectar no es culpa del tamaño del catálogo: solo cuenta la espera de la respuesta. */
+    private static boolean seAgotoLaEspera(Throwable error) {
+        for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+            if (causa instanceof SocketTimeoutException) {
+                return !"connect timed out".equalsIgnoreCase(causa.getMessage());
+            }
+        }
+        return false;
     }
 
     private void validarApiKey() {
