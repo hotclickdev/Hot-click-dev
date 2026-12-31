@@ -1,8 +1,10 @@
 package com.hotclick.security;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.MalformedJwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -20,6 +22,8 @@ class RateLimitCatalogoDiarioTest {
     private final RateLimiter limiter = mock(RateLimiter.class);
     private final JwtUtil jwtUtil = mock(JwtUtil.class);
     private final RateLimitingFilter filtro = new RateLimitingFilter();
+    private final com.hotclick.service.SecurityAuditService auditoria =
+        mock(com.hotclick.service.SecurityAuditService.class);
 
     @BeforeEach
     void preparar() {
@@ -27,18 +31,26 @@ class RateLimitCatalogoDiarioTest {
         when(ip.resolve(any())).thenReturn("1.2.3.4");
         ReflectionTestUtils.setField(filtro, "rateLimiter", limiter);
         ReflectionTestUtils.setField(filtro, "clientIpResolver", ip);
-        ReflectionTestUtils.setField(filtro, "auditService", mock(com.hotclick.service.SecurityAuditService.class));
+        ReflectionTestUtils.setField(filtro, "auditService", auditoria);
         ReflectionTestUtils.setField(filtro, "jwtUtil", jwtUtil);
         ReflectionTestUtils.setField(filtro, "catalogoDiaMax", 100);
         when(limiter.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
     }
 
     private int llamar(String uri, String autorizacion) throws Exception {
-        MockHttpServletRequest req = new MockHttpServletRequest("GET", uri);
+        return pedir("GET", uri, autorizacion).getStatus();
+    }
+
+    private MockHttpServletResponse pedir(String metodo, String uri, String autorizacion) throws Exception {
+        MockHttpServletRequest req = new MockHttpServletRequest(metodo, uri);
         if (autorizacion != null) req.addHeader("Authorization", autorizacion);
         MockHttpServletResponse res = new MockHttpServletResponse();
         filtro.doFilter(req, res, new MockFilterChain());
-        return res.getStatus();
+        return res;
+    }
+
+    private void tokenVencido() {
+        when(jwtUtil.extractUsername("vencido")).thenThrow(new ExpiredJwtException(null, null, "x"));
     }
 
     private void agotarDia() {
@@ -80,5 +92,60 @@ class RateLimitCatalogoDiarioTest {
         ReflectionTestUtils.setField(filtro, "catalogoDiaMax", 0);
         assertThat(llamar("/api/productos", null)).isEqualTo(200);
         verify(limiter, never()).tryAcquire(eq(BUCKET_DIA), anyInt(), anyInt());
+    }
+
+    @Test
+    void tokenVencido_conCupo_pasaComoLecturaPublica() throws Exception {
+        tokenVencido();
+        assertThat(llamar("/api/productos", "Bearer vencido")).isEqualTo(200);
+    }
+
+    @Test
+    void tokenVencido_sinCupo_401ParaRenovar() throws Exception {
+        tokenVencido();
+        agotarDia();
+        assertThat(llamar("/api/productos", "Bearer vencido")).isEqualTo(401);
+    }
+
+    @Test
+    void tokensTemporales_cuentanComoSinSesion() throws Exception {
+        when(jwtUtil.extractUsername(anyString())).thenReturn("persona@ejemplo.test");
+        when(jwtUtil.isTempToken("dosfa")).thenReturn(true);
+        when(jwtUtil.isEmpresaSelectionToken("eleccion")).thenReturn(true);
+        agotarDia();
+        assertThat(llamar("/api/productos", "Bearer dosfa")).isEqualTo(429);
+        assertThat(llamar("/api/productos", "Bearer eleccion")).isEqualTo(429);
+    }
+
+    @Test
+    void rutasProtegidas_noCuentanElDia() throws Exception {
+        agotarDia();
+        for (String ruta : new String[] {"/api/productos/admin/todos", "/api/productos/pos/categorias",
+                "/api/productos/5/kardex", "/api/productos/fondo-blanco/estado"}) {
+            assertThat(llamar(ruta, null)).as(ruta).isEqualTo(200);
+        }
+        verify(limiter, never()).tryAcquire(eq(BUCKET_DIA), anyInt(), anyInt());
+    }
+
+    @Test
+    void headYOcasiones_cuentanElDia() throws Exception {
+        agotarDia();
+        assertThat(pedir("HEAD", "/api/productos/5", null).getStatus()).isEqualTo(429);
+        assertThat(llamar("/api/public/ocasiones/navidad/productos", null)).isEqualTo(429);
+    }
+
+    @Test
+    void rechazosRepetidos_unaSolaAuditoriaYRetryAfter() throws Exception {
+        agotarDia();
+        when(limiter.segundosParaReinicio(BUCKET_DIA, 86_400)).thenReturn(120L);
+        assertThat(pedir("GET", "/api/productos", null).getHeader("Retry-After")).isEqualTo("120");
+        assertThat(llamar("/api/productos", null)).isEqualTo(429);
+        verify(auditoria, times(1)).logRateLimitTriggered(anyString(), anyString());
+    }
+
+    @Test
+    void porDefecto_elTopeEstaApagado() throws Exception {
+        Value valor = RateLimitingFilter.class.getDeclaredField("catalogoDiaMax").getAnnotation(Value.class);
+        assertThat(valor.value()).isEqualTo("${hotclick.ratelimit.catalogo-dia.max:0}");
     }
 }
