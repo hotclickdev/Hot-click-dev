@@ -201,8 +201,9 @@ class SentryLogsDeLaAppTest {
         new com.hotclick.config.GlobalExceptionHandler().handleIllegalState(
                 new IllegalStateException("marca-estado", new RuntimeException("causa")));
 
-        assertThat(CUERPOS.stream().filter(c -> c.contains("marca-no-manejada"))).hasSize(1);
-        assertThat(CUERPOS.stream().filter(c -> c.contains("marca-estado"))).hasSize(1);
+        // Por mensaje del evento: el segundo lleva el primero como rastro.
+        assertThat(conTexto("marca-no-manejada")).hasSize(1);
+        assertThat(conTexto("marca-estado")).hasSize(1);
     }
 
     @Test
