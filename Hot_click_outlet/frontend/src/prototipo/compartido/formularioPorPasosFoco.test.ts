@@ -12,7 +12,7 @@ describe('foco tras el error en FormularioPorPasos', () => {
   })
 
   it('no adivina el campo faltante: no consulta selectores de campo concretos', () => {
-    expect(fuente).not.toMatch(/querySelector\([^\)]*(getElementById|#|input\[type)[^\)]*\)/)
+    expect(fuente).not.toMatch(/querySelector\([^)]*(getElementById|#|input\[type)[^)]*\)/)
   })
 
   it('el paso no se vuelve a montar con la key: la sacudida se repite sin borrar lo escrito', () => {

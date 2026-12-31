@@ -218,7 +218,7 @@ En cada pull request, además de las pruebas de backend y de interfaz, se exige 
 | [docs/security/](docs/security/) | Dependencias vulnerables, amenazas activas y registro de pentest |
 | [docs/GENERATED_STACK.md](docs/GENERATED_STACK.md) | Versiones leídas del repositorio |
 | [docs/AGENTES_ENG_GATES.md](docs/AGENTES_ENG_GATES.md) | Controles de cada pull request |
-| [DOCUMENTACION.md](DOCUMENTACION.md) | Documento técnico extenso. Si contradice este README o `CLAUDE.md`, prevalecen estos dos |
+| [DOCUMENTACION.md](docs/archivo/DOCUMENTACION.md) | Documento técnico extenso. Si contradice este README o `CLAUDE.md`, prevalecen estos dos |
 
 ---
 
