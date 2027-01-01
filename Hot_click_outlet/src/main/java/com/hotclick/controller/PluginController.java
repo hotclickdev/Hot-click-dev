@@ -64,14 +64,14 @@ public class PluginController {
         if (opt.isEmpty() || opt.get().getEmpresa() == null || !Objects.equals(opt.get().getEmpresa().getId(), empresaId)) {
             return ResponseEntity.status(403).body(Map.of("error", "No autorizado"));
         }
+        Plugin p = opt.get();
         try {
-            Plugin p = opt.get();
             apply(p, body);
-            pluginRepository.save(p);
-            return ResponseEntity.ok(toMap(p));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
+        pluginRepository.save(p);
+        return ResponseEntity.ok(toMap(p));
     }
 
     @DeleteMapping("/{id}")
