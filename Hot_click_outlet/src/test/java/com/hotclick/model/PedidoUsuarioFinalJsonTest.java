@@ -34,8 +34,9 @@ class PedidoUsuarioFinalJsonTest {
         Set<String> campos = new TreeSet<>();
         nodo.fieldNames().forEachRemaining(campos::add);
         assertThat(campos).containsExactlyInAnyOrder(
-            "id", "nombre", "apellidoPaterno", "apellidoMaterno", "correo", "telefono", "telefonoAlterno");
+            "id", "nombre", "correo", "telefono");
         assertThat(nodo.get("nombre").asText()).isEqualTo("Ana");
+        assertThat(nodo.get("telefono").isNull()).isTrue(); // el de la cuenta nunca sale por el pedido
     }
 
     @Test

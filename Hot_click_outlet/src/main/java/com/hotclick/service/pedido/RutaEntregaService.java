@@ -344,9 +344,7 @@ public class RutaEntregaService {
         boolean hayNombreCliente = p.getClienteNombre() != null && !p.getClienteNombre().isBlank();
         String nombre = hayNombreCliente ? p.getClienteNombre().trim() : u == null ? null
             : (Objects.toString(u.getNombre(), "") + " " + Objects.toString(u.getApellidoPaterno(), "")).trim();
-        String telefono = u != null && u.getTelefono() != null && !u.getTelefono().isBlank()
-            ? u.getTelefono() : p.getClienteTel();
-        return new Comprador(nombre, telefono);
+        return new Comprador(nombre, p.getClienteTel());
     }
 
     private static Negocio negocio(Pedido p) {

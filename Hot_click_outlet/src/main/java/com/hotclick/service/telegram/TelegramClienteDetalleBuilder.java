@@ -23,6 +23,7 @@ class TelegramClienteDetalleBuilder {
     @Autowired private TelegramClienteBotService bot;
     @Autowired private UsuarioRepository         usuarioRepository;
     @Autowired private JdbcTemplate              jdbc;
+    @Autowired private com.hotclick.repository.PedidoRepository pedidoRepository;
 
     void mostrarDetalle(TelegramVinculacion v, Long empresaId, Long clienteId) {
         if (clienteId == null || !support.clientePerteneceAEmpresa(clienteId, empresaId)) {
@@ -37,7 +38,7 @@ class TelegramClienteDetalleBuilder {
 
         Map<String, Object> stats = consultarStats(clienteId, empresaId);
         List<Map<String, Object>> compras = consultarCompras(clienteId, empresaId);
-        String mensaje = armarMensaje(c, stats, compras);
+        String mensaje = armarMensaje(c, pedidoRepository.telefonoClienteVisible(c, empresaId), stats, compras);
 
         bot.enviarMensaje(v.getChatId(), mensaje, List.of(
             List.of(TelegramClienteBotService.boton("💡 Sugerir qué ofrecerle", "cli:ia:" + clienteId)),
@@ -68,10 +69,10 @@ class TelegramClienteDetalleBuilder {
             """, clienteId, empresaId);
     }
 
-    private String armarMensaje(Usuario c, Map<String, Object> stats, List<Map<String, Object>> compras) {
+    private String armarMensaje(Usuario c, String telefono, Map<String, Object> stats, List<Map<String, Object>> compras) {
         StringBuilder sb = new StringBuilder("👤 *" + esc(support.nombreCompleto(c)) + "*\n");
-        if (c.getTelefono() != null && !"00000000".equals(c.getTelefono())) {
-            sb.append("📞 ").append(esc(c.getTelefono())).append("\n");
+        if (telefono != null && !"00000000".equals(telefono)) {
+            sb.append("📞 ").append(esc(telefono)).append("\n");
         }
         sb.append("\nCompras en tu negocio: *").append(stats.get("pedidos"))
           .append("* — Total: *").append(colones(stats.get("total"))).append("*\n");

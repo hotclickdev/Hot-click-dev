@@ -11,6 +11,7 @@ import java.util.List;
 public interface WaMensajeLogRepository extends JpaRepository<WaMensajeLog, Long> {
 
     List<WaMensajeLog> findByUsuarioIdOrderByFechaEnvioDesc(Long usuarioId, Pageable pageable);
+    List<WaMensajeLog> findByUsuarioIdAndEmpresaIdOrderByFechaEnvioDesc(Long usuarioId, Long empresaId, Pageable pageable);
 
     @Query("SELECT w FROM WaMensajeLog w WHERE w.empresaId = :empresaId ORDER BY w.fechaEnvio DESC")
     List<WaMensajeLog> findByEmpresaIdRecientes(@Param("empresaId") Long empresaId, Pageable pageable);

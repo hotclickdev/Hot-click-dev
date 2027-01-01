@@ -127,6 +127,8 @@ public class PedidoManualFactory {
         pedido.setUtilidadBruta(subtotal - costoTotalProductos);
         pedido.setEmpresa(empresa);
 
+        pedido.setClienteTel(pedidoRepository.telefonoClienteVisible(usuario, empresaId));
+
         Pedido saved = pedidoRepository.save(pedido);
         Hibernate.initialize(saved.getItems());
         // SEC-09: si nace ya pagada (método manual), deja el Pago manual que habilita el despacho.

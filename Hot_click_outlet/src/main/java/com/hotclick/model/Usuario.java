@@ -247,6 +247,10 @@ public class Usuario extends BaseEntity {
     public String getFotoPerfilUrl() { return fotoPerfilUrl; }
     public void setFotoPerfilUrl(String fotoPerfilUrl) { this.fotoPerfilUrl = fotoPerfilUrl; }
 
+    /** Cuenta creada por una compra sin sesión y sin login social: una por correo, compartida entre negocios. */
+    public boolean esInvitadoSinLoginSocial() {
+        return clerkUserId == null && identificacion != null && identificacion.startsWith("GUEST-");
+    }
     public String getClerkUserId() { return clerkUserId; }
     public void setClerkUserId(String clerkUserId) { this.clerkUserId = clerkUserId; }
 
