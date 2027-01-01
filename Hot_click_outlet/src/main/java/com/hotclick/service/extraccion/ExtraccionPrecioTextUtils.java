@@ -19,7 +19,8 @@ final class ExtraccionPrecioTextUtils {
 
     static Integer parsearPrecio(String texto) {
         if (texto == null) return null;
-        Matcher m = GRUPO_NUMERICO.matcher(texto);
+        // "1 299,99": el espacio entre grupos de tres cifras es separador de miles.
+        Matcher m = GRUPO_NUMERICO.matcher(texto.replaceAll("(?<=\\d)[\\s\\u00A0\\u202F](?=\\d{3}(?!\\d))", ""));
         if (!m.find()) return null;
         // Se toma el primer monto (soporta rangos "12.99 - 24.99") en vez de juntar todos los números.
         String grupo = m.group();

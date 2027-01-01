@@ -84,6 +84,13 @@ class ExtraccionPrecioTextoTest {
     }
 
     @Test
+    void espacioComoSeparadorDeMiles() {
+        assertEquals(1299, p("1 299,99"));
+        assertEquals(1299, p("$1\u00A0299.99"));
+        assertEquals(12, p("$12.99 - $24.99"));
+    }
+
+    @Test
     void numeroEnorme() {
         assertNull(p("99999999999999999999999"));
     }
