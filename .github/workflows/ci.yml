@@ -577,6 +577,10 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: Hot_click_outlet/frontend
 
+      - name: Lint (lista cerrada de archivos ya limpios)
+        run: pnpm lint:ci
+        working-directory: Hot_click_outlet/frontend
+
       - name: Unit tests (Vitest)
         run: pnpm test:cobertura
         working-directory: Hot_click_outlet/frontend

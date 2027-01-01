@@ -53,6 +53,7 @@ class VentaUltimoMovimientoTest {
     private static final String NUMERO_PEDIDO = "HC-20261228-TEST0001";
 
     @Mock private PedidoService pedidoService;
+    @Mock private com.hotclick.repository.PedidoRepository pedidoRepository;
     @Mock private StockService stockService;
     @Mock private ProductoRepository productoRepository;
     @Mock private BodegaRepository bodegaRepository;

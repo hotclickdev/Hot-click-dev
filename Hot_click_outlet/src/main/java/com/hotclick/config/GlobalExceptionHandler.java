@@ -308,7 +308,6 @@ public class GlobalExceptionHandler {
             return ResponseEntity.badRequest().body(ResponseDTO.error(com.hotclick.utils.ErrorPublico.mensaje(ex)));
         }
         registrarNoManejada("Unhandled state", ex);
-        Sentry.captureException(ex);
         return ResponseEntity.internalServerError()
                 .body(ResponseDTO.error("Error interno del servidor"));
     }
@@ -384,12 +383,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ResponseDTO> handleGeneral(Exception ex) {
         registrarNoManejada("Unhandled exception", ex);
-        Sentry.captureException(ex);
         return ResponseEntity.internalServerError()
                 .body(ResponseDTO.error("Error interno del servidor"));
     }
 
-    /** Los errores de base traen datos de la fila en el mensaje: de esos solo se registran las clases y el stack. */
+    /**
+     * Los errores de base traen datos de la fila en el mensaje: de esos solo se registran las clases y el stack.
+     * El log.error ya llega a Sentry: no agregar {@code captureException} con la excepción original, porque sale
+     * un segundo evento y sin sanear.
+     */
     private static void registrarNoManejada(String titulo, Exception ex) {
         String clase = ex.getClass().getSimpleName();
         if (vieneDeLaBase(ex)) {

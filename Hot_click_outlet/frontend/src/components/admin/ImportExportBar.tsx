@@ -17,7 +17,7 @@ export default function ImportExportBar({
   exportOnly = false,
   label,
 }: ImportExportBarProps) {
-  const bar = useImportExportBar({
+  const { fileRef, ...bar } = useImportExportBar({
     data,
     columns,
     filename,
@@ -35,7 +35,7 @@ export default function ImportExportBar({
         {!exportOnly && (
           <>
             <button type="button"
-              onClick={() => bar.fileRef.current?.click()}
+              onClick={() => fileRef.current?.click()}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hc-surface-2)] hover:bg-[var(--hc-surface-3)] text-xs font-medium transition-colors"
               style={{ border: '1px solid var(--hc-border)', color: 'var(--hc-text)' }}
               title="Importar CSV o Excel"
@@ -59,7 +59,7 @@ export default function ImportExportBar({
               {bar.t('importExport.template')}
             </button>
             <input
-              ref={bar.fileRef}
+              ref={fileRef}
               type="file"
               accept=".csv,.xlsx,.xls"
               className="hidden"

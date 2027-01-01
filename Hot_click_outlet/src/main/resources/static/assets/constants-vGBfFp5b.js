@@ -1,0 +1,1 @@
+import{F as e}from"./arranque-BX5vKnDA.js";var t=e;export{t};

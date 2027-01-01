@@ -11,6 +11,7 @@ en el servidor (nunca en el repo ni en chats). Sin ellas, la app arranca igual y
 | `SENTRY_ENVIRONMENT` | Etiqueta del entorno (opcional) | `production` | — |
 | `TELEGRAM_BOT_TOKEN` | Token del bot de alertas internas que **ya existe** | vacío | Telegram no envía; log `warn` sin datos |
 | `TELEGRAM_CHAT_ID` | Chat/canal donde llegan las alertas | vacío | Telegram no envía; log `warn` sin datos |
+| `SENTRY_WEBHOOK_SECRET` | Client Secret de la integración de Sentry que avisa a `/api/webhooks/sentry` (opcional) | vacío | los avisos de Sentry no llegan a Telegram |
 | `ONVO_WEBHOOK_401_UMBRAL` | Alerta si hay más de N 401 del webhook ONVO en la ventana | `0` (apagado) | sin alerta de secret inválido |
 | `ONVO_WEBHOOK_401_VENTANA_MIN` | Ventana en minutos del conteo anterior (opcional) | `10` | — |
 | `ONVO_PENDIENTE_MINUTOS` | Minutos para avisar pedidos ONVO pendientes (opcional) | `30` | — |
@@ -27,6 +28,24 @@ Referencias: `application.properties` (bloques SENTRY y TELEGRAM — Alertas ope
 1. Cargar `SENTRY_DSN`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en el entorno del servicio.
 2. Cargar `ONVO_WEBHOOK_401_UMBRAL=5` y `ONVO_WEBHOOK_401_VENTANA_MIN=10` (ver abajo).
 3. Reiniciar el servicio. Para apagar, vaciar la variable y reiniciar.
+
+## Alertas dentro de Sentry
+Se crean a mano en el proyecto de Sentry, filtradas por `environment:production`. Antes de darlas por hechas,
+confirmar que el plan de la cuenta ofrezca cada opción.
+
+| Alerta | Condición | Canal |
+|---|---|---|
+| Error nuevo | se crea un issue | correo, al momento |
+| Regresión | un issue resuelto vuelve | correo |
+| Pagos | issue nuevo o repetido con texto `[ALERTA-` | correo, al momento |
+| Pico | un issue con más de 10 eventos en 1 h | correo |
+| Cupo | avisos de consumo de la cuenta | correo |
+
+Telegram (opcional): integración interna en Sentry con webhook a `/api/webhooks/sentry` del dominio del sitio,
+evento "issue created"; su Client Secret va en `SENTRY_WEBHOOK_SECRET`.
+
+Rutina diaria: revisar los issues sin resolver de las últimas 24 h; cada uno se arregla, se ignora con motivo
+o se anota.
 
 ## Valor aprobado para la alerta de 401 del webhook ONVO
 Cargar en staging y producción: `ONVO_WEBHOOK_401_UMBRAL=5` y `ONVO_WEBHOOK_401_VENTANA_MIN=10`.

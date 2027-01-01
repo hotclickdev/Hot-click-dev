@@ -241,14 +241,16 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             return;
         }
         boolean soloLectura = !jwtUtil.isImpersonationWriteMode(jwt);
+        // Lo que se anota (auditoría y log) va sin el token; las reglas de arriba y de abajo usan la ruta real.
+        String rutaRegistro = RutaLogSegura.enmascarar(ruta);
         if (soloLectura || RUTAS_CUENTA_PROPIA_SOPORTE.matcher(ruta).matches()) {
             try {
                 auditoriaAdminRegistroService.registrarEscrituraImpersonacion(
                     jwtUtil.extractAdminOriginalId(jwt), jwtUtil.extractAdminOriginalCorreo(jwt),
-                    jwtUtil.extractEmpresaId(jwt), request.getMethod(), ruta, HttpServletResponse.SC_FORBIDDEN,
+                    jwtUtil.extractEmpresaId(jwt), request.getMethod(), rutaRegistro, HttpServletResponse.SC_FORBIDDEN,
                     "IMPERSONACION_ESCRITURA_RECHAZADA", jwtUtil.extractSesionSoporte(jwt), null);
             } catch (Exception ae) {
-                log.error("[impersonacion] no se pudo auditar el rechazo {} {}: {}", request.getMethod(), ruta, ae.toString());
+                log.error("[impersonacion] no se pudo auditar el rechazo {} {}: {}", request.getMethod(), rutaRegistro, ae.toString());
             }
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setCharacterEncoding("UTF-8");
@@ -262,10 +264,10 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         try {
             auditoriaAdminRegistroService.registrarEscrituraImpersonacion(
                 jwtUtil.extractAdminOriginalId(jwt), jwtUtil.extractAdminOriginalCorreo(jwt),
-                jwtUtil.extractEmpresaId(jwt), request.getMethod(), ruta, HttpServletResponse.SC_ACCEPTED,
+                jwtUtil.extractEmpresaId(jwt), request.getMethod(), rutaRegistro, HttpServletResponse.SC_ACCEPTED,
                 "IMPERSONACION_INTENTO", jwtUtil.extractSesionSoporte(jwt), jwtUtil.extractMotivoEscritura(jwt));
         } catch (Exception ae) {
-            log.error("[impersonacion] sin auditoría no se escribe {} {}: {}", request.getMethod(), ruta, ae.toString());
+            log.error("[impersonacion] sin auditoría no se escribe {} {}: {}", request.getMethod(), rutaRegistro, ae.toString());
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             response.setCharacterEncoding("UTF-8");
             response.setContentType("application/json");
@@ -278,10 +280,10 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             try {
                 auditoriaAdminRegistroService.registrarEscrituraImpersonacion(
                     jwtUtil.extractAdminOriginalId(jwt), jwtUtil.extractAdminOriginalCorreo(jwt),
-                    jwtUtil.extractEmpresaId(jwt), request.getMethod(), ruta, response.getStatus(),
+                    jwtUtil.extractEmpresaId(jwt), request.getMethod(), rutaRegistro, response.getStatus(),
                     "IMPERSONACION_ESCRITURA", jwtUtil.extractSesionSoporte(jwt), jwtUtil.extractMotivoEscritura(jwt));
             } catch (Exception ae) {
-                log.error("[impersonacion] no se pudo auditar {} {}: {}", request.getMethod(), ruta, ae.toString());
+                log.error("[impersonacion] no se pudo auditar {} {}: {}", request.getMethod(), rutaRegistro, ae.toString());
             }
         }
     }
