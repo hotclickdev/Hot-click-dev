@@ -57,7 +57,7 @@
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
-                <version>1.85</version>
+                <version>1.87</version>
             </dependency>
             <!-- jackson-databind y jackson-dataformat-cbor ya no se fijan sueltos: los gestiona
                  jackson-bom.version (2.21.7, ver properties). 2.21.7 tambien cubre los advisories de
