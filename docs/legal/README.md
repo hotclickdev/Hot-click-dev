@@ -2,7 +2,7 @@
 
 Expediente jurídico completo de la plataforma HotClick conforme a la Ley N.° 8968 y la normativa de la PRODHAB. Todos los documentos están redactados en estilo formal abogado con cláusulas numeradas.
 
-**Fecha de vigencia:** 5 de junio de 2025
+**Versión vigente de Términos, Devoluciones y Privacidad desde:** 19 de diciembre de 2026
 **Correo legal:** <hotclick.cr@gmail.com>
 
 ---
@@ -52,10 +52,10 @@ Cada aceptación se registra en `hot_click_consentimiento_log_tb` con:
 
 ---
 
-## Próximo paso legal
+## Base de datos y tratamiento
 
-Inscripción formal de la base de datos ante la **PRODHAB** declarando:
-- Titular responsable: HotClick
-- Finalidad: comercio electrónico
-- Transferencia necesaria a vendedores para logística de entrega
-- Medidas de seguridad implementadas
+- Responsable: HotClick (sitio hotclick.lat).
+- Finalidad: comercio electrónico (cuenta, compra, entrega, facturación, garantía).
+- Entrega necesaria de datos de contacto y entrega al vendedor que despacha el pedido.
+- Proveedores tecnológicos, incluidos los que operan fuera de Costa Rica, informados en la Política de Privacidad con consentimiento expreso.
+- Medidas de seguridad descritas en la Política de Privacidad, sección IX.
