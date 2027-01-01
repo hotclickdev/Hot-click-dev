@@ -80,8 +80,10 @@ public class PaymentService {
         String provider = checkoutValidator.resolveProvider(req, providerFactory);
         String emailEfectivo = checkoutValidator.resolveEffectiveEmail(correoUsuario, req);
         Usuario usuario = guestUserResolver.resolve(emailEfectivo, req.getGuestPhone());
-        if (!esInvitado(correoUsuario)) req.setGuestName(null);
-        else if (req.getGuestName() == null) req.setGuestName("Invitado");
+        if (!esInvitado(correoUsuario)) {
+            req.setGuestName(null);
+            req.setGuestPhone(usuario.getTelefono()); // con sesión, el contacto del pedido es el de la cuenta
+        } else if (req.getGuestName() == null) req.setGuestName("Invitado");
 
         Bodega bodegaDefault = checkoutValidator.resolverBodegaDefault(req.getBodegaId());
 

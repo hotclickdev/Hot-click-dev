@@ -40,6 +40,7 @@ public class VentaService {
     @Autowired private MovimientoStockRepository   movimientoStockRepository;
     @Autowired private EmpresaRepository           empresaRepository;
     @Autowired private CrmAccessGuard              crmAccessGuard;
+    @Autowired private com.hotclick.repository.PedidoRepository pedidoRepository;
 
     /**
      * Crea una venta validando y descontando stock con bloqueo pesimista (SELECT FOR UPDATE).
@@ -143,6 +144,7 @@ public class VentaService {
             pedido.setOrigen(origen.codigo());
         }
 
+        pedido.setClienteTel(pedidoRepository.telefonoClienteVisible(usuario, empresaId));
         Pedido nuevo = pedidoService.crearPedido(pedido);
 
         // Ahora que tenemos el número de pedido real, actualizamos la referencia en los movimientos

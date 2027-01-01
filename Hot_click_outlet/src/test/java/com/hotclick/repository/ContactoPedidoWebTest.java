@@ -77,7 +77,6 @@ class ContactoPedidoWebTest {
         String json = new ObjectMapper().findAndRegisterModules().writeValueAsString(p);
 
         assertThat(json).contains("Nombre escrito", "70000000").doesNotContain("ApellidoCuenta", "61111111", "62222222");
-        assertThat(p.telefonoContacto()).isEqualTo("70000000");
     }
 
     @Test
@@ -90,11 +89,11 @@ class ContactoPedidoWebTest {
         String json = new ObjectMapper().findAndRegisterModules().writeValueAsString(manual);
 
         assertThat(json).doesNotContain("61111111", "62222222");
-        assertThat(manual.telefonoContacto()).isNull();
 
-        Pedido conSesion = new Pedido(); // web sin nombre: compra con sesión, el negocio necesita el teléfono
-        conSesion.setUsuarioFinal(invitado);
-        assertThat(conSesion.telefonoContacto()).isEqualTo("61111111");
+        Pedido sinContacto = new Pedido(); // web sin nombre ni teléfono: por defecto tampoco sale lo de la cuenta
+        sinContacto.setUsuarioFinal(usuario("REG-9", "nueve@example.test"));
+        assertThat(new ObjectMapper().findAndRegisterModules().writeValueAsString(sinContacto))
+            .doesNotContain("61111111", "62222222", "ApellidoCuenta");
     }
 
     private Usuario usuario(String identificacion, String correo) {

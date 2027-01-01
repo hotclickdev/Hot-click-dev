@@ -73,6 +73,7 @@ public class PedidoController {
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
     @Autowired private DespachoPaqueteService despachoPaqueteService;
     @Autowired private com.hotclick.security.RateLimiter rateLimiter;
+    @Autowired private com.hotclick.repository.PedidoRepository pedidoRepository;
 
     @PostMapping("/manual")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
@@ -149,10 +150,12 @@ public class PedidoController {
         pedido.setCostoEnvio(solicitud.costoEnvio() != null ? solicitud.costoEnvio() : 0);
         pedido.setNotas(solicitud.notas());
         pedido.setClienteNombre(solicitud.clienteNombre());
-        pedido.setClienteTel(solicitud.clienteTel());
         pedido.setDireccionEntrega(solicitud.direccionEntrega());
         pedido.setFechaEntregaEstimada(solicitud.fechaEntregaEstimada());
-        pedido.setUsuarioFinal(clienteDelNegocio(solicitud.usuarioFinal(), empresaId));
+        Usuario cliente = clienteDelNegocio(solicitud.usuarioFinal(), empresaId);
+        pedido.setUsuarioFinal(cliente);
+        pedido.setClienteTel(cliente != null ? pedidoRepository.telefonoClienteVisible(cliente, empresaId) : null);
+        if (solicitud.clienteTel() != null) pedido.setClienteTel(solicitud.clienteTel());
         pedido.setBodega(bodegaDelNegocio(solicitud.bodega(), empresaId));
         if (solicitud.items() != null) {
             for (CrearPedidoRequest.Item linea : solicitud.items()) {

@@ -26,7 +26,8 @@ public class UsuarioContactoSerializer extends StdSerializer<Usuario> {
             gen.writeEndObject();
             return;
         }
-        if (gen.currentValue() instanceof com.hotclick.model.Pedido p && p.ocultaContactoDeCuenta()) {
+        // En un pedido el negocio ve el contacto guardado en el pedido, nunca el de la cuenta.
+        if (gen.currentValue() instanceof com.hotclick.model.Pedido p) {
             gen.writeStartObject();
             gen.writeObjectField("id", u.getId());
             gen.writeObjectField("nombre", p.nombreComprador());
