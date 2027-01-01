@@ -29,7 +29,8 @@ ENV CHROME_BIN=/usr/bin/chromium-browser \
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 WORKDIR /app
 COPY --from=builder /build/target/*.jar app.jar
-RUN chown appuser:appgroup app.jar
+# El jar queda de root y sin permiso de escritura para appuser: la app lo lee, no puede reemplazarlo.
+RUN chmod 0444 app.jar
 USER appuser
 EXPOSE 8080
 # Flags JVM: heap por porcentaje del límite del contenedor (60 % = 1,2 GB con mem_limit 2g; deja el resto para

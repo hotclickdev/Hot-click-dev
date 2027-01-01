@@ -74,6 +74,7 @@ function ItemFila({ children, className }: { children: ReactNode; className?: st
   return (
     <ItemListaStagger className={className}>
       <motion.div
+        tabIndex={-1}
         whileHover={reduced ? undefined : { x: 3 }}
         whileTap={reduced ? undefined : { scale: 0.99 }}
         transition={{ duration: 0.18, ease: EASE_PREMIUM }}

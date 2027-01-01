@@ -22,6 +22,9 @@ public interface MiembroEmpresaRepository extends JpaRepository<MiembroEmpresa, 
 
     Optional<MiembroEmpresa> findByUsuarioIdAndEmpresaId(Long usuarioId, Long empresaId);
 
+    /** Todas las filas del negocio, activas o no. */
+    List<MiembroEmpresa> findByEmpresaId(Long empresaId);
+
     Optional<MiembroEmpresa> findByUsuarioIdAndEmpresaIdAndEstado(Long usuarioId, Long empresaId, Integer estado);
 
     boolean existsByUsuarioIdAndEstado(Long usuarioId, Integer estado);

@@ -77,6 +77,7 @@ public class NegocioEmailBuilder {
                                          String nombreEmpresa, boolean cuentaNueva, String token) {
         String rolLabel = switch (rolEnEmpresa) {
             // Mismos nombres y alcances que la pantalla «Mi Equipo» (claves equipoRoles.* del frontend).
+            case "PROPIETARIO" -> "Dueño: maneja todo el negocio, el plan, el dinero, los datos fiscales y el equipo";
             case "EDITOR" -> "Empleado: vende en la caja, atiende pedidos y maneja productos y stock";
             case "LECTOR" -> "Empleado · solo lectura: mira pedidos, productos y stock sin cambiar nada";
             case "ADMIN"  -> "Empleado · administrador: lo mismo que un Empleado y además cambia la visibilidad de la tienda";

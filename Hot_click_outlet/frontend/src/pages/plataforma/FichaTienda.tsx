@@ -7,6 +7,7 @@ import useAuthStore from '@/store/authStore'
 import { filasDe, texto, type Fila } from './normalizar'
 import { DialogoVerComo } from './DialogoVerComo'
 import { CambioPlan } from './CambioPlan'
+import { PanelEquipo } from './PanelEquipo'
 import { NotaNegocio } from './NotaNegocio'
 import FiscalVerificacion from './FiscalVerificacion'
 import ComisionOnvoPanel from './ComisionOnvoPanel'
@@ -89,7 +90,8 @@ function Cuerpo({ id, fila, onCambio }: { id: string; fila: Fila; onCambio: () =
       {bloque === 'historia' && <Historia id={id} />}
       {bloque === 'membresia' && <Membresia id={id} />}
       {bloque === 'sancion' && <Sancion id={id} />}
-      {bloque !== 'historia' && bloque !== 'membresia' && bloque !== 'sancion' && bloque !== 'fiscal' && <Bloque id={id} bloque={bloque} />}
+      {bloque === 'equipo' && esAdmin && <PanelEquipo id={id} />}
+      {!(bloque === 'equipo' && esAdmin) && bloque !== 'historia' && bloque !== 'membresia' && bloque !== 'sancion' && bloque !== 'fiscal' && <Bloque id={id} bloque={bloque} />}
     </div>
   )
 }

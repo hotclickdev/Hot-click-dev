@@ -7079,6 +7079,35 @@
     "seoTitulo": "{{name}}: produtos de negócios da Costa Rica | HotClick",
     "seoDescripcion": "Produtos e negócios da Costa Rica para a ocasião \"{{name}}\", com pagamento por cartão, SINPE Móvil ou WhatsApp."
   },
+  "equipoConsola": {
+    "titulo": "Dono e equipe",
+    "detalle": "Cada mudança pede um motivo e fica no histórico do negócio.",
+    "sinDueno": "Este negócio não tem um dono registrado na equipe. Indique quem é.",
+    "errorCarga": "Não foi possível carregar a equipe.",
+    "rolDe": "Função de {{nombre}}",
+    "hacerDueno": "Tornar dono",
+    "quitar": "Remover",
+    "invitarTitulo": "Adicionar uma pessoa",
+    "invitarDetalle": "A pessoa recebe um e-mail e entra no negócio quando aceitar. Se você escolher Dono, o dono atual continua até lá.",
+    "nombre": "Nome",
+    "correo": "E-mail",
+    "rol": "Função",
+    "invitar": "Convidar",
+    "confirmarTitulo": "Confirmar mudança",
+    "confirmar": {
+      "dueno": "{{nombre}} vai ser a pessoa dona do negócio. Quem é dono agora fica como administrador da equipe.",
+      "rol": "{{nombre}} passa a ter a função \"{{rol}}\".",
+      "quitar": "{{nombre}} sai da equipe e perde o acesso na hora.",
+      "invitar": "Vamos convidar {{nombre}} com a função \"{{rol}}\".",
+      "invitarDueno": "Vamos convidar {{nombre}} como dono. Quando aceitar, o dono atual fica como administrador da equipe. Se já for da equipe, a mudança é feita agora."
+    },
+    "motivo": "Motivo (mínimo de {{min}} letras)",
+    "confirmarBoton": "Confirmar",
+    "cancelar": "Cancelar",
+    "guardado": "Mudança salva.",
+    "invitado": "Pronto. Se a pessoa não era da equipe, a mudança vale quando ela aceitar o convite.",
+    "errorGuardar": "Não foi possível salvar a mudança. Tente de novo."
+  },
   "ocasionesAdmin": {
     "titulo": "Ocasiões de um produto",
     "detalle": "Só o administrador altera as ocasiões. No máximo {{max}} por produto; sem nenhuma, o produto não aparece nas páginas de ocasião.",

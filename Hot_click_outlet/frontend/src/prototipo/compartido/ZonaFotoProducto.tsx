@@ -108,6 +108,9 @@ export default function ZonaFotoProducto({
         type="file"
         accept={ACCEPT_FOTO_PRODUCTO}
         className="sr-only"
+        // El control de teclado es el botón de abajo: el campo oculto no debe recibir Tab (no tiene nombre ni foco visible).
+        tabIndex={-1}
+        aria-hidden="true"
         disabled={subiendo}
         onChange={(e) => void subir(e.target.files?.[0])}
       />
