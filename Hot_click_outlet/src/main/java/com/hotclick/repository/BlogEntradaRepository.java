@@ -10,6 +10,9 @@ import java.util.Optional;
 public interface BlogEntradaRepository extends JpaRepository<BlogEntrada, Long> {
     List<BlogEntrada> findByPublicadoTrueAndEstadoOrderByFechaPublicacionDesc(Integer estado);
     List<BlogEntrada> findAllByOrderByFechaCreacionDesc();
-    List<BlogEntrada> findTop100ByOrderByFechaCreacionDesc();
+    List<BlogEntrada> findTop100ByEstadoOrderByFechaCreacionDesc(Integer estado);
     Optional<BlogEntrada> findBySlug(String slug);
+    Optional<BlogEntrada> findBySlugAndEstado(String slug, Integer estado);
+    boolean existsBySlug(String slug);
+    boolean existsBySlugAndIdNot(String slug, Long id);
 }
