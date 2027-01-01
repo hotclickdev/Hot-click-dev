@@ -42,13 +42,13 @@ class PedidoDetailMapperClienteTest {
     }
 
     @Test
-    void sinDatosDeInvitadoUsaLaCuenta() {
+    void sinDatosEnElPedidoElNombreEsElDeLaCuentaYElTelefonoNoSale() {
         Usuario u = new Usuario();
         u.setNombre("Luis");
         u.setTelefono("00000008");
         Pedido p = new Pedido();
         p.setUsuarioFinal(u);
         assertThat(PedidoDetailMapper.nombreCliente(p)).isEqualTo("Luis");
-        assertThat(PedidoDetailMapper.telefonoCliente(p)).isEqualTo("00000008");
+        assertThat(PedidoDetailMapper.telefonoCliente(p)).isEmpty();
     }
 }

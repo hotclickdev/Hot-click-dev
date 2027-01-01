@@ -4,14 +4,27 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+/**
+ * {@code @DynamicUpdate}: una cuenta cargada en la transacción actual solo reescribe las columnas que cambió. Para
+ * las copias separadas (leídas antes y guardadas enteras después) ver {@link #noRetrocederAccesoUsado()}.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "hot_click_usuario_tb")
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Usuario extends BaseEntity {
+
+    /** Cantidad de códigos de recuperación que se generan juntos (ver {@code TwoFactorService}). */
+    private static final int CODIGOS_POR_TANDA = 8;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -151,6 +164,59 @@ public class Usuario extends BaseEntity {
     )
     private List<Rol> roles = new ArrayList<>();
 
+    // ── Estado de acceso tal como está en la fila (no se persiste ni se serializa) ──
+    @Transient private String secretoEnFila;
+    @Transient private String codigoUsadoEnFila;
+    @Transient private LocalDateTime usadoEnFila;
+    @Transient private String recuperacionEnFila;
+
+    @PostLoad
+    @PostPersist
+    @PostUpdate
+    void recordarAccesoEnFila() {
+        secretoEnFila = twoFactorSecret;
+        codigoUsadoEnFila = totpLastUsedOtp;
+        usadoEnFila = totpLastUsedAt;
+        recuperacionEnFila = recoveryCodes;
+    }
+
+    /**
+     * Guardar una copia separada reescribe todas las columnas. Al hacer merge, Hibernate carga la fila (y ahí corre
+     * {@link #recordarAccesoEnFila()}), copia la copia vieja encima y antes del UPDATE llega acá: el registro del
+     * último código usado no retrocede y la lista de recuperación no recupera códigos ya gastados. Borrarlos a
+     * propósito (quitar la app: el secreto queda en null) y generar una tanda nueva siguen funcionando.
+     */
+    @PreUpdate
+    void noRetrocederAccesoUsado() {
+        if (usoRetrocede()) {
+            totpLastUsedOtp = codigoUsadoEnFila;
+            totpLastUsedAt = usadoEnFila;
+        }
+        if (vuelvenCodigosGastados()) recoveryCodes = recuperacionEnFila;
+    }
+
+    private boolean usoRetrocede() {
+        if (usadoEnFila == null) return false;
+        if (totpLastUsedAt != null) return totpLastUsedAt.isBefore(usadoEnFila);
+        return twoFactorSecret != null && Objects.equals(twoFactorSecret, secretoEnFila);
+    }
+
+    /** Una tanda nueva no comparte códigos con la anterior: si trae todos los que quedaban y más, es una copia vieja. */
+    private boolean vuelvenCodigosGastados() {
+        if (recuperacionEnFila == null || recoveryCodes == null) return false;
+        Set<String> quedaban = codigosDe(recuperacionEnFila);
+        Set<String> llegan = codigosDe(recoveryCodes);
+        if (quedaban.isEmpty()) return !llegan.isEmpty() && llegan.size() < CODIGOS_POR_TANDA;
+        return llegan.size() > quedaban.size() && llegan.containsAll(quedaban);
+    }
+
+    private static Set<String> codigosDe(String json) {
+        return Arrays.stream(json.replace("[", "").replace("]", "").replace("\"", "").split(","))
+            .map(String::trim)
+            .filter(c -> !c.isEmpty())
+            .collect(Collectors.toSet());
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -181,6 +247,10 @@ public class Usuario extends BaseEntity {
     public String getFotoPerfilUrl() { return fotoPerfilUrl; }
     public void setFotoPerfilUrl(String fotoPerfilUrl) { this.fotoPerfilUrl = fotoPerfilUrl; }
 
+    /** Cuenta creada por una compra sin sesión y sin login social: una por correo, compartida entre negocios. */
+    public boolean esInvitadoSinLoginSocial() {
+        return clerkUserId == null && identificacion != null && identificacion.startsWith("GUEST-");
+    }
     public String getClerkUserId() { return clerkUserId; }
     public void setClerkUserId(String clerkUserId) { this.clerkUserId = clerkUserId; }
 

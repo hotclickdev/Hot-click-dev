@@ -11,9 +11,17 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -131,6 +139,55 @@ class StockSseRegistryTest {
             .andExpect(status().isServiceUnavailable())
             .andExpect(header().string("Retry-After", "60"))
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    @DisplayName("altas simultáneas al mismo producto: entran exactamente las del tope")
+    void altasSimultaneasMismoProducto() throws Exception {
+        int aceptadas = registrarALaVez(20, 5, (hilo, n) -> registry.register(1L, 100L));
+
+        assertThat(aceptadas).isEqualTo(StockSseRegistry.MAX_CONNECTIONS_PER_PRODUCT);
+        assertThat(activas()).isEqualTo(StockSseRegistry.MAX_CONNECTIONS_PER_PRODUCT);
+        assertThat(registry.suscriptores(1L, 100L)).hasSize(StockSseRegistry.MAX_CONNECTIONS_PER_PRODUCT);
+    }
+
+    @Test
+    @DisplayName("altas simultáneas a productos distintos: el tope total no se supera")
+    void altasSimultaneasTopeTotal() throws Exception {
+        int aceptadas = registrarALaVez(20, 40, (hilo, n) -> registry.register((long) hilo, (long) n));
+
+        assertThat(aceptadas).isEqualTo(StockSseRegistry.MAX_TOTAL_CONNECTIONS);
+        assertThat(activas()).isEqualTo(StockSseRegistry.MAX_TOTAL_CONNECTIONS);
+    }
+
+    /** Cada hilo intenta {@code porHilo} altas tras una salida común; devuelve cuántas se aceptaron. */
+    private int registrarALaVez(int hilos, int porHilo, BiConsumer<Integer, Integer> alta) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(hilos);
+        CountDownLatch salida = new CountDownLatch(1);
+        AtomicInteger aceptadas = new AtomicInteger();
+        try {
+            List<Future<Void>> pendientes = new ArrayList<>();
+            for (int i = 0; i < hilos; i++) {
+                int hilo = i;
+                pendientes.add(pool.submit(() -> {
+                    assertThat(salida.await(10, TimeUnit.SECONDS)).as("arranque común").isTrue();
+                    for (int n = 0; n < porHilo; n++) {
+                        try {
+                            alta.accept(hilo, n);
+                            aceptadas.incrementAndGet();
+                        } catch (StockSseRegistry.LimiteConexionesException lleno) {
+                            // Rechazo esperado al llegar al tope.
+                        }
+                    }
+                    return null;
+                }));
+            }
+            salida.countDown();
+            for (Future<Void> f : pendientes) f.get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+        return aceptadas.get();
     }
 
     private int activas() {

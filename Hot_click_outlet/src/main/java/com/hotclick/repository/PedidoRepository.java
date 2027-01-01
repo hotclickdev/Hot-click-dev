@@ -124,8 +124,25 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     Optional<Pedido> findByIdWithDetails(@Param("id") Long id);
 
     /** F29 CRM tenant check — verifica si un cliente tiene pedidos en una empresa específica. */
-    @Query("SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END FROM Pedido p WHERE p.usuarioFinal.id = :usuarioFinalId AND p.empresa.id = :empresaId")
+    @Query("SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END FROM Pedido p WHERE p.usuarioFinal.id = :usuarioFinalId AND p.empresa.id = :empresaId AND (p.origen IS NULL OR p.origen <> 'ONLINE' OR p.clienteNombre IS NULL OR (p.usuarioFinal.identificacion LIKE 'GUEST-%' AND p.usuarioFinal.clerkUserId IS NULL))")
     boolean existsByUsuarioFinalIdAndEmpresaId(@Param("usuarioFinalId") Long usuarioFinalId, @Param("empresaId") Long empresaId);
+
+    @Query("SELECT p.clienteTel FROM Pedido p WHERE p.usuarioFinal.id = :usuarioId AND p.empresa.id = :empresaId "
+        + "AND p.clienteTel IS NOT NULL ORDER BY p.fechaPedido DESC")
+    List<String> telefonosEscritos(@Param("usuarioId") Long usuarioId, @Param("empresaId") Long empresaId,
+                                   org.springframework.data.domain.Pageable pageable);
+
+    /**
+     * Teléfono de un cliente que puede ver el negocio. La cuenta de invitado es una sola por correo y la comparten
+     * los negocios, así que cada uno ve el escrito en sus propios pedidos. Sin negocio (ADMIN), el de la cuenta.
+     */
+    default String telefonoClienteVisible(com.hotclick.model.Usuario u, Long empresaId) {
+        if (empresaId == null || !u.esInvitadoSinLoginSocial()) {
+            return u.getTelefono();
+        }
+        return telefonosEscritos(u.getId(), empresaId, org.springframework.data.domain.PageRequest.of(0, 1))
+            .stream().findFirst().orElse(null);
+    }
 
     Page<Pedido> findByUsuarioFinalIdOrderByFechaPedidoDesc(Long usuarioId, Pageable pageable);
 

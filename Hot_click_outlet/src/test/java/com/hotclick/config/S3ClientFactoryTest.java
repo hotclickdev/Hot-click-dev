@@ -4,7 +4,10 @@ import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
@@ -14,6 +17,9 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 class S3ClientFactoryTest {
 
@@ -76,6 +82,14 @@ class S3ClientFactoryTest {
         URI p = presign(S3ClientFactory.presigner("us-ashburn-1", OCI, "false", CREDS));
         assertThat(p.getHost()).startsWith("bkt.");
         assertThat(p.getPath()).isEqualTo("/a/b.jpg");
+    }
+
+    @Test
+    void conEndpointLosChecksumsSonSoloLosObligatorios() {
+        S3ClientBuilder builder = mock(S3ClientBuilder.class, RETURNS_SELF);
+        S3ClientFactory.checksumsSoloObligatorios(builder);
+        verify(builder).requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED);
+        verify(builder).responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED);
     }
 
     @Test

@@ -43,13 +43,6 @@ class V243TelegramPedidoCompradorMigrationTest {
         }
     }
 
-    @Test
-    @DisplayName("Actualizado.sql lleva el mismo bloque V243")
-    void actualizadoLoLleva() throws Exception {
-        String a = Files.readString(Path.of("Actualizado.sql"));
-        assertThat(a).contains("V243 (23-nov-2026)").contains("uq_pedido_retiro_token").contains("hot_click_pedido_entrega_tb");
-    }
-
     private static Set<String> columnas(Connection c, String tabla) throws Exception {
         Set<String> out = new HashSet<>();
         try (ResultSet rs = c.getMetaData().getColumns(null, null, tabla, null)) {

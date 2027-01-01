@@ -53,6 +53,11 @@ public class ContenidoSubidaService {
         repo.save(new ContenidoSubida(empresaId, clave, ContenidoSubida.VIDEO, ContenidoSubida.RECHAZADA, sha256));
     }
 
+    /** True si este negocio ya tuvo rechazado un video con el mismo contenido. */
+    public boolean videoRechazado(Long empresaId, String sha256) {
+        return repo.existsByEmpresaIdAndSha256AndVeredicto(empresaId, sha256, ContenidoSubida.RECHAZADA);
+    }
+
     @Transactional
     public void registrarImagen(Long empresaId, String url, boolean enRevision) {
         if (url == null || url.length() > 500 || repo.findByClave(url).isPresent()) return;
@@ -78,7 +83,8 @@ public class ContenidoSubidaService {
 
     @Transactional
     public void eliminar(String clave) {
-        repo.findByClave(clave).ifPresent(repo::delete);
+        // Lo rechazado se conserva: es lo que impide volver a subir el mismo archivo.
+        repo.findByClave(clave).filter(s -> !ContenidoSubida.RECHAZADA.equals(s.getVeredicto())).ifPresent(repo::delete);
     }
 
     /** Videos subidos antes de {@code limite} que ningún contenido usa (máximo 100 por pasada). */

@@ -1,5 +1,7 @@
 package com.hotclick.service;
 
+import com.hotclick.service.hacienda.MontoExacto;
+import com.hotclick.controller.crm.CrmAccessGuard;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.VentaRequestDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
@@ -37,6 +39,8 @@ public class VentaService {
     @Autowired private CarritoRepository           carritoRepository;
     @Autowired private MovimientoStockRepository   movimientoStockRepository;
     @Autowired private EmpresaRepository           empresaRepository;
+    @Autowired private CrmAccessGuard              crmAccessGuard;
+    @Autowired private com.hotclick.repository.PedidoRepository pedidoRepository;
 
     /**
      * Crea una venta validando y descontando stock con bloqueo pesimista (SELECT FOR UPDATE).
@@ -58,9 +62,11 @@ public class VentaService {
         }
         Empresa empresa = empresaRepository.findById(empresaId)
             .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Empresa no encontrada", "empresaId=" + empresaId));
+        exigirCarritoDelNegocio(dto.getCarritoId(), empresaId);
 
         boolean desdeCarrito = dto.getCarritoId() != null;
         Usuario usuario      = resolverUsuario(dto, correoOperador);
+        exigirClienteDeLaCartera(dto.getClienteId(), usuario, empresaId);
         Bodega  bodega       = resolverBodega(dto, empresaId);
 
         Pedido pedido = new Pedido();
@@ -103,8 +109,8 @@ public class VentaService {
 
             int precioUnit = producto.getPrecioVenta()  != null ? producto.getPrecioVenta()  : 0;
             int costoUnit  = producto.getPrecioCompra() != null ? producto.getPrecioCompra() : 0;
-            int subItem    = precioUnit * cantidad;
-            int costoItem  = costoUnit  * cantidad;
+            int subItem    = MontoExacto.aInt((long) precioUnit * cantidad);
+            int costoItem  = MontoExacto.aInt((long) costoUnit * cantidad);
 
             PedidoItem item = new PedidoItem();
             item.setPedido(pedido);
@@ -118,14 +124,14 @@ public class VentaService {
             item.setEstado(Constants.ESTADO_ACTIVO);
 
             items.add(item);
-            subtotal += subItem;
-            costo    += costoItem;
+            subtotal = MontoExacto.aInt((long) subtotal + subItem);
+            costo    = MontoExacto.aInt((long) costo + costoItem);
         }
 
         pedido.setSubtotal(subtotal);
         pedido.setCostoTotalProductos(costo);
         pedido.setUtilidadBruta(subtotal - costo);
-        pedido.setTotalPedido(subtotal + costoEnvio);
+        pedido.setTotalPedido(MontoExacto.aInt((long) subtotal + costoEnvio));
         pedido.setMargenGananciaPedido(
             costo > 0
                 ? BigDecimal.valueOf((subtotal - costo) * 100.0 / costo).setScale(2, RoundingMode.HALF_UP)
@@ -138,6 +144,7 @@ public class VentaService {
             pedido.setOrigen(origen.codigo());
         }
 
+        pedido.setClienteTel(pedidoRepository.telefonoClienteVisible(usuario, empresaId));
         Pedido nuevo = pedidoService.crearPedido(pedido);
 
         // Ahora que tenemos el número de pedido real, actualizamos la referencia en los movimientos
@@ -234,6 +241,19 @@ public class VentaService {
         });
     }
 
+    /** El carrito de origen debe existir y ser del negocio; inexistente y ajeno dan el mismo 404. */
+    private void exigirCarritoDelNegocio(Long carritoId, Long empresaId) {
+        if (carritoId == null) return;
+        boolean delNegocio = carritoRepository.findById(carritoId)
+            .map(Carrito::getEmpresa)
+            .map(Empresa::getId)
+            .filter(empresaId::equals)
+            .isPresent();
+        if (!delNegocio) {
+            throw new RecursoNoEncontradoException("Carrito no encontrado");
+        }
+    }
+
     private void convertirCarrito(Long carritoId, String numeroPedido) {
         carritoRepository.findById(carritoId).ifPresent(carrito -> {
             carrito.setEstadoCarrito(Constants.CARRITO_CONVERTIDO);
@@ -252,6 +272,14 @@ public class VentaService {
         }
         return usuarioRepository.findByCorreo(correoOperador)
             .orElseThrow(() -> RecursoNoEncontradoException.conDetalle("Usuario operador no encontrado", "usuario del token sin cuenta (correo omitido)"));
+    }
+
+    /** Misma regla y mismo 404 que la caja: inexistente y de otro negocio responden igual. Mostrador vale en todos. */
+    private void exigirClienteDeLaCartera(Long clienteId, Usuario cliente, Long empresaId) {
+        if (clienteId == null || Constants.ID_USUARIO_MOSTRADOR.equals(clienteId)) return;
+        if (!crmAccessGuard.clientePerteneceAEmpresa(cliente, empresaId)) {
+            throw new RecursoNoEncontradoException("Cliente no encontrado");
+        }
     }
 
     private String resolverMetodoEnvio(VentaRequestDTO dto) {

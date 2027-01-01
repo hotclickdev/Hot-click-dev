@@ -6,7 +6,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { textoConsultasRestantes, type CopilotUso } from './copilot/copilotChatHelpers'
 
 export default function AdminCopilot() {
-  const chat = useCopilotChat()
+  const { bottomRef, textareaRef, ...chat } = useCopilotChat()
   const copilotDeshabilitado = Boolean(chat.uso && !chat.uso.habilitado)
 
   return (
@@ -49,7 +49,7 @@ export default function AdminCopilot() {
           <CopilotMsg rol="assistant" contenido={chat.streamText} streaming />
         )}
 
-        <div ref={chat.bottomRef} />
+        <div ref={bottomRef} />
       </div>
 
       <div className="pt-3 space-y-2" style={{ borderTop: '1px solid var(--hc-border)' }}>
@@ -67,7 +67,7 @@ export default function AdminCopilot() {
         )}
         <form onSubmit={chat.enviar} className="flex gap-2">
           <textarea
-            ref={chat.textareaRef}
+            ref={textareaRef}
             value={chat.input}
             onChange={(e) => chat.setInput(e.target.value)}
             onKeyDown={chat.onKeyDown}

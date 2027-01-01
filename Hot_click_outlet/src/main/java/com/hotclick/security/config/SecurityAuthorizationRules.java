@@ -52,6 +52,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(POST, "/api/equipo-invitaciones/aceptar").authenticated()
             .requestMatchers("/api/auth/**").permitAll()
             .requestMatchers("/api/health").permitAll()
+            // Monitoreo externo: solo dice UP/DOWN de la base, sin datos ni detalles del error
+            .requestMatchers("/api/health/db").permitAll()
             .requestMatchers("/api/webhooks/**").permitAll()
             // Bitácora de consentimiento — público (también lo usan invitados en checkout)
             .requestMatchers(POST, "/api/consentimiento").permitAll()
@@ -121,6 +123,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, "/api/categorias/**").permitAll()
             .requestMatchers(GET, "/api/convenios/publicos").permitAll()
             .requestMatchers(GET, "/api/homepage/publico").permitAll()
+            // Identificación del titular que la ley obliga a publicar en /privacidad y /terminos (solo lectura).
+            .requestMatchers(GET, "/api/legal/titular").permitAll()
             .requestMatchers(GET, "/api/marcas/publicas").permitAll()
             .requestMatchers(GET, "/api/planes").permitAll()
             .requestMatchers(GET, "/api/billing/planes").permitAll()
@@ -238,7 +242,7 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, "/api/cotizaciones/publica/**").permitAll()
             // Hacienda — consulta de contribuyente (pública, sin auth)
             .requestMatchers(GET, "/api/hacienda/contribuyente/**").permitAll()
-            // Proxy de imágenes Supabase — público, sin auth
+            // Proxy de imágenes — público, sin auth
             .requestMatchers(GET, "/api/img").permitAll()
             // Filtro de imágenes: URL estable de una foto en revisión (modo activo). Público, sin datos.
             .requestMatchers(GET, "/api/public/imagenes/*").permitAll()

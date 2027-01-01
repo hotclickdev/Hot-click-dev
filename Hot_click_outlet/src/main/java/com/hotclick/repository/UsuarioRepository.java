@@ -162,7 +162,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     /** F29 — Clientes que han comprado en una empresa específica, o que la empresa registró manualmente (CRM). */
     @Query("SELECT DISTINCT u FROM Usuario u JOIN u.roles r " +
            "WHERE r.nombreRol = 'USUARIO_FINAL' AND u.estado = 1 " +
-           "AND (EXISTS (SELECT p FROM Pedido p WHERE p.usuarioFinal = u AND p.empresa.id = :empresaId) " +
+           "AND (EXISTS (SELECT p FROM Pedido p WHERE p.usuarioFinal = u AND p.empresa.id = :empresaId AND (p.origen IS NULL OR p.origen <> 'ONLINE' OR p.clienteNombre IS NULL OR (u.identificacion LIKE 'GUEST-%' AND u.clerkUserId IS NULL))) " +
            "     OR u.empresaRegistro.id = :empresaId) " +
            "ORDER BY u.id DESC")
     List<Usuario> findClientesByEmpresa(@Param("empresaId") Long empresaId);
@@ -185,27 +185,27 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     /** F29 — Búsqueda de clientes acotada a una empresa (tenant-scoped CRM), incluye registrados manualmente. */
     @Query("SELECT DISTINCT u FROM Usuario u JOIN u.roles r " +
            "WHERE r.nombreRol = 'USUARIO_FINAL' AND u.estado = 1 " +
-           "AND (EXISTS (SELECT p FROM Pedido p WHERE p.usuarioFinal = u AND p.empresa.id = :empresaId) " +
+           "AND (EXISTS (SELECT p FROM Pedido p WHERE p.usuarioFinal = u AND p.empresa.id = :empresaId AND (p.origen IS NULL OR p.origen <> 'ONLINE' OR p.clienteNombre IS NULL OR (u.identificacion LIKE 'GUEST-%' AND u.clerkUserId IS NULL))) " +
            "     OR u.empresaRegistro.id = :empresaId) " +
            "AND (LOWER(u.nombre) LIKE LOWER(CONCAT('%',:q,'%')) " +
            " OR LOWER(u.correo) LIKE LOWER(CONCAT('%',:q,'%')) " +
-           " OR u.telefono LIKE CONCAT('%',:q,'%')) ORDER BY u.nombre ASC")
+           " OR (u.telefono LIKE CONCAT('%',:q,'%') AND u.identificacion NOT LIKE 'GUEST-%')) ORDER BY u.nombre ASC")
     List<Usuario> buscarClientesByEmpresa(@Param("q") String q, @Param("empresaId") Long empresaId);
 
     /** P9-01: el usuario es comprador de la empresa (compró ahí o la empresa lo registró). */
     @Query("SELECT COUNT(u) > 0 FROM Usuario u WHERE u.id = :usuarioId AND (" +
-           "EXISTS (SELECT p FROM Pedido p WHERE p.usuarioFinal = u AND p.empresa.id = :empresaId) " +
+           "EXISTS (SELECT p FROM Pedido p WHERE p.usuarioFinal = u AND p.empresa.id = :empresaId AND (p.origen IS NULL OR p.origen <> 'ONLINE' OR p.clienteNombre IS NULL OR (u.identificacion LIKE 'GUEST-%' AND u.clerkUserId IS NULL))) " +
            "OR u.empresaRegistro.id = :empresaId)")
     boolean esClienteDeEmpresa(@Param("usuarioId") Long usuarioId, @Param("empresaId") Long empresaId);
 
     /** P9-01: búsqueda del vendedor, acotada a su empresa y paginada. */
     @Query("SELECT DISTINCT u FROM Usuario u JOIN u.roles r " +
            "WHERE r.nombreRol = 'USUARIO_FINAL' AND u.estado = 1 " +
-           "AND (EXISTS (SELECT p FROM Pedido p WHERE p.usuarioFinal = u AND p.empresa.id = :empresaId) " +
+           "AND (EXISTS (SELECT p FROM Pedido p WHERE p.usuarioFinal = u AND p.empresa.id = :empresaId AND (p.origen IS NULL OR p.origen <> 'ONLINE' OR p.clienteNombre IS NULL OR (u.identificacion LIKE 'GUEST-%' AND u.clerkUserId IS NULL))) " +
            "     OR u.empresaRegistro.id = :empresaId) " +
            "AND (LOWER(u.nombre) LIKE LOWER(CONCAT('%',:q,'%')) " +
            " OR LOWER(u.correo) LIKE LOWER(CONCAT('%',:q,'%')) " +
-           " OR u.telefono LIKE CONCAT('%',:q,'%')) ORDER BY u.nombre ASC")
+           " OR (u.telefono LIKE CONCAT('%',:q,'%') AND u.identificacion NOT LIKE 'GUEST-%')) ORDER BY u.nombre ASC")
     List<Usuario> buscarClientesByEmpresa(@Param("q") String q, @Param("empresaId") Long empresaId,
                                           org.springframework.data.domain.Pageable pageable);
 

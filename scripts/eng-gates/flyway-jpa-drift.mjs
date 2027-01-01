@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * D1 — Daily Flyway ↔ JPA drift.
- * Diff entidades JPA vs V*__.sql (+ Actualizado.sql). Nunca aplica SQL a prod.
+ * Diff entidades JPA vs V*__.sql (+ esquema de base vacía). Nunca aplica SQL a prod.
  */
 
 import { basename, join } from 'node:path';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import {
-  ACTUALIZADO,
+  BASE_SQL_FILES,
   MIGRATION_DIR,
   MODEL_DIR,
   REPO_ROOT,
@@ -61,16 +61,16 @@ export function collectJpa(readFile, files) {
   return { entities, superColumns };
 }
 
-export function collectSql(readFile, migrationFiles, includeActualizado = true) {
+export function collectSql(readFile, migrationFiles, includeBase = true) {
   const maps = [];
   for (const file of migrationFiles) {
     maps.push(parseFlywaySql(readFile(file)));
   }
-  if (includeActualizado) {
+  for (const file of includeBase ? BASE_SQL_FILES : []) {
     try {
-      maps.push(parseFlywaySql(readFile(ACTUALIZADO)));
+      maps.push(parseFlywaySql(readFile(file)));
     } catch {
-      // Actualizado.sql puede no existir en un checkout parcial
+      // puede no existir en un checkout parcial
     }
   }
   return mergeSqlMaps(maps);
@@ -84,7 +84,7 @@ export function runDrift(opts = {}) {
   const entityFiles = opts.entityFiles || listEntityFiles(opts.root || REPO_ROOT);
   const migrationFiles = opts.migrationFiles || listMigrationFiles(opts.root || REPO_ROOT);
   const { entities, superColumns } = collectJpa(readFile, entityFiles);
-  const sqlTables = collectSql(readFile, migrationFiles, opts.includeActualizado !== false);
+  const sqlTables = collectSql(readFile, migrationFiles, opts.includeBase !== false);
   const drift = diffJpaVsSql(entities, sqlTables, superColumns);
   const versions = migrationFiles.map(parseMigrationVersion);
   const slug = drift.missingTables[0]?.table || drift.missingColumns[0]?.table || 'schema_drift';
@@ -113,7 +113,7 @@ export function buildIssueBody(result, ranAt = new Date().toISOString()) {
     '',
   ];
   if (!result.hasDrift) {
-    lines.push('Sin drift: columnas `@Column`/`@JoinColumn` con `name=` aparecen en `V*__.sql` o `Actualizado.sql`.');
+    lines.push('Sin drift: columnas `@Column`/`@JoinColumn` con `name=` aparecen en `V*__.sql` o en la base vacía.');
     return lines.join('\n');
   }
   if (result.missingTables.length) {
@@ -131,7 +131,7 @@ export function buildIssueBody(result, ranAt = new Date().toISOString()) {
     lines.push('');
   }
   lines.push(
-    'Creá `V{N}__…sql` idempotente (`IF NOT EXISTS`) y sincronizá `Actualizado.sql` si sigue siendo la referencia.',
+    'Creá `V{N}__…sql` idempotente (`IF NOT EXISTS`).',
     'No correr este SQL contra RDS/Supabase desde CI.',
   );
   return lines.join('\n');
