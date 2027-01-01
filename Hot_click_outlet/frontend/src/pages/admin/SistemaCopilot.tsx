@@ -13,7 +13,7 @@ const MUTED = 'var(--hc-muted)'
  * Consultas con Hot para el dueño (rol EMPRENDEDOR). Mockup Sistema - Hot.
  */
 export default function SistemaCopilot() {
-  const chat = useCopilotChat()
+  const { bottomRef, textareaRef, ...chat } = useCopilotChat()
   const deshabilitado = Boolean(chat.enviando || (chat.uso && !chat.uso.habilitado))
 
   return (
@@ -51,7 +51,7 @@ export default function SistemaCopilot() {
           <SistemaBurbuja key={i} rol={m.rol} contenido={m.contenido} />
         ))}
         {chat.streamText && <SistemaBurbuja rol="assistant" contenido={chat.streamText} streaming />}
-        <div ref={chat.bottomRef} />
+        <div ref={bottomRef} />
       </div>
 
       <div className="pt-3 space-y-3">
@@ -68,7 +68,7 @@ export default function SistemaCopilot() {
         )}
         <form onSubmit={chat.enviar} className="flex gap-2.5" data-mm="seller-copilot-input">
           <textarea
-            ref={chat.textareaRef}
+            ref={textareaRef}
             value={chat.input}
             onChange={(e) => chat.setInput(e.target.value)}
             onKeyDown={chat.onKeyDown}

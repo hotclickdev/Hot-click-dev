@@ -1,5 +1,6 @@
 package com.hotclick.service.payment;
 
+import com.hotclick.model.OrigenPedido;
 import com.hotclick.model.Pago;
 import com.hotclick.model.Pedido;
 import com.hotclick.service.AggregatorService;
@@ -29,6 +30,7 @@ public class PaymentNotificationsFacade {
     @Autowired(required = false) @org.springframework.context.annotation.Lazy
     private com.hotclick.service.telegram.TelegramCompradorAvisos telegramCompradorAvisos;
     @Autowired(required = false) private PostHogCaptureService postHogCaptureService;
+    @Autowired(required = false) private com.hotclick.service.TelegramNotificacionClienteService telegramNegocio;
     /** Correo «tu dinero fue liberado» al negocio (apagado por defecto). Opcional: algunas pruebas no lo cablean. */
     @Autowired(required = false) private com.hotclick.service.email.EntregaCorreoAviso entregaCorreoAviso;
     @Autowired(required = false) private com.hotclick.service.analytics.MetaConversionApiService metaConversionApiService;
@@ -113,7 +115,21 @@ public class PaymentNotificationsFacade {
         capturarPedidoPagado(pedido, pago);
         // Pedido iniciado por el bot de Telegram del comprador: avisa al comprador (y su QR de retiro) y al bot del negocio.
         if (telegramCompradorAvisos != null) telegramCompradorAvisos.alPagar(pedido.getId());
+        avisarVentaWebAlNegocio(pedido, pago, empresaId);
         log.info("Pedido {} confirmado PAGADO via {}", datos.get("numeroPedido"), datos.get("proveedor"));
+    }
+
+    /**
+     * Venta de la tienda en línea al Telegram del negocio dueño del pedido. Caja y manual ya avisaron al crearse;
+     * los pedidos del bot del comprador los avisa {@code alPagar}. Una sola vez: solo llega quien ganó la confirmación.
+     */
+    private void avisarVentaWebAlNegocio(Pedido pedido, Pago pago, Long empresaId) {
+        if (telegramNegocio == null || !OrigenPedido.ONLINE.codigo().equals(pedido.getOrigen())) return;
+        if (telegramCompradorAvisos != null && telegramCompradorAvisos.esPedidoDelBot(pedido)) return;
+        String cliente = pedido.getClienteNombre();
+        if (cliente == null && pedido.getUsuarioFinal() != null) cliente = pedido.getUsuarioFinal().getNombre();
+        telegramNegocio.notificarVenta(empresaId, pedido.getNumeroPedido(), pedido.getTotalPedido(),
+            pago.getProveedor(), cliente != null ? cliente : "Invitado", pedido.getOrigen());
     }
 
     /** Corre la acción después del COMMIT de la transacción actual; sin transacción, en el momento. */

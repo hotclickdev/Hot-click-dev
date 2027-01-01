@@ -46,6 +46,7 @@ public class AuditoriaAdminRegistroService {
     public static final String NEGOCIO_RECHAZADO = "NEGOCIO_RECHAZADO";
     public static final String FLAG_ACTIVADO = "FLAG_ACTIVADO";
     public static final String FLAG_DESACTIVADO = "FLAG_DESACTIVADO";
+    public static final String CONTENIDO_RECHAZADO = "CONTENIDO_RECHAZADO";
 
     @Autowired private AuditoriaAdminRepository auditoriaAdminRepository;
     @Autowired private CompanyScope companyScope;

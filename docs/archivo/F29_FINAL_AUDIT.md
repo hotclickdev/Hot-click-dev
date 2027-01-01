@@ -197,7 +197,7 @@ El sistema está listo para producción multi-tenant con las siguientes condicio
 ### Recomendadas en los primeros 30 días
 - [ ] Monitorear `/api/admin/observabilidad` diariamente
 - [ ] Configurar alertas en Render para OOM y reintentos excesivos
-- [ ] Realizar primera prueba de restore de backup (ver DISASTER_RECOVERY_PLAN.md)
+- [ ] Realizar primera prueba de restore de backup (ver docs/infra/recuperacion-desastres.md)
 - [ ] Ejecutar `k6 run checkout-concurrente.js` con 10 VUs en staging
 
 ### Deuda técnica aceptada
@@ -216,7 +216,7 @@ El sistema está listo para producción multi-tenant con las siguientes condicio
 | `SECURITY_REVIEW_F29.md` | JWT, CORS, headers, CSP, tenant context |
 | `TENANT_CERTIFICATION_REPORT.md` | Cobertura de aislamiento por dominio |
 | `COST_GOVERNANCE_REPORT.md` | Costos variables, controles, alertas |
-| `DISASTER_RECOVERY_PLAN.md` | RPO/RTO, procedimientos, runbooks |
+| `docs/archivo/DISASTER_RECOVERY_PLAN.md` | RPO/RTO, procedimientos, runbooks (obsoleto; vigente: `docs/infra/recuperacion-desastres.md`) |
 | `performance/k6/` | 4 scripts de load test (checkout, POS, SSE, billing) |
 | `F29_FINAL_AUDIT.md` | Este documento |
 

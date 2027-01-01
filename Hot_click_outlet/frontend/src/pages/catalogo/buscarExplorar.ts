@@ -94,6 +94,7 @@ function coincide(texto: string | null | undefined, consulta: string): boolean {
 
 /** Quita caracteres de control y recorta. El texto se muestra como texto, nunca como HTML. */
 export function recortarConsulta(consulta: string): string {
+  // eslint-disable-next-line no-control-regex -- justo lo que busca: quitar los caracteres de control
   return consulta.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, LARGO_MAXIMO_CONSULTA)
 }
 

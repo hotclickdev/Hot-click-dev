@@ -1,5 +1,6 @@
 package com.hotclick.service.pedido;
 
+import com.hotclick.service.hacienda.MontoExacto;
 import com.hotclick.model.OrigenPedido;
 import com.hotclick.dto.ManualPedidoDTO;
 import com.hotclick.exception.RecursoNoEncontradoException;
@@ -108,23 +109,25 @@ public class PedidoManualFactory {
             item.setCantidad(cantidad);
             item.setPrecioUnitarioMomento(precio);
             item.setCostoUnitarioMomento(costo);
-            item.setSubtotalItem(precio * cantidad);
-            item.setUtilidadItem((precio - costo) * cantidad);
+            item.setSubtotalItem(MontoExacto.aInt((long) precio * cantidad));
+            item.setUtilidadItem(MontoExacto.aInt((long) (precio - costo) * cantidad));
             item.setDescuentoAplicado(0);
             item.setEstado(Constants.ESTADO_ACTIVO);
             items.add(item);
 
-            subtotal           += precio * cantidad;
-            costoTotalProductos += costo * cantidad;
+            subtotal            = MontoExacto.aInt(subtotal + (long) precio * cantidad);
+            costoTotalProductos = MontoExacto.aInt(costoTotalProductos + (long) costo * cantidad);
         }
 
         pedido.setItems(items);
         pedido.setSubtotal(subtotal);
         int envio = pedido.getCostoEnvio() != null ? pedido.getCostoEnvio() : 0;
-        pedido.setTotalPedido(subtotal + envio);
+        pedido.setTotalPedido(MontoExacto.aInt((long) subtotal + envio));
         pedido.setCostoTotalProductos(costoTotalProductos);
         pedido.setUtilidadBruta(subtotal - costoTotalProductos);
         pedido.setEmpresa(empresa);
+
+        pedido.setClienteTel(pedidoRepository.telefonoClienteVisible(usuario, empresaId));
 
         Pedido saved = pedidoRepository.save(pedido);
         Hibernate.initialize(saved.getItems());

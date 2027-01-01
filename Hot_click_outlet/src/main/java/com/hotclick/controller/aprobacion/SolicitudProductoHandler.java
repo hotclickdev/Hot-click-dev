@@ -7,6 +7,7 @@ import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.SolicitudAprobacionRepository;
 import com.hotclick.security.CompanyScope;
 import com.hotclick.service.TelegramNotificacionClienteService;
+import com.hotclick.service.producto.ProductoCacheEvictor;
 import com.hotclick.utils.Constants;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -36,6 +37,7 @@ public class SolicitudProductoHandler {
     private final SolicitudLookupHelper            solicitudLookupHelper;
     private final TelegramNotificacionClienteService telegramNotificacionClienteService;
     private final TransactionTemplate                transaccion;
+    private final ProductoCacheEvictor               cacheEvictor;
 
     SolicitudProductoHandler(SolicitudAprobacionRepository solicitudAprobacionRepository,
                                ProductoRepository productoRepository,
@@ -44,8 +46,10 @@ public class SolicitudProductoHandler {
                                SolicitudAprobacionMapper solicitudAprobacionMapper,
                                SolicitudLookupHelper solicitudLookupHelper,
                                TelegramNotificacionClienteService telegramNotificacionClienteService,
-                               PlatformTransactionManager txManager) {
-        this.transaccion                      = new TransactionTemplate(txManager);
+                               PlatformTransactionManager txManager,
+                               ProductoCacheEvictor cacheEvictor) {
+        this.cacheEvictor                     = cacheEvictor;
+        this.transaccion                     = new TransactionTemplate(txManager);
         this.solicitudAprobacionRepository    = solicitudAprobacionRepository;
         this.productoRepository               = productoRepository;
         this.companyScope                     = companyScope;
@@ -82,6 +86,7 @@ public class SolicitudProductoHandler {
         if (producto != null) {
             producto.setVisibleCatalogo(true);
             productoRepository.save(producto);
+            cacheEvictor.evictProducto(producto);
         }
         sol.setEstadoSolicitud("APROBADO");
         sol.setFechaResolucion(LocalDateTime.now(Constants.ZONA_CR));

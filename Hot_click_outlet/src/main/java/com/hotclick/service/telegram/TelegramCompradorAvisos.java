@@ -69,6 +69,12 @@ public class TelegramCompradorAvisos {
         }
     }
 
+    /** true si el pedido, o su grupo de pago, lo armó un comprador por Telegram (al negocio le avisa {@link #alPagar}). */
+    public boolean esPedidoDelBot(Pedido pedido) {
+        return !sesionRepository.findByPedidoIdIn(
+            pedidoGrupoService.delGrupo(pedido).stream().map(Pedido::getId).toList()).isEmpty();
+    }
+
     private Aviso preparar(Long pedidoId) {
         TelegramCompradorSesion s = sesionRepository.findFirstByPedidoId(pedidoId).orElse(null);
         if (s == null || !TelegramCompradorService.ESPERANDO_PAGO.equals(s.getPaso())) return null;
