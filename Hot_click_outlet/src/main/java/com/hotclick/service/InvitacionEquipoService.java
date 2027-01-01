@@ -13,7 +13,9 @@ import com.hotclick.repository.InvitacionEquipoRepository;
 import com.hotclick.repository.MiembroEmpresaRepository;
 import com.hotclick.repository.RolRepository;
 import com.hotclick.repository.UsuarioRepository;
+import com.hotclick.security.CapacidadesEquipo;
 import com.hotclick.service.auth.AuthSupport;
+import com.hotclick.service.consola.TraspasoPropietario;
 import com.hotclick.utils.Constants;
 import com.hotclick.utils.EmpresaNombre;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +55,8 @@ public class InvitacionEquipoService {
     @Autowired private TenantService tenantService;
     @Autowired private SesionesUsuarioService sesionesUsuarioService;
     @Autowired private OtpService otpService;
+    @Autowired private TraspasoPropietario traspasoPropietario;
+    @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
     @Autowired private com.hotclick.repository.WebAuthnCredentialRepository webAuthnCredentialRepository;
     @Autowired private com.hotclick.repository.TelegramVinculacionRepository telegramVinculacionRepository;
 
@@ -132,8 +136,8 @@ public class InvitacionEquipoService {
         nuevo.setFechaRegistro(LocalDateTime.now(Constants.ZONA_CR));
         nuevo.setEmpresa(empresa);
         nuevo.getRoles().add(rol);
-        Usuario saved = usuarioRepository.save(nuevo);
-        miembroEmpresaRepository.save(new MiembroEmpresa(saved, empresa, inv.getRolEnEmpresa()));
+        usuarioRepository.save(nuevo);
+        activarMembresia(nuevo, empresa, inv);
     }
 
     /**
@@ -219,6 +223,14 @@ public class InvitacionEquipoService {
     }
 
     private void activarMembresia(Usuario u, Empresa empresa, InvitacionEquipo inv) {
+        if (CapacidadesEquipo.PROPIETARIO.equals(inv.getRolEnEmpresa())) {
+            // Invitación de dueño (solo la emite el ADMIN de plataforma): auditoría primero, en esta transacción.
+            auditoriaAdminRegistroService.registrar("EMPRESA_PROPIETARIO", "MIEMBRO_EMPRESA", u.getId(), empresa.getId(),
+                "Dueño nuevo: usuario " + u.getId() + " aceptó la invitación " + inv.getId()
+                    + " (la envió el usuario " + inv.getUsuarioInvitaId() + ")");
+            traspasoPropietario.dejarComoUnicoDueno(u, empresa);
+            return;
+        }
         Optional<MiembroEmpresa> previo = miembroEmpresaRepository.findByUsuarioIdAndEmpresaId(u.getId(), empresa.getId());
         if (previo.isPresent()) {
             MiembroEmpresa m = previo.get();
@@ -240,6 +252,9 @@ public class InvitacionEquipoService {
         }
         Usuario u = usuarioRepository.findById(actual.getId()).orElseThrow(this::noValida);
         if (!Integer.valueOf(Constants.ESTADO_ACTIVO).equals(u.getEstado())) throw noValida();
+        if (CapacidadesEquipo.PROPIETARIO.equals(inv.getRolEnEmpresa()) && TraspasoPropietario.esCuentaPlataforma(u)) {
+            throw noValida();
+        }
         Empresa empresa = bloquearEmpresaConCupo(inv);
         if (miembroEmpresaRepository.existsByUsuarioIdAndEmpresaIdAndEstado(u.getId(), empresa.getId(), 1)
                 || miembroEmpresaRepository.countEmpresasByUsuarioId(u.getId()) >= EquipoService.MAX_EMPRESAS_POR_USUARIO) {

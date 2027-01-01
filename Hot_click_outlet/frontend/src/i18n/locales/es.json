@@ -7079,6 +7079,35 @@
     "seoTitulo": "{{name}}: productos de negocios ticos | HotClick",
     "seoDescripcion": "Productos y negocios de Costa Rica para la ocasión «{{name}}», con pago por tarjeta, SINPE Móvil o WhatsApp."
   },
+  "equipoConsola": {
+    "titulo": "Dueño y equipo",
+    "detalle": "Cada cambio pide un motivo y queda en la historia del negocio.",
+    "sinDueno": "Este negocio no tiene un dueño registrado en el equipo. Indicá quién es.",
+    "errorCarga": "No pudimos cargar el equipo.",
+    "rolDe": "Rol de {{nombre}}",
+    "hacerDueno": "Hacer dueño",
+    "quitar": "Quitar",
+    "invitarTitulo": "Agregar a una persona",
+    "invitarDetalle": "Le llega un correo y entra al negocio cuando acepta. Si elegís Dueño, el dueño actual sigue hasta ese momento.",
+    "nombre": "Nombre",
+    "correo": "Correo",
+    "rol": "Rol",
+    "invitar": "Invitar",
+    "confirmarTitulo": "Confirmar cambio",
+    "confirmar": {
+      "dueno": "{{nombre}} va a ser la persona dueña del negocio. Quien es dueño ahora queda como administrador del equipo.",
+      "rol": "{{nombre}} pasa a tener el rol «{{rol}}».",
+      "quitar": "{{nombre}} sale del equipo y pierde el acceso en el acto.",
+      "invitar": "Vamos a invitar a {{nombre}} con el rol «{{rol}}».",
+      "invitarDueno": "Vamos a invitar a {{nombre}} como dueño. Cuando acepte, el dueño actual queda como administrador del equipo. Si ya es del equipo, el cambio se hace ahora."
+    },
+    "motivo": "Motivo (mínimo {{min}} letras)",
+    "confirmarBoton": "Confirmar",
+    "cancelar": "Cancelar",
+    "guardado": "Cambio guardado.",
+    "invitado": "Listo. Si la persona no era del equipo, el cambio se aplica cuando acepte la invitación.",
+    "errorGuardar": "No pudimos guardar el cambio. Probá de nuevo."
+  },
   "ocasionesAdmin": {
     "titulo": "Ocasiones de un producto",
     "detalle": "Solo el administrador cambia las ocasiones. Máximo {{max}} por producto; sin ninguna, el producto no sale en las páginas de ocasión.",
