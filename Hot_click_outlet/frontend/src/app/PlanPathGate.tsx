@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import useAuthStore from '@/store/authStore'
 import { ROLES_POS, esUsuarioSistema, esStaffPlataforma } from '@/utils/sistemaUser'
-import { isTokenAlive } from '@/utils/authToken'
+import { useSesionViva } from '@/app/useSesionViva'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import {
   prefijoVendedor,
@@ -37,14 +37,15 @@ export default function PlanPathGate({
   prefijo: string
   children: ReactNode
 }) {
-  const token = useAuthStore((s) => s.token)
+  const sesion = useSesionViva()
   const userRole = useAuthStore((s) => s.userRole)
   const empresaId = useAuthStore((s) => s.empresaId)
   const rolEquipo = useAuthStore((s) => s.rolEquipo)
   const { pathname, search } = useLocation()
   const { planNombre, esperando } = useTenantPlanListo()
 
-  if (!isTokenAlive(token)) {
+  if (sesion === 'renovando') return <SpinnerRuta />
+  if (sesion === 'sin-sesion') {
     return <Navigate to={rutaLoginConRetorno(`${pathname}${search}`)} replace />
   }
   if (esStaffPlataforma(userRole)) return <Navigate to="/admin" replace />

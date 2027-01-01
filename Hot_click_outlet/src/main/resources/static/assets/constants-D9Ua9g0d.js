@@ -1,0 +1,1 @@
+import{F as e}from"./arranque-jgs_ZO0Y.js";var t=e;export{t};
