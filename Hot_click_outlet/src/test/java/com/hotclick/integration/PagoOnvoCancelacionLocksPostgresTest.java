@@ -147,6 +147,8 @@ class PagoOnvoCancelacionLocksPostgresTest extends BaseIntegrationTest {
     @MockitoBean private OnvoService onvoService;
 
     @Autowired @org.springframework.beans.factory.annotation.Qualifier("taskExecutor") private Executor taskExecutor;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("facturaExecutor") private Executor facturaExecutor;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("iaExecutor") private Executor iaExecutor;
     @Autowired @org.springframework.beans.factory.annotation.Qualifier("avisoReembolsoExecutor") private Executor avisoReembolsoExecutor;
 
     @Autowired private PaymentService paymentService;
@@ -217,7 +219,7 @@ class PagoOnvoCancelacionLocksPostgresTest extends BaseIntegrationTest {
         int ociosasSeguidas = 0;
         while (ociosasSeguidas < 3) { // 3 lecturas seguidas: cubre el instante entre «sale de la cola» y «activa»
             boolean ocioso = true;
-            for (Executor e : List.of(taskExecutor, avisoReembolsoExecutor)) {
+            for (Executor e : List.of(taskExecutor, avisoReembolsoExecutor, facturaExecutor, iaExecutor)) {
                 if (e instanceof ThreadPoolTaskExecutor pool) {
                     ocioso &= pool.getActiveCount() == 0 && pool.getThreadPoolExecutor().getQueue().isEmpty();
                 }

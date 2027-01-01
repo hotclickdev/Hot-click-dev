@@ -23,7 +23,7 @@ public class FacturacionAsyncRunner {
         this.envioProcessor = envioProcessor;
     }
 
-    @Async("taskExecutor")
+    @Async("facturaExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void alEmitir(ComprobanteEmitidoEvent event) {
         try {
