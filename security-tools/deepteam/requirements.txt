@@ -1,4 +1,4 @@
 deepteam
 deepeval
-openai>=1.0.0
+openai>=1.0.1
 python-dotenv
