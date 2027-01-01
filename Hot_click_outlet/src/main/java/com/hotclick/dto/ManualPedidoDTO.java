@@ -22,6 +22,7 @@ public class ManualPedidoDTO {
     @NotBlank(message = "El método de pago es requerido")
     private String metodoPago;
 
+    @jakarta.validation.constraints.PositiveOrZero(message = "El costo de envío no puede ser negativo")
     private Integer costoEnvio;
     private String estadoPedido;
     private String notas;
@@ -67,6 +68,7 @@ public class ManualPedidoDTO {
 
         @NotNull(message = "La cantidad es requerida")
         @Min(value = 1, message = "La cantidad debe ser al menos 1")
+        @jakarta.validation.constraints.Max(value = CrearPedidoRequest.MAX_CANTIDAD, message = "La cantidad es demasiado alta")
         private Integer cantidad;
 
         @NotNull(message = "El precio unitario es requerido")

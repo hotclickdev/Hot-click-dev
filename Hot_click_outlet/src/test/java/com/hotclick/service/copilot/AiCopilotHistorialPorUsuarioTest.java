@@ -69,9 +69,9 @@ class AiCopilotHistorialPorUsuarioTest {
         empresa = crearEmpresa("neg-a");
         otra = crearEmpresa("neg-b");
         reloj = 0;
-        // Antiguos (V305 sin autor), del dueño, del empleado, y de OTRO negocio con el mismo usuario.
-        guardar(empresa, null, "user", "antigua-pregunta");
-        guardar(empresa, null, "assistant", "antigua-respuesta-finanzas");
+        // Antiguos (V305 sin autor, nacidos antes del corte de privacidad), del dueño, del empleado, y de OTRO negocio con el mismo usuario.
+        guardarAntiguo(empresa, null, "user", "antigua-pregunta");
+        guardarAntiguo(empresa, null, "assistant", "antigua-respuesta-finanzas");
         guardar(empresa, DUENO, "user", "cuanto gane");
         guardar(empresa, DUENO, "assistant", "ganancia neta de 1.200.000");
         guardar(empresa, EMPLEADO, "user", "stock de camisas");
@@ -80,6 +80,15 @@ class AiCopilotHistorialPorUsuarioTest {
     }
 
     private void guardar(Empresa e, Long usuarioId, String rol, String texto) {
+        guardar(e, usuarioId, rol, texto, AiCopilotRequestBuilder.HISTORIAL_ENVIABLE_DESDE.plusMinutes(++reloj));
+    }
+
+    /** V305: mensaje nacido antes del corte de privacidad — el prompt del Copiloto no lo reenvía. */
+    private void guardarAntiguo(Empresa e, Long usuarioId, String rol, String texto) {
+        guardar(e, usuarioId, rol, texto, AiCopilotRequestBuilder.HISTORIAL_ENVIABLE_DESDE.minusDays(100).plusMinutes(++reloj));
+    }
+
+    private void guardar(Empresa e, Long usuarioId, String rol, String texto, LocalDateTime fecha) {
         AiMensaje m = new AiMensaje();
         m.setEmpresa(e);
         m.setUsuarioId(usuarioId);
@@ -87,7 +96,7 @@ class AiCopilotHistorialPorUsuarioTest {
         m.setContenido(texto);
         m = repo.saveAndFlush(m);
         // fechas crecientes y distintas: el orden no depende del reloj de la prueba
-        ReflectionTestUtils.setField(m, "fechaCreacion", LocalDateTime.of(2026, 1, 1, 0, 0).plusMinutes(++reloj));
+        ReflectionTestUtils.setField(m, "fechaCreacion", fecha);
         repo.saveAndFlush(m);
     }
 
@@ -143,6 +152,11 @@ class AiCopilotHistorialPorUsuarioTest {
     @DisplayName("saveMsg guarda el usuario")
     void guardaElUsuario() {
         store.saveMsg(empresa, EMPLEADO, "user", "nuevo", 0);
+        // El corte de privacidad está a futuro y las semillas ya son «después del corte»: se le adelanta la fecha
+        // al recién guardado (que nació con el reloj real de hoy) para que siga siendo el más nuevo de la pantalla.
+        AiMensaje guardado = repo.findAll().stream().filter(m -> "nuevo".equals(m.getContenido())).findFirst().orElseThrow();
+        ReflectionTestUtils.setField(guardado, "fechaCreacion", AiCopilotRequestBuilder.HISTORIAL_ENVIABLE_DESDE.plusDays(1));
+        repo.saveAndFlush(guardado);
         assertThat(contenidos(historial.getHistorial(empresa.getId(), EMPLEADO, false))).endsWith("nuevo");
         assertThat(contenidos(historial.getHistorial(empresa.getId(), DUENO, true))).doesNotContain("nuevo");
     }

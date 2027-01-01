@@ -12,6 +12,7 @@ import org.springframework.web.client.RestTemplate;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Token OAuth2 de Hacienda CR (ATV), grant_type=password.
@@ -41,7 +42,7 @@ public class HaciendaTokenService {
     private final TotpSecretEncryptionService encryptionService;
 
     private final ConcurrentHashMap<Long, CachedToken> tokenCache  = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, Object>      renewLocks  = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, ReentrantLock> renewLocks  = new ConcurrentHashMap<>();
 
     public HaciendaTokenService(RestTemplate restTemplate,
                                  TotpSecretEncryptionService encryptionService) {
@@ -68,11 +69,15 @@ public class HaciendaTokenService {
         if (isValid(cached)) return cached.token;
 
         // Per-empresa lock: evita que dos threads llamen renovarToken() simultáneamente
-        Object lock = renewLocks.computeIfAbsent(empresa.getId(), k -> new Object());
-        synchronized (lock) {
+        // ReentrantLock en lugar de synchronized: no clava el hilo real (compatible con hilos virtuales)
+        ReentrantLock lock = renewLocks.computeIfAbsent(empresa.getId(), k -> new ReentrantLock());
+        lock.lock();
+        try {
             cached = tokenCache.get(empresa.getId()); // double-check dentro del lock
             if (isValid(cached)) return cached.token;
             return renovarToken(empresa);
+        } finally {
+            lock.unlock();
         }
     }
 

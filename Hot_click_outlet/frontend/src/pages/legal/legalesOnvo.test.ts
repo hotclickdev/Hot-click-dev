@@ -35,11 +35,11 @@ describe('legales: ONVO único procesador', () => {
   })
 })
 
-describe('Privacidad: SINPE Móvil se confirma solo por webhook de ONVO', () => {
-  it('la línea de SINPE no menciona comprobantes y exige el webhook de ONVO', () => {
-    const linea = leer('../PrivacidadPage.tsx').split('\n').find((l) => /SINPE Móvil:/.test(l))
+describe('Privacidad: SINPE Móvil', () => {
+  it('dice que la identificación y el teléfono de quien paga se envían a ONVO, sin pedir comprobantes', () => {
+    const linea = leer('../PrivacidadPage.tsx').split('\n').find((l) => /<strong>Pago con SINPE Móvil:/.test(l))
     expect(linea).toBeDefined()
     expect(linea).not.toMatch(/comprobante/i)
-    expect(linea).toMatch(/webhook de ONVO/)
+    expect(linea).toMatch(/identificación.*teléfono.*los envía a ONVO/)
   })
 })

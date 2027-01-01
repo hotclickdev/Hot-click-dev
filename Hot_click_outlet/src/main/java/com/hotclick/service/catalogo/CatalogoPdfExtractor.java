@@ -64,11 +64,14 @@ public class CatalogoPdfExtractor {
     }
 
     public List<ProductoExtraidoDto> extraerDePdf(MultipartFile archivo, Long empresaId) throws Exception {
-        if (!enProceso.tryAcquire(15, TimeUnit.SECONDS)) throw new IllegalArgumentException(MSG_OCUPADO);
-        try {
-            return extraer(archivo.getBytes(), empresaId);
-        } finally {
-            enProceso.release();
+        // El plazo empieza antes de la cola: la espera por un cupo también cuenta para el proxy.
+        try (PlazoLectura plazo = PlazoLectura.iniciar()) {
+            if (!enProceso.tryAcquire(15, TimeUnit.SECONDS)) throw new IllegalArgumentException(MSG_OCUPADO);
+            try {
+                return extraer(archivo.getBytes(), empresaId);
+            } finally {
+                enProceso.release();
+            }
         }
     }
 
@@ -179,6 +182,8 @@ public class CatalogoPdfExtractor {
                     // Sin cupo para el siguiente lote: se entrega lo leído; si no hay nada, se avisa del cupo.
                     if (resultado.isEmpty()) throw e;
                     break;
+                } catch (RespuestaIaCortadaException e) {
+                    throw e; // saltar el lote dejaría la vista previa incompleta sin aviso
                 } catch (Exception e) {
                     log.warn("[import-pdf] falló la extracción del lote de páginas {}-{}: {}", inicio + 1, fin, e.getMessage());
                 }

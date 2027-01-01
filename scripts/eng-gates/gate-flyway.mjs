@@ -13,7 +13,6 @@ import {
   hasLabel,
   isEntityPath,
   parseUnifiedDiff,
-  repoHasActualizado,
 } from './lib.mjs';
 import { upsertPrComment } from './github.mjs';
 
@@ -31,7 +30,6 @@ const diffText = entityFiles.length ? gitUnifiedDiff(base, head, entityFiles) : 
 const verdict = evaluateFlyway({
   changedFiles,
   diffFiles: parseUnifiedDiff(diffText),
-  actualizadoExists: repoHasActualizado(),
   skip,
 });
 
@@ -44,36 +42,30 @@ if (verdict.migrationFiles?.length) {
   console.log('Migraciones en el PR:');
   for (const file of verdict.migrationFiles) console.log(`  - ${file}`);
 }
-for (const reminder of verdict.reminders || []) console.log(`Recordatorio: ${reminder}`);
 
 appendGithubOutput({
   ok: verdict.ok ? 'true' : 'false',
   reason: verdict.reason,
 });
 
-if (!verdict.ok || verdict.reminders?.length) {
+if (!verdict.ok) {
   const lines = [
     '## E1 Gate Flyway',
     '',
-    verdict.ok ? '**PASS** (con recordatorios)' : '**FAIL**',
+    '**FAIL**',
     '',
     verdict.reason,
   ];
   if (verdict.schemaEntityFiles?.length) {
     lines.push('', 'Entidades:', ...verdict.schemaEntityFiles.map((file) => `- \`${file}\``));
   }
-  if (!verdict.ok) {
-    lines.push(
-      '',
-      'Agregá un archivo `Hot_click_outlet/src/main/resources/db/migration/V{N}__descripcion.sql` (idempotente, `IF NOT EXISTS`).',
-      'Este gate **no** corre SQL contra prod.',
-      '',
-      `Si el cambio de Java no toca el esquema, agregá el label \`${SKIP_LABELS.flyway}\`.`,
-    );
-  }
-  if (verdict.reminders?.length) {
-    lines.push('', ...verdict.reminders.map((item) => `> ${item}`));
-  }
+  lines.push(
+    '',
+    'Agregá un archivo `Hot_click_outlet/src/main/resources/db/migration/V{N}__descripcion.sql` (idempotente, `IF NOT EXISTS`).',
+    'Este gate **no** corre SQL contra prod.',
+    '',
+    `Si el cambio de Java no toca el esquema, agregá el label \`${SKIP_LABELS.flyway}\`.`,
+  );
   upsertPrComment('hotclick-gate-flyway', lines.join('\n'));
 }
 

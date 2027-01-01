@@ -95,7 +95,7 @@ public class ContenidoAdminController {
     @PutMapping("/{id}/rechazar")
     public ResponseEntity<ResponseDTO> rechazar(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
         var c = service.rechazar(id, body == null ? null : body.get("motivo"));
-        auditoria.registrarSiAdmin("CONTENIDO_RECHAZADO", "CONTENIDO", id, c.empresaId(), "Contenido rechazado en la cola de revisión");
+        auditoria.registrarSiAdmin(AuditoriaAdminRegistroService.CONTENIDO_RECHAZADO, "CONTENIDO", id, c.empresaId(), "Contenido rechazado en la cola de revisión");
         return ResponseEntity.ok(ResponseDTO.success("Contenido rechazado", c));
     }
 }

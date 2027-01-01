@@ -75,7 +75,7 @@ describe('selector de cliente de la caja: accesible con teclado y lector', () =>
   })
 
   it('Escape con el panel abierto lo cierra, devuelve el foco al botón y no llega a los atajos de la caja', () => {
-    const manejador = /const alTeclaPanel = \(e: KeyboardEvent<HTMLDivElement>\) => \{[\s\S]*?\n  \}/.exec(fuente)?.[0] ?? ''
+    const manejador = /const alTeclaPanel = \(e: KeyboardEvent<HTMLDivElement>\) => \{[\s\S]*?\n {2}\}/.exec(fuente)?.[0] ?? ''
     expect(manejador).toContain("e.key !== 'Escape'")
     expect(manejador).toContain('e.stopPropagation()')
     expect(manejador).toContain('setOpen(false)')

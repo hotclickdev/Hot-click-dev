@@ -1,0 +1,114 @@
+# Reglas propias de HotClick: negocio ajeno, permiso de lector y dinero.
+# Se corren en modo aviso (.github/workflows/semgrep.yml). Casos de prueba: hotclick.java
+rules:
+  - id: hotclick-negocio-ajeno
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Se busca un recurso por un ID que llega en la URL y el método no llama a
+      companyScope.assertCanAccess. Confirmar que no se pueda leer ni cambiar algo de otro negocio.
+    paths:
+      include: ["*Controller.java", "*Handler.java", "hotclick.java"]
+    patterns:
+      - pattern-inside: |
+          $RET $METODO(..., @PathVariable $TIPO $ID, ...) {
+            ...
+          }
+      - pattern: $REPO.findById($ID)
+      - pattern-not-inside: |
+          $RET $METODO(...) {
+            ...
+            $SCOPE.assertCanAccess(...);
+            ...
+          }
+      - pattern-not-inside: |
+          $RET $METODO(...) {
+            ...
+            $SCOPE.assertCanAccessNullable(...);
+            ...
+          }
+
+  - id: hotclick-lector-escribe
+    languages: [java]
+    severity: WARNING
+    message: >-
+      @PermiteLector en una ruta de escritura: un miembro "solo visualización" podría cambiar datos.
+      Confirmar que la acción no toque datos del negocio.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @PostMapping(...)
+              $RET $METODO(...) { ... }
+          - pattern: |
+              @PutMapping(...)
+              $RET $METODO(...) { ... }
+          - pattern: |
+              @PatchMapping(...)
+              $RET $METODO(...) { ... }
+          - pattern: |
+              @DeleteMapping(...)
+              $RET $METODO(...) { ... }
+      # @PermiteLector vale en el método o en la clase, en cualquier orden.
+      # El repo la escribe con nombre completo y sin import: hay que listar las dos formas.
+      - pattern-either:
+          - pattern: |
+              @PermiteLector
+              $RET $METODO(...) { ... }
+          - pattern-inside: |
+              @PermiteLector
+              class $CLASE { ... }
+          - pattern: |
+              @com.hotclick.security.PermiteLector
+              $RET $METODO(...) { ... }
+          - pattern-inside: |
+              @com.hotclick.security.PermiteLector
+              class $CLASE { ... }
+
+  - id: hotclick-get-que-escribe
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Un GET que guarda o borra: el freno del rol LECTOR solo revisa POST, PUT, PATCH y DELETE.
+    patterns:
+      - pattern-inside: |
+          @GetMapping(...)
+          $RET $METODO(...) {
+            ...
+          }
+      - pattern-either:
+          - pattern: $REPO.save(...)
+          - pattern: $REPO.delete(...)
+          - pattern: $REPO.deleteById(...)
+          - pattern: $REPO.saveAll(...)
+          - pattern: $REPO.deleteAll(...)
+          - pattern: $REPO.deleteAllById(...)
+      - metavariable-regex:
+          metavariable: $REPO
+          regex: (?i).*repo.*
+
+  - id: hotclick-dinero-en-decimal
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Los montos en colones son enteros. No usar float ni double para dinero.
+    patterns:
+      - pattern-either:
+          - pattern: double $NOMBRE = $VALOR;
+          - pattern: Double $NOMBRE = $VALOR;
+          - pattern: float $NOMBRE = $VALOR;
+          - pattern: Float $NOMBRE = $VALOR;
+          - pattern: double $NOMBRE;
+          - pattern: |
+              $RET $METODO(..., double $NOMBRE, ...) { ... }
+          - pattern: Double $NOMBRE;
+          - pattern: |
+              $RET $METODO(..., Double $NOMBRE, ...) { ... }
+          - pattern: float $NOMBRE;
+          - pattern: |
+              $RET $METODO(..., float $NOMBRE, ...) { ... }
+          - pattern: Float $NOMBRE;
+          - pattern: |
+              $RET $METODO(..., Float $NOMBRE, ...) { ... }
+      - metavariable-regex:
+          metavariable: $NOMBRE
+          regex: (?i)^(?!.*usd).*(monto|precio|total|costo|comision|saldo).*

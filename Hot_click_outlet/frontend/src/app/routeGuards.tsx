@@ -2,10 +2,11 @@ import { type ReactNode } from 'react'
 import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
 import { lazyConTextos } from '@/app/lazyConTextos'
 import useAuthStore, { ADMIN_ROLES } from '@/store/authStore'
+import { PageLoader } from '@/components/ui/Spinner'
 import useTenantStore from '@/store/tenantStore'
 import { esUsuarioSistema, esStaffPlataforma } from '@/utils/sistemaUser'
 import { rutaNuevoProductoSeller } from '@/prototipo/compartido/rutaNuevoProductoSeller'
-import { isTokenAlive } from '@/utils/authToken'
+import { useSesionViva } from '@/app/useSesionViva'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 
 const AdminDashboard = lazyConTextos(() => import('@/pages/admin/AdminDashboard'))
@@ -30,9 +31,10 @@ type ConHijos = { children: ReactNode }
  * Exige sesión viva; si no, redirige a `/login` con retorno a esta ruta.
  */
 export function ProtectedRoute({ children }: ConHijos) {
-  const token = useAuthStore((s) => s.token)
+  const sesion = useSesionViva()
   const location = useLocation()
-  if (isTokenAlive(token)) return children
+  if (sesion === 'viva') return children
+  if (sesion === 'renovando') return <PageLoader />
   const from = `${location.pathname}${location.search}`
   return <Navigate to={rutaLoginConRetorno(from)} replace state={{ from }} />
 }
@@ -41,9 +43,11 @@ export function ProtectedRoute({ children }: ConHijos) {
  * Exige rol admin. Con `itOnly`, además exige operador de plataforma (ADMIN + staff).
  */
 export function AdminRoute({ children, itOnly = false }: ConHijos & { itOnly?: boolean }) {
-  const { token, userRole } = useAuthStore()
+  const userRole = useAuthStore((s) => s.userRole)
+  const sesion = useSesionViva()
   const location = useLocation()
-  if (!isTokenAlive(token)) {
+  if (sesion === 'renovando') return <PageLoader />
+  if (sesion === 'sin-sesion') {
     return <Navigate to={rutaLoginConRetorno(`${location.pathname}${location.search}`)} replace />
   }
   const isAdmin = ADMIN_ROLES.has(userRole ?? '')

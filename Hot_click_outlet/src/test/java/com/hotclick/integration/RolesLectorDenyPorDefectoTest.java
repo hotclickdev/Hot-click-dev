@@ -138,6 +138,15 @@ class RolesLectorDenyPorDefectoTest extends BaseIntegrationTest {
             .andReturn().getResponse().getStatus();
         assertThat(login).isNotEqualTo(403);
         assertThat(status(json(post("/api/auth/logout"), "{}"), tokenLector)).isNotEqualTo(403);
+        // Trámites personales con @PermiteLector: consentimiento propio y aceptar invitación (token de un solo uso).
+        assertThat(status(json(post("/api/consentimiento"), "{\"tipo\":\"REGISTRO\"}"), tokenLector)).as("POST /api/consentimiento").isNotEqualTo(403);
+        assertThat(status(json(post("/api/equipo-invitaciones/aceptar"), "{\"token\":\"no-existe\"}"), tokenLector)).as("POST /api/equipo-invitaciones/aceptar").isNotEqualTo(403);
+    }
+
+    @Test
+    void lectorNoPuedeCrearInvitaciones() throws Exception {
+        // Crear invitaciones es escritura del negocio (solo dueño): el Lector sigue bloqueado.
+        assertThat(status(json(post("/api/empresa/equipo"), "{}"), tokenLector)).as("POST /api/empresa/equipo (invitar)").isEqualTo(403);
     }
 
     @Test

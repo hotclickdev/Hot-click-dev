@@ -66,8 +66,7 @@ export function useOffline() {
   // Intentar sync al montar si hay conexión
   useEffect(() => {
     if (navigator.onLine) void syncAhora()
-    // eslint-disable-line react-hooks/exhaustive-deps
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- solo al montar
 
   return { isOnline, pendientes, pendientesCaptura, syncing, lastSyncResult, syncAhora, recargarConteo }
 }

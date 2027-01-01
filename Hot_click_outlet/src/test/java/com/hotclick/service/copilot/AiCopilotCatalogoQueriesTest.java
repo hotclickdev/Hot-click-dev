@@ -96,7 +96,8 @@ class AiCopilotCatalogoQueriesTest {
         verify(jdbc).queryForList(sql.capture(), eq(7L));
         verify(jdbc, times(1)).queryForList(anyString(), eq(7L));
         assertThat(sql.getAllValues().get(0)).contains("COUNT(*)").contains("fk_id_empresa = ?");
-        assertThat(sql.getAllValues().get(1)).contains("LIMIT 20").contains("en_oferta");
+        assertThat(sql.getAllValues().get(1)).contains("LIMIT 20").contains("en_oferta")
+            .contains("WHERE fk_id_empresa = ?");
         assertThat(sql.getAllValues().get(0)).contains("visible_catalogo = TRUE AND vendido = FALSE AND stock_actual > 0");
     }
 }

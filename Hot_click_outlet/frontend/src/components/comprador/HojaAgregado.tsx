@@ -74,7 +74,7 @@ function Hoja({ agregado, onCerrar, saliendo }: { agregado: ProductoAgregado; on
         </h2>
         <div className="flex items-center gap-[12px] rounded-[14px] bg-hc-n-50 p-[10px]">
           {producto.imagenUrl
-            ?             <ImagenLiviana src={producto.imagenUrl} anchos={[112, 168]} sizes="56px" alt="" width={56} height={56} className="size-[56px] shrink-0 rounded-[10px] object-cover" />
+            ? <ImagenLiviana src={producto.imagenUrl} anchos={[112, 168]} sizes="56px" alt="" width={56} height={56} className="size-[56px] shrink-0 rounded-[10px] object-cover" />
             : <span className="size-[56px] shrink-0 rounded-[10px] bg-hc-n-100" />}
           <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
             <span className="truncate text-[14px] font-medium text-hc-n-900">{producto.nombre}</span>

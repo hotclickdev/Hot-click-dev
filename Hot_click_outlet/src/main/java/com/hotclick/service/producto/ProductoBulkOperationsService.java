@@ -30,6 +30,7 @@ public class ProductoBulkOperationsService {
     private final ProductoAccessGuard productoAccessGuard;
     private final BodegaTenantGuard bodegaTenantGuard;
     private final Validator validator;
+    private final ProductoCacheEvictor cacheEvictor;
 
     public ProductoBulkOperationsService(ProductoRepository productoRepository,
                                          ProductoAltaService productoAltaService,
@@ -38,7 +39,9 @@ public class ProductoBulkOperationsService {
                                          EmpresaRepository empresaRepository,
                                          ProductoAccessGuard productoAccessGuard,
                                          BodegaTenantGuard bodegaTenantGuard,
-                                         Validator validator) {
+                                         Validator validator,
+                                         ProductoCacheEvictor cacheEvictor) {
+        this.cacheEvictor = cacheEvictor;
         this.productoRepository = productoRepository;
         this.productoAltaService = productoAltaService;
         this.auditoriaAdminRegistroService = auditoriaAdminRegistroService;
@@ -57,6 +60,7 @@ public class ProductoBulkOperationsService {
             : productoRepository.findActivosSinStock();
         sinStock.forEach(p -> p.setEstado(0));
         productoRepository.saveAll(sinStock);
+        if (!sinStock.isEmpty()) cacheEvictor.evictProductosPublicos();
         return sinStock.size();
     }
 
@@ -75,6 +79,7 @@ public class ProductoBulkOperationsService {
             }
         }
         productoRepository.saveAll(productos);
+        if (actualizados > 0) cacheEvictor.evictProductosPublicos();
         return actualizados;
     }
 

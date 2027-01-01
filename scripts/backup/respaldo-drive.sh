@@ -91,10 +91,18 @@ TMP=""
 PARCIALES=()
 CMD=""
 HB=""
+BD_SUBIDA=0   # 1 = la copia de la base de esta corrida ya quedó subida y verificada
 
 # ---------- Utilidades ----------
 log()  { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG" >&2; }
 die()  { log "ERROR $*"; exit 1; }
+
+# Marca de hora que lee el panel de seguridad (solo la fecha, sin datos). Nunca hace fallar el respaldo.
+marcar() {  # $1 = respaldo-ok | respaldo-fallo
+  local dir="${RESPALDO_ESTADO_DIR:-/var/lib/hotclick-estado}"
+  { mkdir -p "$dir" && date -u +%FT%TZ >"$dir/$1" && chmod 755 "$dir" && chmod 644 "$dir/$1"; } 2>/dev/null \
+    || log "aviso: no se pudo dejar la marca $1"
+}
 
 limpiar() {
   local f
@@ -261,6 +269,8 @@ capa_bd() {
 
   for f in "$final" "$DIR_LOCAL/$stem.manifest.json.age" "$DIR_LOCAL/$stem.sha256"; do subir "$f" "$REMOTO/bd/diario"; done
   log "bd: subido a Drive y MD5 verificado"
+  marcar respaldo-ok
+  BD_SUBIDA=1
   rotar_remoto "$REMOTO/bd/diario" "$DIARIOS"
   promover "$REMOTO/bd" "$AHORA_UTC"
   rotar_local 'hotclick-bd-*.dump.age' "$LOCAL_KEEP"
@@ -383,6 +393,8 @@ al_salir() {
   local rc=$?
   if (( rc != 0 )); then
     latido "$HB" /fail
+    # La marca habla solo de la base: si ya se subió, un fallo posterior avisa por latido y Telegram.
+    case "$CMD" in bd|nocturno) [[ "$BD_SUBIDA" == 1 ]] || marcar respaldo-fallo;; esac
     alertar "[ALERTA] HotClick respaldo $CMD falló (ver registro en el servidor)"
   fi
   limpiar

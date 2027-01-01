@@ -8,9 +8,19 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -91,12 +101,63 @@ class WalletUpsertPostgresTest {
         }
     }
 
+    @Test
+    @DisplayName("10 hilos acreditan la misma billetera a la vez: no se pierde ninguna suma y la deuda se cobra una vez")
+    void acreditacionesSimultaneas_noSePierdeNinguna() throws Exception {
+        jdbc.getJdbcTemplate().update(
+            "INSERT INTO hot_click_wallet_tb (fk_id_empresa, saldo_adeudado) VALUES (8, 1000)");
+        String url = System.getenv("HC_PG_TEST_URL");
+        DriverManagerDataSource porHilo = new DriverManagerDataSource(
+            url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
+        NamedParameterJdbcTemplate propio = new NamedParameterJdbcTemplate(porHilo);
+        TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(porHilo));
+        int hilos = 10;
+        int porCadaHilo = 5;
+        ExecutorService pool = Executors.newFixedThreadPool(hilos);
+        CountDownLatch salida = new CountDownLatch(1);
+        try {
+            List<Future<Void>> pendientes = new ArrayList<>();
+            for (int i = 0; i < hilos; i++) {
+                pendientes.add(pool.submit(() -> {
+                    assertThat(salida.await(10, TimeUnit.SECONDS)).as("arranque común").isTrue();
+                    for (int n = 0; n < porCadaHilo; n++) {
+                        tx.executeWithoutResult(estado -> acreditarSinExcepcion(propio, 8L, 300L));
+                    }
+                    return null;
+                }));
+            }
+            salida.countDown();
+            for (Future<Void> f : pendientes) f.get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        Map<String, Object> w = jdbc.getJdbcTemplate().queryForMap(
+            "SELECT saldo_disponible, total_acreditado, saldo_adeudado FROM hot_click_wallet_tb WHERE fk_id_empresa = 8");
+        assertThat(((Number) w.get("total_acreditado")).longValue()).isEqualTo(15000L);
+        assertThat(((Number) w.get("saldo_disponible")).longValue()).isEqualTo(14000L);
+        assertThat(((Number) w.get("saldo_adeudado")).longValue()).isZero();
+    }
+
     private void acreditar(Long empresaId, Long monto) throws Exception {
+        acreditar(jdbc, empresaId, monto);
+    }
+
+    private static void acreditarSinExcepcion(NamedParameterJdbcTemplate destino, Long empresaId, Long monto) {
+        try {
+            acreditar(destino, empresaId, monto);
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void acreditar(NamedParameterJdbcTemplate destino, Long empresaId, Long monto)
+            throws NoSuchMethodException {
         String crear = WalletRepository.class.getMethod("crearSiNoExiste", Long.class).getAnnotation(Query.class).value();
         String sumar = WalletRepository.class.getMethod("sumarAcreditado", Long.class, Long.class)
             .getAnnotation(Query.class).value();
         MapSqlParameterSource params = new MapSqlParameterSource(Map.of("empresaId", empresaId, "monto", monto));
-        jdbc.update(crear, params);
-        assertThat(jdbc.update(sumar, params)).isEqualTo(1);
+        destino.update(crear, params);
+        assertThat(destino.update(sumar, params)).isEqualTo(1);
     }
 }

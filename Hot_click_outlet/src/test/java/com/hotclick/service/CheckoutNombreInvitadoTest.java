@@ -80,6 +80,7 @@ class CheckoutNombreInvitadoTest {
         invitado.setId(3L);
         invitado.setCorreo(CORREO);
         invitado.setNombre("Invitado");
+        invitado.setTelefono("61111111");
 
         Producto producto = new Producto();
         producto.setId(10L);
@@ -183,13 +184,15 @@ class CheckoutNombreInvitadoTest {
         tarjeta.checkout(pedidoWeb("ONVO", "\"guestName\":\"Otro Nombre\","), CORREO);
 
         assertThat(pedidoGuardado().getClienteNombre()).isNull();
+        assertThat(pedidoGuardado().getClienteTel()).isEqualTo("61111111"); // lo fija el servidor
     }
 
     @Test
     void clienteViejoSinNombreSigueComprando() throws Exception {
-        tarjeta.checkout(pedidoWeb("ONVO", ""), null);
+        tarjeta.checkout(pedidoWeb("ONVO", "\"guestPhone\":\"70000000\","), null);
 
-        assertThat(pedidoGuardado().getClienteNombre()).isNull();
+        assertThat(pedidoGuardado().getClienteNombre()).isEqualTo("Invitado");
+        assertThat(pedidoGuardado().getClienteTel()).isEqualTo("70000000");
     }
 
     @Test
