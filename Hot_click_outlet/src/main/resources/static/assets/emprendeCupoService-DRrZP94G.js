@@ -1,1 +1,0 @@
-import{vt as e}from"./arranque-jgs_ZO0Y.js";var t={get:()=>e.get(`/public/emprende/cupos`)},n=`PENDIENTE_CUPO`;function r(e){return e===n}export{r as n,t};
