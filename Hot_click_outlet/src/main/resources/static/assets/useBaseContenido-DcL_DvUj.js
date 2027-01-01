@@ -1,0 +1,1 @@
+import{xi as e}from"./arranque-swe55qWb.js";function t(e){let t=e.indexOf(`/contenido`);return t>=0?e.slice(0,t):``}function n(){return t(e().pathname)}export{n as t};
