@@ -23,7 +23,7 @@ export default function SearchPanel() {
   // El campo recibe el foco desde `useSearchPanel`; aquí Tab no sale del panel y al cerrar vuelve al disparador.
   const abierto = useUiStore((s) => s.searchOpen)
   useFocusTrap(dialogoRef, abierto, 'ninguno')
-  const panel = useSearchPanel()
+  const { inputRef, ...panel } = useSearchPanel()
 
   return (
     <AnimatePresence>
@@ -57,7 +57,7 @@ export default function SearchPanel() {
                 </button>
                 <div className="flex flex-1 items-center gap-2 rounded-[12px] border-2 border-hc-blue-600 bg-hc-n-0 py-[10px] pl-3 pr-2">
                   <input
-                    ref={panel.inputRef}
+                    ref={inputRef}
                     type="search"
                     value={panel.query}
                     onChange={(e) => panel.setQuery(e.target.value.slice(0, LARGO_MAXIMO_CONSULTA))}
