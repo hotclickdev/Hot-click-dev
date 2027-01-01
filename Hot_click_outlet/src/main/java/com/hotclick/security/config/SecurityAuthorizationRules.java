@@ -123,6 +123,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, "/api/categorias/**").permitAll()
             .requestMatchers(GET, "/api/convenios/publicos").permitAll()
             .requestMatchers(GET, "/api/homepage/publico").permitAll()
+            // Identificación del titular que la ley obliga a publicar en /privacidad y /terminos (solo lectura).
+            .requestMatchers(GET, "/api/legal/titular").permitAll()
             .requestMatchers(GET, "/api/marcas/publicas").permitAll()
             .requestMatchers(GET, "/api/planes").permitAll()
             .requestMatchers(GET, "/api/billing/planes").permitAll()

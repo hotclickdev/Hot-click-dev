@@ -11,10 +11,14 @@ const ARCHIVOS = [
   'components/comprador/PaginaLegal.tsx',
   'pages/devoluciones/devolucionesData.tsx',
   'pages/TerminosPage.tsx',
+  'pages/PrivacidadPage.tsx',
   'pages/envios/enviosData.ts',
 ]
 
-const MARCADORES = ['[REVISIÓN LEGAL]', '[PENDIENTE]']
+const MARCADORES = ['[REVISIÓN LEGAL]', '[PENDIENTE]', '[PROGRAMAR', '[confirmar', '[validar', '[ver vacío', 'NOTA INTERNA', 'BORRADOR']
+
+/** El repositorio es público: la cédula del titular llega del servidor, nunca escrita en el código. */
+const CEDULA_FISICA = /\b\d-\d{4}-\d{4}\b/
 
 function textoSinComentarios(rel: string): string {
   const fuente = readFileSync(resolve(__dirname, '..', rel), 'utf8')
@@ -30,5 +34,9 @@ describe('páginas legales sin marcadores internos', () => {
     for (const marcador of MARCADORES) {
       expect(texto.includes(marcador), `${rel} muestra ${marcador}`).toBe(false)
     }
+  })
+
+  it.each([...ARCHIVOS, 'legal/identidadComerciante.ts', 'legal/BloqueIdentidad.tsx'])('%s no trae una cédula escrita', (rel) => {
+    expect(readFileSync(resolve(__dirname, '..', rel), 'utf8')).not.toMatch(CEDULA_FISICA)
   })
 })

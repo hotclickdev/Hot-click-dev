@@ -4889,6 +4889,7 @@
           "propiedad": "Propriedade Intelectual",
           "conducta": "Conteúdo e Conduta na Plataforma",
           "ia": "Assistentes de inteligência artificial",
+          "cierre": "Encerramento da conta",
           "modificacion": "Alteração dos Termos",
           "jurisdiccion": "Lei Aplicável e Controvérsias"
         }
@@ -4901,22 +4902,19 @@
         "seoDesc": "Política de privacidade do HotClick. Proteção de dados pessoais conforme a Lei n.º 8968 da Costa Rica. Saiba como usamos suas informações.",
         "ogTitulo": "Política de Privacidade — HotClick",
         "pregunta": "Quer exercer seus direitos ARCO?",
-        "plazoFoto": {
-          "titulo": "Pedidos feitos pela busca por foto:",
-          "texto": "por enquanto não são apagados automaticamente; você pode pedir a exclusão a qualquer momento pelo canal de contato. Quando a exclusão automática estiver ativa, serão apagados noventa (90) dias depois de resolvidos, ou cento e oitenta (180) dias depois de recebidos se ninguém os atendeu; os que estiverem em andamento são mantidos até serem resolvidos. A foto é apagada junto com o pedido, exceto as rejeitadas pelo filtro de imagens, que são guardadas em privado como registro de moderação."
-        },
         "secciones": {
-          "responsable": "Identidade do Responsável",
-          "datos": "Dados Coletados e Finalidades",
-          "consentimiento": "Consentimento",
+          "responsable": "Responsável",
+          "aplica": "A Quem se Aplica",
+          "datos": "Dados Coletados",
+          "finalidades": "Para que os Dados São Usados",
           "transferencia": "Quem Recebe os Dados",
           "exterior": "Dados Fora da Costa Rica",
-          "derechos": "Direitos do Usuário",
+          "ia": "Assistentes de inteligência artificial",
+          "derechos": "Direitos da Pessoa",
+          "retencion": "Por Quanto Tempo os Dados São Guardados",
           "cookies": "Cookies e Tecnologias Semelhantes",
-          "retencion": "Conservação dos Dados",
           "seguridad": "Segurança",
           "menores": "Menores de idade",
-          "ia": "Assistentes de inteligência artificial",
           "cambios": "Alterações desta Política",
           "autoridad": "Autoridade de Controle"
         }
