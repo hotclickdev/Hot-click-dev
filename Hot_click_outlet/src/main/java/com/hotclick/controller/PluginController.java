@@ -40,6 +40,9 @@ public class PluginController {
     public ResponseEntity<?> crear(@RequestBody Map<String, Object> body) {
         try {
             Long empresaId = TenantContext.get();
+            if (empresaId == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Empresa no encontrada"));
+            }
             Empresa empresa = empresaRepository.findById(empresaId)
                 .orElseThrow(() -> new IllegalArgumentException("Empresa no encontrada"));
 
@@ -49,7 +52,7 @@ public class PluginController {
             pluginRepository.save(p);
             return ResponseEntity.ok(toMap(p));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.utils.ErrorPublico.mensaje(e)));
         }
     }
 
@@ -61,10 +64,14 @@ public class PluginController {
         if (opt.isEmpty() || opt.get().getEmpresa() == null || !Objects.equals(opt.get().getEmpresa().getId(), empresaId)) {
             return ResponseEntity.status(403).body(Map.of("error", "No autorizado"));
         }
-        Plugin p = opt.get();
-        apply(p, body);
-        pluginRepository.save(p);
-        return ResponseEntity.ok(toMap(p));
+        try {
+            Plugin p = opt.get();
+            apply(p, body);
+            pluginRepository.save(p);
+            return ResponseEntity.ok(toMap(p));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", com.hotclick.utils.ErrorPublico.mensaje(e)));
+        }
     }
 
     @DeleteMapping("/{id}")
