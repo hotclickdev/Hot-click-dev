@@ -443,9 +443,17 @@ public class Pedido extends BaseEntity {
     public boolean contactoEscritoPorInvitado() {
         return clienteNombre != null && !clienteNombre.isBlank() && OrigenPedido.ONLINE.codigo().equals(origen);
     }
+    /**
+     * El negocio no ve lo guardado en la cuenta: pedido web escrito sin sesión, o pedido no web sobre una cuenta de
+     * invitado (ese teléfono pudo darse en otro negocio). Web sin nombre puede ser una compra con sesión.
+     */
+    public boolean ocultaContactoDeCuenta() {
+        return contactoEscritoPorInvitado() || (!OrigenPedido.ONLINE.codigo().equals(origen)
+            && usuarioFinal != null && usuarioFinal.esInvitadoSinLoginSocial());
+    }
     /** Teléfono que puede ver el negocio. Sin prefijo «get» para que no salga en el JSON. */
     public String telefonoContacto() {
-        if (contactoEscritoPorInvitado()) return clienteTel;
+        if (ocultaContactoDeCuenta()) return clienteTel;
         return usuarioFinal != null ? usuarioFinal.getTelefono() : null;
     }
     public String getClienteTel() { return clienteTel; }

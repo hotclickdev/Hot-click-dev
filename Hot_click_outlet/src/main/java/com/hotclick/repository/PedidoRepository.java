@@ -137,8 +137,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
      * los negocios, así que cada uno ve el escrito en sus propios pedidos. Sin negocio (ADMIN), el de la cuenta.
      */
     default String telefonoClienteVisible(com.hotclick.model.Usuario u, Long empresaId) {
-        if (empresaId == null || u.getClerkUserId() != null
-                || u.getIdentificacion() == null || !u.getIdentificacion().startsWith("GUEST-")) {
+        if (empresaId == null || !u.esInvitadoSinLoginSocial()) {
             return u.getTelefono();
         }
         return telefonosEscritos(u.getId(), empresaId, org.springframework.data.domain.PageRequest.of(0, 1))

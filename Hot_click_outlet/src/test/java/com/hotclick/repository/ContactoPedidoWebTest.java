@@ -80,6 +80,23 @@ class ContactoPedidoWebTest {
         assertThat(p.telefonoContacto()).isEqualTo("70000000");
     }
 
+    @Test
+    void pedidoManualDeOtroNegocioNoTraeElTelefonoDeLaCuentaDeInvitado() throws Exception {
+        Usuario invitado = usuario("GUEST-5", "varios@example.test");
+        Pedido manual = new Pedido();
+        manual.setUsuarioFinal(invitado);
+        manual.setOrigen("MANUAL");
+
+        String json = new ObjectMapper().findAndRegisterModules().writeValueAsString(manual);
+
+        assertThat(json).doesNotContain("61111111", "62222222");
+        assertThat(manual.telefonoContacto()).isNull();
+
+        Pedido conSesion = new Pedido(); // web sin nombre: compra con sesión, el negocio necesita el teléfono
+        conSesion.setUsuarioFinal(invitado);
+        assertThat(conSesion.telefonoContacto()).isEqualTo("61111111");
+    }
+
     private Usuario usuario(String identificacion, String correo) {
         Usuario u = new Usuario();
         u.setIdentificacion(identificacion);
