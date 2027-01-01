@@ -4,6 +4,7 @@ import com.hotclick.service.ExtraccionService;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 
 /** Utilidades compartidas por los extractores de precio. */
 final class ExtraccionPrecioTextUtils {
@@ -13,17 +14,44 @@ final class ExtraccionPrecioTextUtils {
 
     private ExtraccionPrecioTextUtils() {}
 
+    private static final java.util.regex.Pattern GRUPO_NUMERICO =
+        java.util.regex.Pattern.compile("(?:(?<![\\p{L}\\d.,])[.,])?\\d++(?:[.,]\\d++)*+");
+
     static Integer parsearPrecio(String texto) {
+        if (texto == null) return null;
+        // "1 299,99": el espacio entre grupos de tres cifras es separador de miles.
+        Matcher m = GRUPO_NUMERICO.matcher(texto.replaceAll("(?<=\\d)[\\s\\u00A0\\u202F](?=\\d{3}(?!\\d))", ""));
+        if (!m.find()) return null;
+        // Se toma el primer monto (soporta rangos "12.99 - 24.99") en vez de juntar todos los números.
+        String grupo = m.group();
+        if (grupo.startsWith(".") || grupo.startsWith(",")) return 0; // "$.99": solo centavos
         try {
-            String limpio = texto.replaceAll("[^0-9.,]", "").trim();
-            if (limpio.isEmpty()) return null;
-            // Normalizar: si tiene coma como decimal (12,99) → 12.99
-            if (limpio.matches("\\d+,\\d{2}")) limpio = limpio.replace(",", ".");
-            else limpio = limpio.replace(",", "");
-            return (int) Double.parseDouble(limpio);
+            int corte = indiceDecimal(grupo);
+            String entero = corte >= 0 ? grupo.substring(0, corte).replaceAll("[.,]", "") : grupo.replaceAll("[.,]", "");
+            long valor = Long.parseLong(entero);
+            return valor > Integer.MAX_VALUE ? null : (int) valor;
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /**
+     * Índice del separador decimal en el monto, o -1 si todos los separadores son de miles.
+     * Reglas: con punto y coma el último es decimal; con un solo tipo, si se repite son miles y
+     * si aparece una vez son miles solo cuando le siguen exactamente 3 cifras y antes hay 1 a 3 que no son puros ceros.
+     */
+    private static int indiceDecimal(String grupo) {
+        int ultimoPunto = grupo.lastIndexOf('.');
+        int ultimaComa = grupo.lastIndexOf(',');
+        if (ultimoPunto >= 0 && ultimaComa >= 0) return Math.max(ultimoPunto, ultimaComa);
+        char separador = ultimoPunto >= 0 ? '.' : ',';
+        String sinEsp = grupo;
+        int primero = sinEsp.indexOf(separador);
+        if (primero < 0) return -1;
+        if (primero != sinEsp.lastIndexOf(separador)) return -1;
+        boolean tresCifras = sinEsp.length() - primero - 1 == 3;
+        boolean anteriorDeMiles = primero <= 3 && !sinEsp.substring(0, primero).matches("0+");
+        return (tresCifras && anteriorDeMiles) ? -1 : primero;
     }
 
     static String extraerNombreFuente(String url) {

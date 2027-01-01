@@ -21,7 +21,7 @@ public class FacturaNegocioEnlacePagoListener {
 
     public FacturaNegocioEnlacePagoListener(EnlacePagoOnvoLotes enlaces) { this.enlaces = enlaces; }
 
-    @Async("taskExecutor")
+    @Async("facturaExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void alRecibir(FacturaNegocioRecibidaEvent evento) {
         if (evento == null || evento.empresaId() == null || evento.facturaId() == null) return;

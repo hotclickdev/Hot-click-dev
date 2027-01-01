@@ -7,5 +7,10 @@
  * `?` después de la ruta: con `(\/|$)` una URL como `/para-negocios?plan=pyme` o `/para-negocios?utm_source=…` (enlaces de
  * campañas y redirecciones 301 desde /vender, /emprende o /para-pymes, que conservan el query) no coincidía, el SW
  * respondía con la SPA y el visitante que vuelve veía «Esta página no existe».
+ *
+ * `/pos`, `/pos/caja` y `/pos/historial` son direcciones viejas que el servidor redirige a /caja. `/pos/pago` sí es de React.
  */
-export const NAVIGATE_FALLBACK_DENYLIST: RegExp[] = [/^\/para-negocios(\/|\?|$)/]
+export const NAVIGATE_FALLBACK_DENYLIST: RegExp[] = [
+  /^\/para-negocios(\/|\?|$)/,
+  /^\/pos(\/(caja|historial))?\/?(\?|$)/,
+]

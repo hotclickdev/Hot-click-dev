@@ -56,6 +56,9 @@ public class SpaController {
     @Autowired
     private CategoriaPublicaService categoriaPublicaService;
 
+    @Value("${hotclick.ocasiones.enabled:false}")
+    private boolean ocasionesActivas;
+
     @Value("classpath:/static/index.html")
     private Resource indexHtmlResource;
 
@@ -148,6 +151,19 @@ public class SpaController {
     public ResponseEntity<String> marcaPage(@PathVariable String id) {
         return html(spaSeoSupport.injectNoindex(indexHtmlContent, "Marca | HotClick",
             "Marcas y productos en HotClick, la tienda en línea de Costa Rica.", "/categorias"));
+    }
+
+    /**
+     * /ocasion/{slug} al cargar o recargar. Sigue al interruptor del servidor: apagado, HTTP 404 como la API de
+     * ocasiones; encendido, la SPA con 200 y noindex (todavía no hay título ni descripción por ocasión).
+     */
+    @GetMapping(value = "/ocasion/{slug:[a-z0-9-]{1,80}}", produces = MediaType.TEXT_HTML_VALUE)
+    @ResponseBody
+    public ResponseEntity<String> ocasionPage(@PathVariable String slug) {
+        String titulo = "Ocasiones | HotClick";
+        String descripcion = "Productos para cada ocasión en HotClick, la tienda en línea de Costa Rica.";
+        if (!ocasionesActivas) return htmlNoIndex(titulo, descripcion, "/categorias");
+        return html(spaSeoSupport.injectNoindex(indexHtmlContent, titulo, descripcion, "/categorias"));
     }
 
     /** Parámetros con los que /productos sigue mostrando resultados (misma regla que destinoCatalogo.ts). */
@@ -251,6 +267,25 @@ public class SpaController {
     public ResponseEntity<Void> directorioDesactivado() {
         return ResponseEntity.status(org.springframework.http.HttpStatus.MOVED_PERMANENTLY)
             .header("Location", "/")
+            .build();
+    }
+
+    /**
+     * Direcciones viejas de la caja (atajos y marcadores): no tienen pantalla y daban 401. Van a /caja, que es donde
+     * vive hoy. El cobro por QR (/pos/pago/**) no entra aquí.
+     */
+    @GetMapping(value = {"/pos", "/pos/", "/pos/caja", "/pos/caja/", "/pos/historial", "/pos/historial/"})
+    public ResponseEntity<Void> cajaRutaVieja(HttpServletRequest request) {
+        String ruta = request.getRequestURI();
+        String destino = "/caja";
+        if (ruta.contains("/pos/caja")) {
+            destino = "/caja/caja";
+        } else if (ruta.contains("/pos/historial")) {
+            destino = "/caja/historial";
+        }
+        String query = request.getQueryString();
+        return ResponseEntity.status(org.springframework.http.HttpStatus.FOUND)
+            .header("Location", destino + (query == null || query.isBlank() ? "" : "?" + query))
             .build();
     }
 

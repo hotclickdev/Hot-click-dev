@@ -31,6 +31,7 @@ public class SuspensionImpagoInterceptor implements HandlerInterceptor {
     /** Método + ruta exacta permitidos a un negocio suspendido. */
     static final Set<String> PERMITIDAS = Set.of(
         "POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout",
+        "POST /api/auth/refresh/logout",
         "POST /api/auth/2fa/verify", "POST /api/auth/2fa/email/send",
         "GET /api/billing/impago", "POST /api/billing/impago/pagar");
 

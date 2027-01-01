@@ -102,7 +102,7 @@ export default function TarjetaOpcion({
 
   if (to) {
     return (
-      <motion.div whileHover={hoverTap} whileTap={tap} transition={{ duration: 0.2, ease: EASE_PREMIUM }}>
+      <motion.div tabIndex={-1} whileHover={hoverTap} whileTap={tap} transition={{ duration: 0.2, ease: EASE_PREMIUM }}>
         <Link to={to} data-mm={dataMm} className={clase} aria-disabled={disabled || undefined}>
           {cuerpo}
         </Link>

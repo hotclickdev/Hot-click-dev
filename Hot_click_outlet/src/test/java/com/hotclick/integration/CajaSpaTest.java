@@ -2,6 +2,7 @@ package com.hotclick.integration;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 
@@ -33,7 +34,17 @@ class CajaSpaTest extends BaseIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/pos/caja/activo", "/api/pos/caja/historial"})
+    @CsvSource({"/pos,/caja", "/pos/,/caja", "/pos/caja,/caja/caja", "/pos/historial,/caja/historial",
+        "/pos/caja/,/caja/caja", "/pos/historial/,/caja/historial", "/pos/caja?utm_source=x,/caja/caja?utm_source=x"})
+    @DisplayName("Las direcciones viejas /pos redirigen a la caja, también sin sesión")
+    void direccionesViejasRedirigen(String vieja, String destino) throws Exception {
+        mockMvc.perform(get(vieja).accept(MediaType.TEXT_HTML))
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl(destino));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/pos/caja/activo","/api/pos/caja/historial"})
     @DisplayName("La API de la caja sigue exigiendo sesión (401)")
     void apiSigueProtegida(String ruta) throws Exception {
         mockMvc.perform(get(ruta).accept(MediaType.TEXT_HTML, MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
