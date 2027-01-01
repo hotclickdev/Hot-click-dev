@@ -189,6 +189,9 @@ html.fs-xl { font-size: 20px; }
   html.hc-con-fab { scroll-padding-bottom: 155px; }
 }
 
+/* WCAG 2.4.11: en el panel del negocio el foco de teclado no queda tapado por la barra inferior fija. */
+html:has(.hc-barra-panel) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+
 /* ── Reduce motion ── */
 html.reduce-motion *,
 html.reduce-motion *::before,

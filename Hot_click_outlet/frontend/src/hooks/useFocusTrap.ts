@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react'
-import { destinoTab } from './focoAtrapado'
+import { destinoTab, esOtraCapa } from './focoAtrapado'
 
 const SELECTOR_FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -39,7 +39,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       // Si el foco está dentro de otro diálogo (una capa encima, p. ej. la cámara sobre un modal), esa capa
       // maneja el Tab: esta trampa no lo mueve ni lo devuelve.
       const dialogoDelFoco = activo instanceof HTMLElement ? activo.closest<HTMLElement>('[role="dialog"]') : null
-      if (dialogoDelFoco && dialogoDelFoco !== actual) return
+      if (esOtraCapa(dialogoDelFoco, actual)) return
       let indice = -1
       if (activo instanceof HTMLElement && activo !== actual && actual.contains(activo)) {
         indice = lista.indexOf(activo)

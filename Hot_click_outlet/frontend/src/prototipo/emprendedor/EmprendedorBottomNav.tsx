@@ -51,5 +51,5 @@ export default function EmprendedorBottomNav() {
     },
   ]
 
-  return <BottomNavPrimitivo items={items.filter((i) => puedeRuta(i.to))} pathname={pathname} ariaLabel="Navegación emprendedor" />
+  return <BottomNavPrimitivo className="hc-barra-panel" items={items.filter((i) => puedeRuta(i.to))} pathname={pathname} ariaLabel="Navegación emprendedor" />
 }
