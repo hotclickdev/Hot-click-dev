@@ -38,7 +38,8 @@ function escribir(data: AiBehavior) {
   if (!hayConsentimientoAnalitica()) return
   try {
     const value = encodeURIComponent(JSON.stringify(data))
-    document.cookie = `${COOKIE}=${value}; path=/; max-age=${MAX_AGE_SEC}; SameSite=Lax`
+    const secure = globalThis.location?.protocol === 'https:' ? '; Secure' : ''
+    document.cookie = `${COOKIE}=${value}; path=/; max-age=${MAX_AGE_SEC}; SameSite=Lax${secure}`
   } catch (err: unknown) {
     console.error(err)
   }

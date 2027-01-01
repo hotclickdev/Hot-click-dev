@@ -17,8 +17,8 @@ services:
     # base: docker compose ... up -d --no-deps app
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hotclick}
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USERNAME:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
     volumes:
       - hotclick_pgdata:/var/lib/postgresql
     healthcheck:
