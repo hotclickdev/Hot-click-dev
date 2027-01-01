@@ -1,0 +1,1 @@
+import{Q as e,Vt as t,ar as n}from"./arranque-swe55qWb.js";function r({userRole:t,rolEquipo:n,capacidades:r}){return t===`LECTOR`||n===`LECTOR`||n===`CAJERO`?!1:e(r,`editar`)}function i(){let e=n(e=>e.userRole),i=n(e=>e.rolEquipo),a=n(e=>e.capacidades);return t()&&r({userRole:e,rolEquipo:i,capacidades:a})}export{i as t};

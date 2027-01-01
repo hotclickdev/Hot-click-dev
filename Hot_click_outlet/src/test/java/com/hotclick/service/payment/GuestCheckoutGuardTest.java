@@ -104,6 +104,38 @@ class GuestCheckoutGuardTest {
     }
 
     @Test
+    void conCuenta_mismaClaveCreaUnSoloPedido() {
+        var a = guard.ejecutarConCuenta("a@x.com", "payments", "k1", this::crear);
+        var b = guard.ejecutarConCuenta("a@x.com", "payments", "k1", this::crear);
+        assertThat(b.getBody()).isSameAs(a.getBody());
+        assertThat(creados.get()).isEqualTo(1);
+    }
+
+    @Test
+    void conCuenta_laClaveNoSeCompartePorCuentaNiPorRuta() {
+        guard.ejecutarConCuenta("a@x.com", "payments", "k1", this::crear);
+        guard.ejecutarConCuenta("b@x.com", "payments", "k1", this::crear);
+        guard.ejecutarConCuenta("a@x.com", "sinpe", "k1", this::crear);
+        assertThat(creados.get()).isEqualTo(3);
+    }
+
+    @Test
+    void conCuenta_sinClaveNoDeduplica() {
+        guard.ejecutarConCuenta("a@x.com", "payments", " ", this::crear);
+        guard.ejecutarConCuenta("a@x.com", "payments", null, this::crear);
+        assertThat(creados.get()).isEqualTo(2);
+    }
+
+    @Test
+    void conCuenta_unFalloLiberaLaClave() {
+        var fallo = guard.ejecutarConCuenta("a@x.com", "payments", "k1",
+            () -> ResponseEntity.status(503).body(ResponseDTO.error("ocupado")));
+        assertThat(fallo.getStatusCode().value()).isEqualTo(503);
+        assertThat(guard.ejecutarConCuenta("a@x.com", "payments", "k1", this::crear).getStatusCode().value()).isEqualTo(200);
+        assertThat(creados.get()).isEqualTo(1);
+    }
+
+    @Test
     void topePorProducto() {
         var r = guard.ejecutar(req("a@x.com", 577, 5), new MockHttpServletRequest(), this::crear);
         assertThat(r.getStatusCode().value()).isEqualTo(429);

@@ -9,7 +9,7 @@ import useTiendaStore from '@/store/tiendaStore'
 const CLAVES_LOCAL = ['hotclick-cart', 'tienda-carrito', 'hc-cart-email', 'hc-session-id', 'hc-abandoned-sent-ts']
 /** Historiales del asesor de IA (mensajes y id de sesión por tienda): datos de la persona anterior. */
 const PREFIJOS_ASESOR = ['hc-chat-msgs-', 'hotclick_chat_']
-const CLAVES_SESION = ['hc-ultimo-pedido', 'hc-guest-checkout']
+const CLAVES_SESION = ['hc-ultimo-pedido', 'hc-guest-checkout', 'hc-intento-compra']
 
 export function limpiarDatosCompra(): void {
   try {

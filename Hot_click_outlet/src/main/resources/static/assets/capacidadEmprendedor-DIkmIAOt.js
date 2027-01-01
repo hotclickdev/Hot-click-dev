@@ -1,0 +1,1 @@
+import{$ as e,Jn as t,Z as n,ar as r}from"./arranque-swe55qWb.js";function i(e){return n((e.startsWith(`/emprendedor`)?e.slice(t.length):e).replace(/^\/opciones\//,`/`))}function a(){let t=r(e=>e.capacidades);return n=>e(t,i(n))}export{a as t};

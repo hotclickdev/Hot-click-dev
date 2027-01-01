@@ -33,7 +33,14 @@ public class SinpeController {
 
     // ── Checkout autenticado ───────────────────────────────────────────────────
     @PostMapping("/checkout")
-    public ResponseEntity<ResponseDTO> checkout(@Valid @RequestBody PaymentCheckoutRequest req) {
+    public ResponseEntity<ResponseDTO> checkout(@Valid @RequestBody PaymentCheckoutRequest req,
+            @RequestHeader(value = "X-Idempotency-Key", required = false) String claveIntento) {
+        if (claveIntento == null) return checkoutConCuenta(req);
+        String cuenta = SecurityContextHolder.getContext().getAuthentication().getName();
+        return guestCheckoutGuard.ejecutarConCuenta(cuenta, "sinpe", claveIntento, () -> checkoutConCuenta(req));
+    }
+
+    private ResponseEntity<ResponseDTO> checkoutConCuenta(PaymentCheckoutRequest req) {
         try {
             String correo = SecurityContextHolder.getContext().getAuthentication().getName();
             var res = sinpeService.checkout(req, correo);

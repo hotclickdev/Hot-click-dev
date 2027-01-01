@@ -1,5 +1,6 @@
 import api from './api'
 import type { CheckoutPayload } from '@/types/pedido'
+import { configClaveCompra } from '@/utils/claveCompra'
 
 export const paymentService = {
   /**
@@ -8,7 +9,7 @@ export const paymentService = {
    * @returns {{ pedidoId, numeroPedido, redirectUrl, estadoPago, total, proveedor }}
    */
   checkout(payload: CheckoutPayload) {
-    return api.post('/payments/checkout', payload)
+    return api.post('/payments/checkout', payload, configClaveCompra(payload))
   },
 
   /**
@@ -53,7 +54,7 @@ export const paymentService = {
 
   /** Checkout SINPE autenticado → crea el pedido PENDIENTE y el intent SINPE de ONVO (sin comprobante). */
   sinpeCheckout(payload: CheckoutPayload) {
-    return api.post('/sinpe/checkout', payload)
+    return api.post('/sinpe/checkout', payload, configClaveCompra(payload))
   },
 
   /** Checkout SINPE para invitados. */

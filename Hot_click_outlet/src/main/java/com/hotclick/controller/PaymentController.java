@@ -30,12 +30,19 @@ public class PaymentController {
     private com.hotclick.service.payment.GuestCheckoutGuard guestCheckoutGuard;
 
     @PostMapping("/checkout")
-    public ResponseEntity<?> checkout(@Valid @RequestBody PaymentCheckoutRequest request) {
+    public ResponseEntity<?> checkout(@Valid @RequestBody PaymentCheckoutRequest request,
+                                      @RequestHeader(value = "X-Idempotency-Key", required = false) String claveIntento) {
         if (hayTiendaPausada(request)) {
             return ResponseEntity.status(409).body(java.util.Map.of(
                 "success", false, "code", "TIENDA_PAUSADA",
                 "message", "Esta tienda está pausada por ahora. No se puede comprar."));
         }
+        if (claveIntento == null) return checkoutConCuenta(request);
+        String cuenta = SecurityContextHolder.getContext().getAuthentication().getName();
+        return guestCheckoutGuard.ejecutarConCuenta(cuenta, "payments", claveIntento, () -> checkoutConCuenta(request));
+    }
+
+    private ResponseEntity<ResponseDTO> checkoutConCuenta(PaymentCheckoutRequest request) {
         try {
             com.hotclick.service.envio.ContraEntregaPolitica.validarCheckout(request);
             String correoUsuario = SecurityContextHolder.getContext().getAuthentication().getName();

@@ -4,6 +4,7 @@ import type { CheckoutPayload } from '@/types/pedido'
 import { sincronizarRetornoPagoAlIniciar } from '@/prototipo/visitante/pagoRetornoVisitante'
 import { POS_QR_TOKEN_KEY } from '@/pages/pos/POSPagoPage'
 import { marcarPagoPendiente } from '@/utils/carritoPagoPendiente'
+import { olvidarClaveCompra } from '@/utils/claveCompra'
 import { MENSAJE_URL_PAGO_INVALIDA, esUrlPagoOnvo } from '@/utils/urlPagoOnvo'
 
 const MAX_INTENTOS = 3
@@ -131,6 +132,7 @@ export function usePayment() {
         // Si ya estaba cancelado o hubo error, igual mostramos estado cancelado
       }
     }
+    olvidarClaveCompra()
     setEstado('cancelled')
   }, [])
 
@@ -219,6 +221,7 @@ export function usePayment() {
       clearTimeout(redirectTimeoutRef.current)
       redirectTimeoutRef.current = null
     }
+    olvidarClaveCompra()
     setEstado('idle')
     setError(null)
     setPagoData(null)

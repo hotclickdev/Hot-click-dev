@@ -34,19 +34,19 @@ class PaymentCheckoutContraEntregaTest {
 
     @Test
     void contraEntregaConExpress400SinLlamarAlServicio() throws Exception {
-        var res = controller.checkout(req("CONTRA_ENTREGA", "EXPRESS"));
+        var res = controller.checkout(req("CONTRA_ENTREGA", "EXPRESS"), null);
         assertThat(res.getStatusCode().value()).isEqualTo(400);
         verify(paymentService, never()).checkout(any(), any());
     }
 
     @Test
     void contraEntregaSinMetodoOPaqueteNoNormal400() {
-        assertThat(controller.checkout(req("contra_entrega", null)).getStatusCode().value()).isEqualTo(400);
+        assertThat(controller.checkout(req("contra_entrega", null), null).getStatusCode().value()).isEqualTo(400);
         PaymentCheckoutRequest r = req("CONTRA_ENTREGA", "ENVIO_NORMAL");
         PaymentCheckoutRequest.EnvioPaqueteDTO p = new PaymentCheckoutRequest.EnvioPaqueteDTO();
         p.setMetodoEnvio("RAPIDO");
         r.setEnvios(List.of(p));
-        assertThat(controller.checkout(r).getStatusCode().value()).isEqualTo(400);
+        assertThat(controller.checkout(r, null).getStatusCode().value()).isEqualTo(400);
     }
 
     @Test
