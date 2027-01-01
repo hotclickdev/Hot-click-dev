@@ -342,7 +342,7 @@ describe('E5 playwright-area', () => {
     const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     const PIN = {
       'pnpm/action-setup': ['73e46992e05b19abd31f2f3c20e0e7370d762115', 'v6', 2],
-      'actions/setup-node': ['8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', 'v7.2.0', 1],
+      'actions/setup-node': ['249970729cb0ef3589644e2896645e5dc5ba9c38', 'v6', 1],
       'actions/upload-artifact': ['cf430e030ddbb5b0abf93d22962f4752f3646cd9', 'v7.0.2', 1],
     };
     for (const [action, [sha, tag, n]] of Object.entries(PIN)) {
