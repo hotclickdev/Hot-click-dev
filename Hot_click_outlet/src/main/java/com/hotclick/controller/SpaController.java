@@ -267,8 +267,9 @@ public class SpaController {
         } else if (ruta.contains("/pos/historial")) {
             destino = "/caja/historial";
         }
+        String query = request.getQueryString();
         return ResponseEntity.status(org.springframework.http.HttpStatus.FOUND)
-            .header("Location", destino)
+            .header("Location", destino + (query == null || query.isBlank() ? "" : "?" + query))
             .build();
     }
 
