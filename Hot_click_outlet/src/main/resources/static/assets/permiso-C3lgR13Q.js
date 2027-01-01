@@ -1,0 +1,1 @@
+import{X as e,rr as t,zt as n}from"./arranque-DoobtIBw.js";function r({userRole:t,rolEquipo:n,capacidades:r}){return t===`LECTOR`||n===`LECTOR`||n===`CAJERO`?!1:e(r,`editar`)}function i(){let e=t(e=>e.userRole),i=t(e=>e.rolEquipo),a=t(e=>e.capacidades);return n()&&r({userRole:e,rolEquipo:i,capacidades:a})}export{i as t};

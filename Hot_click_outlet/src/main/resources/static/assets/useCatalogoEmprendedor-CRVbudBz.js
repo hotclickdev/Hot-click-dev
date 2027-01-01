@@ -1,1 +1,0 @@
-import{t as e}from"./useCatalogoVendedor-CAh_dM3p.js";function t(){return e()}export{t};
