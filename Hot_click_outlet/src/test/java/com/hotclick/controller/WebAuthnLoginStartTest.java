@@ -49,7 +49,11 @@ class WebAuthnLoginStartTest {
         when(limiter.tryAcquire(anyString(), anyInt(), anyInt())).thenAnswer(i ->
             contadores.merge(i.getArgument(0, String.class), 1, Integer::sum) <= i.getArgument(1, Integer.class));
         when(servicio.startAuthentication(anyString())).thenReturn("{\"publicKey\":{}}");
-        controller = new WebAuthnController(servicio, mock(UsuarioRepository.class), mock(JwtUtil.class),
+        // El tempToken de prueba es el propio correo: su dueño es quien el token dice ser.
+        JwtUtil jwt = mock(JwtUtil.class);
+        when(jwt.isTempToken(anyString())).thenReturn(true);
+        when(jwt.extractUsername(anyString())).thenAnswer(i -> i.getArgument(0));
+        controller = new WebAuthnController(servicio, mock(UsuarioRepository.class), jwt,
             mock(RefreshTokenService.class), mock(PermisoRepository.class), authSupport);
         ReflectionTestUtils.setField(controller, "loginLimite", new PasskeyLoginLimite(limiter));
     }
@@ -57,7 +61,22 @@ class WebAuthnLoginStartTest {
     private ResponseEntity<?> start(String email) {
         Map<String, String> cuerpo = new HashMap<>();
         cuerpo.put("email", email);
+        cuerpo.put("tempToken", email == null ? null : email.trim());
         return controller.loginStart(cuerpo, new MockHttpServletRequest());
+    }
+
+    @Test
+    @DisplayName("sin el tempToken del paso de contraseña, o con el de otra cuenta: 400, sin reto y sin gastar cupo")
+    void sinPasoDeContrasena() throws Exception {
+        Map<String, String> sinToken = Map.of("email", "ana@correo.com");
+        Map<String, String> deOtra = Map.of("email", "ana@correo.com", "tempToken", "otra@correo.com");
+        for (Map<String, String> cuerpo : java.util.List.of(sinToken, deOtra)) {
+            var r = controller.loginStart(cuerpo, new MockHttpServletRequest());
+            assertThat(r.getStatusCode().value()).isEqualTo(400);
+            assertThat(r.getBody()).isEqualTo(Map.of("error", WebAuthnController.MSG_SOLICITUD_INVALIDA));
+        }
+        verify(servicio, never()).startAuthentication(anyString());
+        verify(limiter, never()).tryAcquire(anyString(), anyInt(), anyInt());
     }
 
     private int estado(String email) {

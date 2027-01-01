@@ -42,7 +42,10 @@ class WebAuthnLoginOrdenTest {
         authSupport = mock(AuthSupport.class);
         PermisoRepository permisos = mock(PermisoRepository.class);
         when(permisos.findPermisosByUsuarioId(anyLong())).thenReturn(List.of());
-        controller = new WebAuthnController(svc, repo, mock(JwtUtil.class), refresh, permisos, authSupport);
+        JwtUtil jwt = mock(JwtUtil.class);
+        when(jwt.isTempToken("temp-ana")).thenReturn(true);
+        when(jwt.extractUsername("temp-ana")).thenReturn("ana@correo.com");
+        controller = new WebAuthnController(svc, repo, jwt, refresh, permisos, authSupport);
         usuario = new Usuario();
         usuario.setId(9L);
         usuario.setCorreo("ana@correo.com");
@@ -51,7 +54,8 @@ class WebAuthnLoginOrdenTest {
     }
 
     private org.springframework.http.ResponseEntity<?> finish() {
-        return controller.loginFinish(Map.of("email", "ana@correo.com", "response", "{}"), new MockHttpServletRequest());
+        return controller.loginFinish(
+            Map.of("email", "ana@correo.com", "tempToken", "temp-ana", "response", "{}"), new MockHttpServletRequest());
     }
 
     @Test
@@ -64,16 +68,28 @@ class WebAuthnLoginOrdenTest {
     }
 
     @Test
-    @DisplayName("La sesión es de la cuenta dueña de la llave verificada, no de la que diga el cuerpo")
-    void usaLaCuentaVerificada() throws Exception {
-        when(svc.finishAuthentication(eq("otra@correo.com"), anyString())).thenReturn(Optional.of("ana@correo.com"));
+    @DisplayName("La llave verificada tiene que ser de la cuenta que puso la contraseña")
+    void llaveDeOtraCuenta_401() throws Exception {
+        when(svc.finishAuthentication(eq("ana@correo.com"), anyString())).thenReturn(Optional.of("otra@correo.com"));
 
-        var r = controller.loginFinish(Map.of("email", "otra@correo.com", "response", "{}"), new MockHttpServletRequest());
+        var r = finish();
 
-        assertThat(r.getStatusCode().value()).isEqualTo(200);
-        verify(repo).findByCorreo("ana@correo.com");
-        verify(repo, never()).findByCorreo("otra@correo.com");
-        verify(refresh).crear(usuario);
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        verify(repo, never()).findByCorreo(anyString());
+        verify(refresh, never()).crear(any());
+    }
+
+    @Test
+    @DisplayName("Sin el tempToken del paso de contraseña, o con un correo que no es el suyo: 401 sin verificar la llave")
+    void sinPasoDeContrasena_401() throws Exception {
+        for (Map<String, String> cuerpo : List.of(
+                Map.of("email", "ana@correo.com", "response", "{}"),
+                Map.of("email", "otra@correo.com", "tempToken", "temp-ana", "response", "{}"))) {
+            var r = controller.loginFinish(cuerpo, new MockHttpServletRequest());
+            assertThat(r.getStatusCode().value()).isEqualTo(401);
+        }
+        verify(svc, never()).finishAuthentication(anyString(), anyString());
+        verify(refresh, never()).crear(any());
     }
 
     @Test

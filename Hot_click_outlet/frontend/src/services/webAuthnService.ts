@@ -39,9 +39,10 @@ export const webAuthnService = {
 
   // ── Autenticación (paso 2 del login ADMIN) ─────────────────────────────
 
-  async authenticate(email: string) {
+  /** `tempToken` es el que devolvió el login con contraseña: sin él el servidor no entrega el reto. */
+  async authenticate(email: string, tempToken: string) {
     // 1. Obtener challenge del servidor
-    const { data } = await api.post<{ options: string }>('/auth/webauthn/login/start', { email })
+    const { data } = await api.post<{ options: string }>('/auth/webauthn/login/start', { email, tempToken })
     const options = JSON.parse(data.options) as PublicKeyCredentialRequestOptionsJSON
 
     // 2. Usar la llave de seguridad
@@ -50,6 +51,7 @@ export const webAuthnService = {
     // 3. Verificar en el servidor → devuelve { token, refreshToken, ... }
     const { data: authData } = await api.post('/auth/webauthn/login/finish', {
       email,
+      tempToken,
       response: JSON.stringify(credential),
     })
     return authData

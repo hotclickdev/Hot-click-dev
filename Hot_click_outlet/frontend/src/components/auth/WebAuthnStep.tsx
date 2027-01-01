@@ -5,12 +5,14 @@ import type { AuthResponse } from '@/types/auth'
 
 type WebAuthnStepProps = {
   correo: string
+  /** Token del paso de contraseña. */
+  tempToken: string
   onSuccess: (data: AuthResponse) => void
   onError: (text: string) => void
 }
 
 
-export default function WebAuthnStep({ correo, onSuccess, onError }: WebAuthnStepProps) {
+export default function WebAuthnStep({ correo, tempToken, onSuccess, onError }: WebAuthnStepProps) {
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState('')
 
@@ -18,7 +20,7 @@ export default function WebAuthnStep({ correo, onSuccess, onError }: WebAuthnSte
     setLoading(true)
     setMsg('')
     try {
-      const data = await webAuthnService.authenticate(correo)
+      const data = await webAuthnService.authenticate(correo, tempToken)
       onSuccess(data as AuthResponse)
     } catch (err: unknown) {
       if (esCancelacionWebAuthn(err)) {

@@ -118,7 +118,8 @@ class DesbloqueoLimpiaContadoresIntegrationTest extends BaseIntegrationTest {
         assertThat(contadoresDelUsuario()).as("precondición: global + IP").isEqualTo(2);
 
         var r = mockMvc.perform(post("/api/auth/webauthn/login/finish").with(desde(IP_A)).contentType(MediaType.APPLICATION_JSON)
-            .content(mapper.writeValueAsString(Map.of("email", testUser.getCorreo(), "response", "{}"))))
+            .content(mapper.writeValueAsString(Map.of("email", testUser.getCorreo(), "response", "{}",
+                "tempToken", jwtUtil.generateTempToken(testUser.getCorreo(), testUser.getId())))))
             .andReturn().getResponse();
 
         assertThat(r.getStatus()).isEqualTo(200);

@@ -19,8 +19,11 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-/** /api/auth/webauthn/login/start es público: mismas respuestas exista o no la cuenta, y con tope por correo y por IP. */
-@DisplayName("[Passkeys] login/start público: sin enumeración y con límite")
+/**
+ * /api/auth/webauthn/login/start va sin sesión pero exige el tempToken del paso de contraseña: mismas respuestas
+ * exista o no la cuenta, y con tope por correo y por IP.
+ */
+@DisplayName("[Passkeys] login/start: paso de contraseña, sin enumeración y con límite")
 class WebAuthnLoginStartIntegrationTest extends BaseIntegrationTest {
 
     private static final String RUTA = "/api/auth/webauthn/login/start";
@@ -41,6 +44,7 @@ class WebAuthnLoginStartIntegrationTest extends BaseIntegrationTest {
     private MockHttpServletResponse startDesde(String ip, Object email) throws Exception {
         Map<String, Object> cuerpo = new java.util.HashMap<>();
         cuerpo.put("email", email);
+        if (email != null) cuerpo.put("tempToken", jwtUtil.generateTempToken(email.toString(), 1L));
         var req = post(RUTA).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(cuerpo));
         if (ip != null) req.header("X-Forwarded-For", ip);
         return mockMvc.perform(req).andReturn().getResponse();
