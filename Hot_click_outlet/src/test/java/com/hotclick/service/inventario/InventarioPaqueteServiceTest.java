@@ -148,6 +148,27 @@ class InventarioPaqueteServiceTest {
     }
 
     @Test
+    @DisplayName("una suma de stock que no cabe en un entero se rechaza sin guardar")
+    void agregarLinea_stockDemasiadoGrande() {
+        when(paqueteRepo.findById(10L)).thenReturn(Optional.of(paquete));
+        PaqueteLinea existente = new PaqueteLinea();
+        existente.setBarcode("1111");
+        existente.setStock(Integer.MAX_VALUE);
+        when(lineaRepo.findByPaqueteIdAndBarcode(10L, "1111")).thenReturn(Optional.of(existente));
+
+        PaqueteLineaRequest req = new PaqueteLineaRequest();
+        req.setBarcode("1111");
+        req.setNombre("Teclado");
+        req.setStock(1);
+        req.setPrecioVenta(1000);
+
+        assertThatThrownBy(() -> service.agregarLinea(10L, req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("El stock es demasiado grande");
+        verify(lineaRepo, never()).save(any());
+    }
+
+    @Test
     @DisplayName("actualizarLinea ante unique violation lanza IllegalArgumentException")
     void actualizarLinea_uniqueViolation() {
         when(paqueteRepo.findById(10L)).thenReturn(Optional.of(paquete));

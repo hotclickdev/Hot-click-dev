@@ -40,6 +40,8 @@ public interface AuditoriaAdminRepository extends JpaRepository<AuditoriaAdmin, 
             @Param("hasta") LocalDateTime hasta,
             Pageable pageable);
 
+    boolean existsByEmpresaIdAndAccionAndFechaAfter(Long empresaId, String accion, LocalDateTime desde);
+
     @Query("SELECT DISTINCT a.accion FROM AuditoriaAdmin a ORDER BY a.accion")
     List<String> findDistinctAcciones();
 }

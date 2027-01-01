@@ -120,6 +120,18 @@ class CatalogoClaudeClientContenidoTest {
     }
 
     @Test
+    @DisplayName("respuesta cortada por el tope → error de validación con mensaje público, no un 500")
+    void respuestaCortada() {
+        when(claude.postForEntity(anyString(), any(HttpEntity.class), eq(String.class)))
+            .thenReturn(ResponseEntity.ok("{\"stop_reason\":\"max_tokens\","
+                + "\"content\":[{\"type\":\"text\",\"text\":\"[{\"}],\"usage\":{}}"));
+
+        assertThatThrownBy(() -> client.extraerConClaude("texto", "página web", 7L))
+            .isInstanceOf(RespuestaIaCortadaException.class)
+            .satisfies(e -> assertThat(com.hotclick.utils.ErrorPublico.mensaje(e)).contains("demasiado grande"));
+    }
+
+    @Test
     @DisplayName("bloques de texto separados se unen en una sola respuesta")
     void uneBloquesDeTexto() throws Exception {
         CatalogoClaudeResponseParser parser = mock(CatalogoClaudeResponseParser.class);

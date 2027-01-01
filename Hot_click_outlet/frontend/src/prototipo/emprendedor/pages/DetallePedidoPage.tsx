@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { cancelarPedidoVendedorApi, confirmarPagoVendedorApi, marcarPedidoConGuiaApi, marcarPedidoEntregadoApi, marcarPedidoEnviadoApi } from '@/prototipo/compartido/pedidosVendedorApi'
+import { usePedidoFueraDeLista } from '@/prototipo/compartido/usePedidoFueraDeLista'
 import { entregasPasosActivo } from '@/config/featureFlags'
 import { entregaEnTienda, mensajeErrorDespacho, puedeDespachar } from '@/prototipo/compartido/estadoPedidoVendedor'
 import EstadoVacioConversacional from '@/prototipo/compartido/motion/EstadoVacioConversacional'
@@ -23,7 +24,9 @@ export default function DetallePedidoPage() {
   const [marcando, setMarcando] = useState(false)
   const [errorMarca, setErrorMarca] = useState<string | null>(null)
   const [guia, setGuia] = useState('')
-  const pedido = pedidos.find((p) => p.id === id)
+  const enLista = pedidos.find((p) => p.id === id)
+  const antiguo = usePedidoFueraDeLista(id, !cargando && !error && !enLista)
+  const pedido = enLista ?? antiguo.pedido
 
   async function marcarEnviado() {
     setMarcando(true)
@@ -57,7 +60,7 @@ export default function DetallePedidoPage() {
     }
   }
 
-  if (cargando) {
+  if (cargando || antiguo.cargando) {
     return (
       <main className="px-5 py-8 md:px-16 md:py-12">
         <CabeceraAtras titulo={t('despacho.tituloPedido')} to={`${RUTA_EMPRENDEDOR}/pedidos`} />

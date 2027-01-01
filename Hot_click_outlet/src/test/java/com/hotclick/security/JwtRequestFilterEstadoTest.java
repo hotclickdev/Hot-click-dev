@@ -139,4 +139,24 @@ class JwtRequestFilterEstadoTest {
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
         org.mockito.Mockito.verifyNoInteractions(miembros);
     }
+
+    @Test
+    @DisplayName("sesión de soporte: la auditoría de escritura anota la ruta enmascarada")
+    void soporteAnotaLaRutaEnmascarada() throws Exception {
+        var auditoria = mock(com.hotclick.service.AuditoriaAdminRegistroService.class);
+        ReflectionTestUtils.setField(filter, "auditoriaAdminRegistroService", auditoria);
+        when(userDetailsService.loadUserByUsername(anyString()))
+            .thenReturn(new User("estado@test.cr", "x", List.of()));
+        when(jwtUtil.isImpersonationToken("jwt")).thenReturn(true);
+        String t = "AbCd" + "EfGhIjKlMnOpQrStUvWxYz012345";
+        MockHttpServletRequest req = new MockHttpServletRequest("DELETE", "/api/pos/qr/" + t);
+        req.addHeader("Authorization", "Bearer jwt");
+
+        filter.doFilter(req, new MockHttpServletResponse(), chain);
+
+        var ruta = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(auditoria).registrarEscrituraImpersonacion(any(), any(), any(), org.mockito.ArgumentMatchers.eq("DELETE"),
+            ruta.capture(), org.mockito.ArgumentMatchers.eq(403), anyString(), any(), any());
+        assertThat(ruta.getValue()).isEqualTo("/api/pos/qr/AbCd…");
+    }
 }

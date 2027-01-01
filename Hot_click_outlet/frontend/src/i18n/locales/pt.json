@@ -3153,6 +3153,10 @@
       "rechazar": "Rejeitar",
       "motivo": "Motivo se rejeitar",
       "contenidoCambio": "O vendedor alterou este conteúdo; revise de novo",
+      "porRevisar": "Para revisar",
+      "publicados": "Publicados",
+      "retirar": "Retirar",
+      "vacioPublicados": "Não há conteúdo publicado.",
       "errorDecision": "Não foi possível salvar a decisão.",
       "enRevisionConteo": "{{count}} em revisão"
     }

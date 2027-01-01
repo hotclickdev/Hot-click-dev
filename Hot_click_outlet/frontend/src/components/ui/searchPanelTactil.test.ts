@@ -41,7 +41,7 @@ describe('buscador táctil: botones de 44 px y campo sin acercar la pantalla en 
   })
 
   it('conserva el foco al abrir, Escape, los aria-label y el comportamiento de limpiar', () => {
-    expect(fuente).toContain('ref={panel.inputRef}')
+    expect(fuente).toContain('ref={inputRef}')
     expect(fuente).toContain('useFocusTrap(dialogoRef')
     expect(fuente).toContain("t('search.back')")
     expect(fuente).toContain("t('search.inputLabel')")

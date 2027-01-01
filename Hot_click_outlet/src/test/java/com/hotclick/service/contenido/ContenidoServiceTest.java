@@ -66,7 +66,8 @@ class ContenidoServiceTest {
         });
         when(empresas.findNombrePlanEfectivo(A)).thenReturn(Optional.of("PYME"));
         when(almacen.urlPublica(any())).thenAnswer(i -> "https://cdn.test/" + i.getArgument(0));
-        service = new ContenidoService(repo, empresas, productos, moderacion, new TextModerationService(), contacto, almacen, new ContenidoPersistencia(repo), subidas);
+        service = new ContenidoService(repo, empresas, productos, moderacion, new TextModerationService(), contacto, almacen, new ContenidoPersistencia(repo), subidas,
+            mock(com.hotclick.repository.AuditoriaAdminRepository.class));
     }
 
     private static ContenidoRequest req(List<String> imagenes, String videoUrl, String videoClave, List<Long> productos) {
