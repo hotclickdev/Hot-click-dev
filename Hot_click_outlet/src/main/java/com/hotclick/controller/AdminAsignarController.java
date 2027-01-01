@@ -37,6 +37,7 @@ public class AdminAsignarController {
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private RolRepository     rolRepository;
     @Autowired private PedidoService     pedidoService;
+    @Autowired private com.hotclick.repository.PedidoRepository pedidoRepository;
     @Autowired private PasswordEncoder   passwordEncoder;
     @Autowired private CompanyScope      companyScope;
     @Autowired private EmpresaRepository empresaRepository;
@@ -62,7 +63,11 @@ public class AdminAsignarController {
             ? usuarioRepository.buscarClientes(texto, top)
             : usuarioRepository.buscarClientesByEmpresa(texto, empresaId, top);
         return ResponseEntity.ok(ResponseDTO.success("Resultados",
-            encontrados.stream().map(AdminAsignarController::resumen).toList()));
+            encontrados.stream().map(u -> {
+                Map<String, Object> m = resumen(u);
+                m.put("telefono", pedidoRepository.telefonoClienteVisible(u, empresaId));
+                return m;
+            }).toList()));
     }
 
     /** DTO mínimo: lo que muestra BuscarCliente.tsx. Nada de cédula, Clerk ID, notas ni crédito. */

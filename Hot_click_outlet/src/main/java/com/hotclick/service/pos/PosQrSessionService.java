@@ -183,7 +183,7 @@ public class PosQrSessionService {
         // open-in-view=false: respuestaCajero lee empresa LAZY en el mismo request.
         Hibernate.initialize(saved.getEmpresa());
         log.info("[POS-QR] Sesión {} creada por usuario={} empresa={} método={} total={}",
-            saved.getToken(), usuarioId, empresaId, metodoPago, total);
+            PosQrVentaService.mascararToken(saved.getToken()), usuarioId, empresaId, metodoPago, total);
         return saved;
     }
 
@@ -388,6 +388,10 @@ public class PosQrSessionService {
                 && (tarjetaOnvo == null || !tarjetaOnvo.cerrar(sesion))) {
             // Sin expirar el checkout en ONVO el cliente podría pagar igual: no se da por cancelado.
             throw new IllegalStateException("No se pudo cancelar el pago con tarjeta en ONVO; reintentá en unos segundos.");
+        }
+        // Un pago pudo cerrar la sesión después de leerla: el cambio es condicional para no pisarlo.
+        if (posQrRepo.cancelarSiPendiente(sesion.getId()) != 1) {
+            throw new IllegalStateException(MSG_NO_CANCELABLE);
         }
         sesion.setEstado(PosQrSesion.ESTADO_CANCELADO);
         sesion.limpiarReceptorFactura();

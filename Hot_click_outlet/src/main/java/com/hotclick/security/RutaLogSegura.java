@@ -6,7 +6,8 @@ import java.util.regex.Pattern;
 /**
  * Enmascara secretos que viajan en la ruta antes de loguearla, auditarla o mandarla a Sentry (QA-122-2):
  * el token del enlace de tienda rápida, el de una invitación de equipo, el de la sesión del asistente de compras
- * y el de recuperación/sesión de un carrito abandonado quedan como sus primeros 4 caracteres + «…».
+ * el de recuperación/sesión de un carrito abandonado y el de un cobro por QR quedan como sus primeros
+ * 4 caracteres + «…».
  *
  * <p>Invitación de equipo: el token ya NO va en el path (va en el body de POST /api/auth/equipo-invitacion/consultar,
  * /aceptar-cuenta-nueva y POST /api/equipo-invitaciones/aceptar; el enlace del correo lo lleva en el fragmento
@@ -35,6 +36,12 @@ public final class RutaLogSegura {
     private static final Pattern TOKEN_INVITACION_SPA = Pattern.compile("(/equipo/invitacion/)([^/?#]+)");
     /** ?t= / &t= / #t= / token= en cualquier ruta de invitación. */
     private static final Pattern TOKEN_INVITACION_PARAM = Pattern.compile("([?&#](?:t|token)=)([^&#\\s]+)");
+    /**
+     * Cobro por QR: caja ({@code /api/pos/qr/{token}}, {@code /api/pos/qr/pago/{token}}, página
+     * {@code /pos/pago/{token}}) y autoservicio ({@code /checkout/qr/{token}}, {@code /api/qr/{token}}).
+     */
+    private static final Pattern TOKEN_COBRO_QR = Pattern.compile(
+        "(/pos/qr/(?:pago/)?|/pos/pago/|/checkout/qr/|/api/qr/)(?!pago" + FIN + ")([^/?#]+)");
     private static final int VISIBLES = 4;
 
     private RutaLogSegura() {}
@@ -48,6 +55,7 @@ public final class RutaLogSegura {
         r = reemplazar(TOKEN_INVITACION_AUTH, r);
         r = reemplazar(TOKEN_INVITACION_SESION, r);
         r = reemplazar(TOKEN_INVITACION_SPA, r);
+        r = reemplazar(TOKEN_COBRO_QR, r);
         if (r.contains("invitacion")) r = reemplazar(TOKEN_INVITACION_PARAM, r);
         return r;
     }

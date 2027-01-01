@@ -33,3 +33,33 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
+
+  # Imágenes base y Python: solo parches automáticos. Cambiar de versión de Java o Python,
+  # o las versiones probadas de fondo-blanco, se hace a mano y con prueba.
+  - package-ecosystem: "docker"
+    directories:
+      - "/Hot_click_outlet"
+      - "/Hot_click_outlet/fondo-blanco"
+      - "/security-tools/guardrails"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    labels:
+      - "dependencies"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+  - package-ecosystem: "pip"
+    directories:
+      - "/Hot_click_outlet/fondo-blanco"
+      - "/security-tools/guardrails"
+      - "/security-tools/deepteam"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    labels:
+      - "dependencies"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

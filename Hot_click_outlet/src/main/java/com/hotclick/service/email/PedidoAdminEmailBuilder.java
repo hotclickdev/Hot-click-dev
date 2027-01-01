@@ -147,8 +147,7 @@ class PedidoAdminEmailBuilder {
 
     private String textoClienteAdminIt(Pedido pedido) {
         if (pedido.getUsuarioFinal() == null) return "Invitado";
-        String tel = pedido.getUsuarioFinal().getTelefono() != null
-            ? " · " + pedido.getUsuarioFinal().getTelefono() : "";
+        String tel = pedido.getClienteTel() != null ? " · " + pedido.getClienteTel() : "";
         return layout.esc(pedido.nombreComprador()
             + " &lt;" + pedido.getUsuarioFinal().getCorreo() + "&gt;" + tel);
     }

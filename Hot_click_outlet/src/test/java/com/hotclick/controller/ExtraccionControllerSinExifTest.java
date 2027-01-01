@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.RateLimiter;
 import com.hotclick.service.ExtraccionService;
 import com.hotclick.service.GoogleVisionService;
 import com.hotclick.service.ai.CupoIaHerramientas;
@@ -14,6 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -32,6 +34,9 @@ class ExtraccionControllerSinExifTest {
         ReflectionTestUtils.setField(controller, "visionService", mock(GoogleVisionService.class));
         ReflectionTestUtils.setField(controller, "companyScope", mock(CompanyScope.class));
         ReflectionTestUtils.setField(controller, "cupoIa", mock(CupoIaHerramientas.class));
+        RateLimiter limitador = mock(RateLimiter.class);
+        when(limitador.tryAcquire(anyString(), anyInt(), anyInt())).thenReturn(true);
+        ReflectionTestUtils.setField(controller, "rateLimiter", limitador);
     }
 
     @Test
@@ -72,6 +77,23 @@ class ExtraccionControllerSinExifTest {
         var r = controller.detallesProducto(seis);
         assertThat(r.getStatusCode().value()).isEqualTo(400);
         verify(servicio, never()).extraerDetallesProducto(anyList(), any(), any());
+    }
+
+    @Test
+    void falloDelServicioResponde5xxSinTextoInterno() throws Exception {
+        byte[] jpeg = JpegConExifParaPruebas.jpeg(300, 200);
+        org.mockito.Mockito.when(servicio.extraerDetallesProducto(anyList(), any(), any()))
+            .thenThrow(new RuntimeException("java.lang.NumberFormatException: jdbc host interno"));
+        var r = controller.detallesProducto(List.of(
+            new MockMultipartFile("imagenes", "f.jpg", "image/jpeg", jpeg)));
+        assertThat(r.getStatusCode().is5xxServerError()).isTrue();
+        var body = r.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.isSuccess()).isFalse();
+        assertThat(body.getMessage())
+            .isEqualTo(com.hotclick.utils.ErrorPublico.GENERICO)
+            .doesNotContain("jdbc")
+            .doesNotContain("Exception");
     }
 
     @Test

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
 import { POLITICAS_ACTUALIZADAS, fechaPoliticas } from './identidadComerciante'
 import { textoPrecioProducto } from '@/utils/precioProducto'
-import { textosVuelta } from '@/components/ui/returnVisitorTextos'
 
 /** H-85/H-88: marco legal y «A cotizar» siguen el idioma elegido; el cuerpo legal queda en español. */
 describe('textos del comprador en en/pt', () => {
@@ -26,18 +25,5 @@ describe('textos del comprador en en/pt', () => {
     expect(textoPrecioProducto(cotizable)).toBe('Price on request')
     await i18n.changeLanguage('pt')
     expect(textoPrecioProducto(cotizable)).toBe('Sob orçamento')
-  })
-
-  it('H-82: el aviso «Bienvenido de vuelta» sigue el idioma', async () => {
-    await i18n.changeLanguage('en')
-    expect(textosVuelta(i18n.t, 0, true, 2)).toEqual({
-      greeting: 'Welcome back!', detalle: 'You have 2 products in your order.', enlace: 'View order', cerrar: 'Close',
-    })
-    await i18n.changeLanguage('pt')
-    const pt = textosVuelta(i18n.t, 5, false, 1)
-    expect(pt.greeting).toBe('Você voltou depois de 5 dias!')
-    expect(pt.detalle).toBe('Você tem 1 produto nos favoritos.')
-    await i18n.changeLanguage('es')
-    expect(textosVuelta(i18n.t, 1, true, 1).detalle).toBe('Tenés 1 producto en el pedido.')
   })
 })

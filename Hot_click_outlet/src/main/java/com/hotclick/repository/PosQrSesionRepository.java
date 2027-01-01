@@ -29,6 +29,25 @@ public interface PosQrSesionRepository extends JpaRepository<PosQrSesion, Long> 
     Optional<PosQrSesion> findByPedidoId(Long pedidoId);
 
     /**
+     * D-738: cobros QR pagados después del cierre de su turno (no entraron en ese cuadre). Solo lectura.
+     * Quedan fuera las ventas anuladas, devueltas o canceladas y los cobros de prueba.
+     */
+    @Query("""
+        SELECT new com.hotclick.dto.VentaFueraDeCierreDTO(
+            t.id, t.fechaCierre, s.fechaPago, s.metodoPago, s.total, p.numeroPedido)
+        FROM PosQrSesion s
+        JOIN s.turno t
+        LEFT JOIN Pedido p ON p.id = s.pedidoId
+        WHERE s.empresa.id = :empresaId AND t.empresa.id = :empresaId
+          AND s.estado = 'PAGADO' AND t.estado = 'CERRADO' AND s.fechaPago > t.fechaCierre
+          AND (p.id IS NULL OR (p.esPrueba = false
+               AND COALESCE(p.estadoPedido, '') NOT IN ('ANULADO', 'DEVUELTO', 'CANCELADO')))
+        ORDER BY s.fechaPago DESC
+        """)
+    java.util.List<com.hotclick.dto.VentaFueraDeCierreDTO> findPagadasFueraDeCierre(
+        @Param("empresaId") Long empresaId, org.springframework.data.domain.Pageable pagina);
+
+    /**
      * Reclama la sesión para cerrar la venta: devuelve 1 solo a la primera transacción
      * (webhook, consulta de estado o confirmación SINPE); las demás esperan el lock y ven 0.
      * Escribe PAGADO porque {@code chk_pos_qr_estado} no admite otro estado intermedio; si la venta
@@ -37,6 +56,14 @@ public interface PosQrSesionRepository extends JpaRepository<PosQrSesion, Long> 
     @Modifying
     @Query("UPDATE PosQrSesion s SET s.estado = 'PAGADO' WHERE s.id = :id AND s.estado = 'PENDIENTE'")
     int reclamarParaCompletar(@Param("id") Long id);
+
+    /**
+     * La caja cancela solo si la sesión sigue PENDIENTE en la base. Devuelve 0 si un pago la cerró después de
+     * leerla; la fila queda bloqueada hasta el final de la transacción, así que un pago posterior ya la ve cerrada.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE PosQrSesion s SET s.estado = 'CANCELADO' WHERE s.id = :id AND s.estado = 'PENDIENTE'")
+    int cancelarSiPendiente(@Param("id") Long id);
 
     boolean existsByOnvoEventoId(String onvoEventoId);
 

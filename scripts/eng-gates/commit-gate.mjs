@@ -19,7 +19,6 @@ import {
   isEntityPath,
   listFiles,
   parseUnifiedDiff,
-  repoHasActualizado,
   scanTenantDiff,
   SKIP_LABELS as GATE_SKIP_LABELS,
 } from './lib.mjs';
@@ -61,7 +60,6 @@ export function analyzeCommitGate({ changedFiles, diffText, testFiles, skip, ski
   const flyway = evaluateFlyway({
     changedFiles,
     diffFiles,
-    actualizadoExists: repoHasActualizado(),
     // Mismo label que E1 (gate-flyway.mjs): solo omite el check de Flyway, no el resto de E4.
     skip: skipFlyway,
   });

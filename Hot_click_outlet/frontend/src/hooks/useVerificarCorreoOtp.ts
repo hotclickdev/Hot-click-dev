@@ -3,6 +3,7 @@ import { authService } from '@/services/authService'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeErrorAuth } from '@/pages/auth/authHelpers'
 import useAuthStore from '@/store/authStore'
+import i18n from '@/i18n'
 
 /** Verificación de correo por OTP, reutilizable fuera del flujo de EmprendimientoForm. */
 export function useVerificarCorreoOtp(correo: string) {
@@ -13,6 +14,7 @@ export function useVerificarCorreoOtp(correo: string) {
   const [reenvioLoad, setReenvioLoad] = useState(false)
   const [otpFalló, setOtpFalló] = useState(false)
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
   const [codigoVerif, setCodigoVerif] = useState('')
   const [verificado, setVerificado] = useState(false)
 
@@ -31,19 +33,23 @@ export function useVerificarCorreoOtp(correo: string) {
   }
 
   const reenviar = async () => {
-    setReenvioLoad(true); setError('')
+    setReenvioLoad(true); setError(''); setAviso('')
     try {
       await authService.reenviarCodigoNegocio()
       setOtpFalló(false)
       setCodigoVerif('')
+      setAviso(i18n.t('comprador.app.codigoNuevoEnviado', { correo }))
       toast({ message: `Código reenviado a ${correo}`, type: 'success' })
     } catch (err: unknown) {
-      toast({ message: mensajeErrorAuth(err, 'Error al reenviar el código') || 'Error al reenviar el código', type: 'error' })
+      setAviso('')
+      const msg = mensajeErrorAuth(err, 'Error al reenviar el código') || 'Error al reenviar el código'
+      setError(msg)
+      toast({ message: msg, type: 'error' })
     } finally { setReenvioLoad(false) }
   }
 
   return {
-    loading, reenvioLoad, otpFalló, error, codigoVerif, verificado,
+    loading, reenvioLoad, otpFalló, error, aviso, codigoVerif, verificado,
     setCodigoVerif, setOtpFalló, verificar, reenviar,
   }
 }

@@ -1,0 +1,131 @@
+name: Security — SBOM (CycloneDX)
+
+# Inventario de componentes (SBOM) en formato CycloneDX JSON, como artefacto:
+# - Backend: plugin oficial cyclonedx-maven-plugin (resuelve el árbol completo,
+#   transitivas incluidas, sin tocar el pom.xml; scope de ejecución, sin test).
+# - Frontend: Syft sobre pnpm-lock.yaml (binario verificado por sha256).
+# Corre en cada release publicado, cada semana y a mano. No compila ni ejecuta
+# código de la app ni usa secretos.
+# La firma va en un job aparte: genera una atestación de GitHub (Sigstore, sin
+# claves que guardar) con la huella de cada lista. La huella queda registrada
+# fuera de los artefactos. Para verificar un archivo descargado:
+#   gh attestation verify sbom-backend.cdx.json --repo hotclickdev/Hot-click-dev \
+#     --signer-workflow hotclickdev/Hot-click-dev/.github/workflows/sbom.yml
+
+on:
+  release:
+    types: [ published ]
+  schedule:
+    - cron: '17 8 * * 1' # lunes 08:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sbom-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CYCLONEDX_MAVEN_VERSION: '2.9.3'
+  SYFT_VERSION: '1.57.2'
+  SYFT_SHA256: 'ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b'
+
+jobs:
+  sbom:
+    name: SBOM Maven + pnpm
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          # Sin caché de Maven a propósito: el SBOM de un release no debe depender
+          # de una caché que otro workflow pudo haber escrito (cache poisoning).
+
+      - name: SBOM backend (Maven)
+        run: |
+          set -euo pipefail
+          mvn -B --no-transfer-progress -f Hot_click_outlet/pom.xml \
+            "org.cyclonedx:cyclonedx-maven-plugin:${CYCLONEDX_MAVEN_VERSION}:makeBom" \
+            -DoutputFormat=json -DoutputName=sbom-backend \
+            -DincludeTestScope=false -DincludeSystemScope=false
+          mkdir -p sbom
+          cp Hot_click_outlet/target/sbom-backend.json sbom/sbom-backend.cdx.json
+
+      - name: Descargar Syft (verificado por sha256)
+        run: |
+          set -euo pipefail
+          archivo="syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 --retry-delay 5 -o "$archivo" \
+            "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/${archivo}"
+          echo "${SYFT_SHA256}  ${archivo}" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/syft"
+          tar -xzf "$archivo" -C "$RUNNER_TEMP/syft" syft
+          echo "$RUNNER_TEMP/syft" >> "$GITHUB_PATH"
+          rm -f "$archivo"
+
+      - name: SBOM frontend (pnpm-lock.yaml)
+        env:
+          SYFT_CHECK_FOR_APP_UPDATE: 'false'
+        run: |
+          set -euo pipefail
+          syft scan "file:Hot_click_outlet/frontend/pnpm-lock.yaml" \
+            --source-name hotclick-frontend \
+            -o "cyclonedx-json=sbom/sbom-frontend.cdx.json"
+
+      - name: Resumen
+        run: |
+          set -euo pipefail
+          be=$(jq '.components | length' sbom/sbom-backend.cdx.json)
+          fe=$(jq '.components | length' sbom/sbom-frontend.cdx.json)
+          {
+            echo "## SBOM CycloneDX"
+            echo ""
+            echo "| Parte | Componentes |"
+            echo "|---|---|"
+            echo "| Backend (Maven, runtime) | ${be} |"
+            echo "| Frontend (pnpm) | ${fe} |"
+            echo ""
+            echo "Artefacto: sbom-cyclonedx-${GITHUB_RUN_NUMBER}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx-${{ github.run_number }}
+          path: sbom/
+          if-no-files-found: error
+          retention-days: 90
+
+  # El permiso para firmar se queda aquí: el job de arriba corre Maven y Syft
+  # y no lo tiene.
+  firma:
+    name: Firmar el SBOM
+    needs: sbom
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Bajar SBOM
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sbom-cyclonedx-${{ github.run_number }}
+          path: sbom
+
+      - name: Firmar (atestación de procedencia)
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: 'sbom/*.cdx.json'

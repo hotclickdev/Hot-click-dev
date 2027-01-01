@@ -40,6 +40,7 @@ class ReporteProductoServiceTest {
     @Mock InputSanitizer sanitizer;
     @Mock ModeracionAdminAvisoService moderacionAdminAvisoService;
     @Mock ModeracionAvisoService moderacionAvisoService;
+    @Mock com.hotclick.service.producto.ProductoCacheEvictor cacheEvictor;
     @InjectMocks ReporteProductoService service;
 
     private Producto producto;
@@ -112,6 +113,7 @@ class ReporteProductoServiceTest {
         service.resolver(1L, ReporteProducto.RESUELTO, "Contenido engañoso", true);
 
         assertThat(producto.getVisibleCatalogo()).isFalse();
+        verify(cacheEvictor).evictProducto(producto);
         verify(moderacionAvisoService).avisarProductoModerado(eq(44L), eq("Audífonos QA"), eq(true), eq("Contenido engañoso"));
     }
 

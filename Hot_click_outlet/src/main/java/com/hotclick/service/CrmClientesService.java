@@ -160,7 +160,15 @@ public class CrmClientesService {
         if (!permitido) {
             throw new TenantAccessDeniedException("Cliente no pertenece a esta empresa");
         }
-        return waLogRepository.findByUsuarioIdOrderByFechaEnvioDesc(id, PageRequest.of(0, 20));
+        if (empresaId == null) return waLogRepository.findByUsuarioIdOrderByFechaEnvioDesc(id, PageRequest.of(0, 20));
+        // Solo los mensajes de este negocio; el número sale de la cuenta, así que va enmascarado si no es cliente propio.
+        List<com.hotclick.model.WaMensajeLog> mensajes =
+            waLogRepository.findByUsuarioIdAndEmpresaIdOrderByFechaEnvioDesc(id, empresaId, PageRequest.of(0, 20));
+        if (!CrmClienteMapper.esClientePropio(clienteDeEmpresa(id, empresaId), empresaId)) {
+            // La transacción es de solo lectura: el cambio no se guarda.
+            mensajes.forEach(m -> m.setTelefono(CrmClienteMapper.enmascararTelefono(m.getTelefono())));
+        }
+        return mensajes;
     }
 
     static final String MSG_COMPARTIDO =
