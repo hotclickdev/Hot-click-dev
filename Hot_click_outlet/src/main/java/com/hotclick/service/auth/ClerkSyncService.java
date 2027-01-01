@@ -30,7 +30,8 @@ public class ClerkSyncService {
     @Autowired private AuthSupport authSupport;
 
     /** P1-01: la cuenta ya está vinculada a otro usuario de Clerk; nunca se re-vincula. */
-    public static class ClerkVinculoConflictoException extends RuntimeException {
+    public static class ClerkVinculoConflictoException extends RuntimeException
+        implements com.hotclick.exception.MensajePublicoSeguro {
         public ClerkVinculoConflictoException(String msg) { super(msg); }
     }
 
