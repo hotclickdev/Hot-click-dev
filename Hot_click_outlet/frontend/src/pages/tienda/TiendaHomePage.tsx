@@ -43,7 +43,7 @@ export default function TiendaHomePage() {
         setProductos([])
       })
       .finally(() => setLoading(false))
-  }, [slug, query, catActiva]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [slug, query, catActiva])
 
   useEffect(() => {
     tiendaService.getCategorias(slug as string).then((data: unknown) => setCategorias(data as CategoriaTienda[])).catch((err: unknown) => {

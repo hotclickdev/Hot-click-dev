@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { lazyConTextos } from '@/app/lazyConTextos'
 import useAuthStore from '@/store/authStore'
 import { useTenantPlanListo } from '@/app/useTenantPlanListo'
-import { isTokenAlive } from '@/utils/authToken'
+import { useSesionViva } from '@/app/useSesionViva'
 import { rutaLoginConRetorno } from '@/utils/authRedirect'
 import { rutaSinAccesoAlPanel } from '@/utils/adminDosPasos'
 import { prefijoPorPlan } from '@/utils/planPaths'
@@ -14,13 +14,14 @@ const PlataformaShell = lazyConTextos(() => import('@/pages/plataforma/Plataform
 
 /** Solo el operador de HotClick entra. El vendedor vuelve a su plan y la caja a `/caja`. */
 export default function PlataformaAcceso() {
-  const token = useAuthStore((s) => s.token)
+  const sesion = useSesionViva()
   const userRole = useAuthStore((s) => s.userRole)
   const cuentaElevada = useAuthStore((s) => s.cuentaElevada)
   const { pathname, search } = useLocation()
   const { planNombre, esperando } = useTenantPlanListo()
 
-  if (!isTokenAlive(token)) {
+  if (sesion === 'renovando') return <p className="p-6 text-sm text-hc-n-600">Cargando…</p>
+  if (sesion === 'sin-sesion') {
     return <Navigate to={rutaLoginConRetorno(`${pathname}${search}`)} replace />
   }
   if (ROLES_POS.has(userRole ?? '') && !esUsuarioSistema(userRole)) {

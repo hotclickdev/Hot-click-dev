@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * S6 — Weekly k6 / Hikari regression.
- * Mock local o K6_BASE_URL de staging. Nunca pega prod sin K6_ALLOW_PRODUCTION.
- * Issue si no hay secreto (instrucciones + umbrales parseados) o si p95/error > baseline.
+ * Mide GET /api/health en K6_BASE_URL de staging. Nunca pega prod sin K6_ALLOW_PRODUCTION.
+ * Si no midió (sin URL, URL de prod negada o ninguna respuesta correcta) la corrida FALLA:
+ * un verde significa que la aplicación contestó. Issue si no midió o si p95/error > baseline.
  */
 
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
-import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import {
@@ -28,6 +28,7 @@ import {
   percentile,
   readRepo,
   resolveK6Target,
+  safeHost,
   writeGithubOutput,
 } from './ola6-lib.mjs';
 import { upsertIssue } from './ola6-github.mjs';
@@ -37,20 +38,6 @@ export function collectScriptThresholds(readFile = readRepo) {
     .map((path) => ({ path, text: readFile(path) }))
     .filter((item) => item.text);
   return mergeScriptThresholds(sources);
-}
-
-export function startMockHealthServer() {
-  const server = http.createServer((req, res) => {
-    const url = String(req.url || '');
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(url.includes('health') ? '{"status":"UP"}' : '{"ok":true}');
-  });
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ server, url: `http://127.0.0.1:${port}` });
-    });
-  });
 }
 
 export function runNodeSmoke(baseUrl, { fetchImpl = fetch, times = 8 } = {}) {
@@ -72,7 +59,7 @@ export function runNodeSmoke(baseUrl, { fetchImpl = fetch, times = 8 } = {}) {
       tool: 'node-smoke',
       p95_ms: percentile(durations, 95),
       error_rate: fails / times,
-      hikari_awaiting: 0,
+      requests: times,
     };
   })();
 }
@@ -81,10 +68,13 @@ export function runK6Smoke(baseUrl, { runner = defaultK6, script = join(REPO_ROO
   return runner(baseUrl, script);
 }
 
-function defaultK6(baseUrl, script) {
+// k6 sale con 99 cuando se cruzan los umbrales: el resumen existe y es la medición.
+const K6_THRESHOLDS_FAILED = 99;
+
+export function defaultK6(baseUrl, script, spawn = spawnSync) {
   const dir = mkdtempSync(join(tmpdir(), 'k6-s6-'));
   const summaryPath = join(dir, 'summary.json');
-  const res = spawnSync('k6', [
+  const res = spawn('k6', [
     'run',
     '--quiet',
     '--summary-export', summaryPath,
@@ -97,7 +87,7 @@ function defaultK6(baseUrl, script) {
   if (res.status !== 0 && res.error?.code === 'ENOENT') {
     return { ok: false, missing: true, metrics: null, error: 'k6 no instalado' };
   }
-  if (res.status !== 0) {
+  if (res.status !== 0 && res.status !== K6_THRESHOLDS_FAILED) {
     return { ok: false, missing: false, metrics: null, error: (res.stderr || res.stdout || 'k6 failed').slice(0, 400) };
   }
   try {
@@ -116,13 +106,17 @@ export function hikariNotes(readFile = readRepo) {
   };
 }
 
-export function buildS6IssueBody({ target, thresholds, baseline, comparison, hikari, ranAt, smoke }) {
+export function buildS6IssueBody({ target, thresholds, baseline, comparison, hikari, ranAt, smoke, measured }) {
   const lines = [
     '## S6 — Weekly k6 / Hikari regression',
     '',
     `Última corrida: ${ranAt}`,
     '',
     `**Modo:** \`${target.mode}\` — ${target.reason}`,
+    '',
+    measured
+      ? 'Alcance: solo `GET /api/health` con 1 usuario. No mide capacidad.'
+      : '**NO SE MIDIÓ LA APLICACIÓN.** Esta corrida no dice nada sobre su estado ni su capacidad.',
     '',
     '### Umbrales parseados de scripts existentes',
     '',
@@ -135,14 +129,14 @@ export function buildS6IssueBody({ target, thresholds, baseline, comparison, hik
     '',
     `- p95 ≤ **${baseline.p95_ms} ms**`,
     `- error_rate ≤ **${baseline.error_rate}**`,
-    `- hikari_awaiting ≤ **${baseline.hikari_awaiting_max}**`,
+    `- hikari_awaiting ≤ **${baseline.hikari_awaiting_max}** (S6 no lo mide)`,
     `- fuente: ${baseline.source || K6_BASELINE_REL}`,
     '',
     '### Smoke',
     '',
     smoke
       ? `tool=${smoke.tool || 'k6'} p95=${smoke.p95_ms}ms error_rate=${smoke.error_rate}`
-      : 'No se corrió smoke contra un host remoto.',
+      : 'No se corrió smoke.',
     comparison ? `\n${comparison.reason}` : '',
     '',
     '### Hikari (F29, solo lectura de código)',
@@ -174,59 +168,54 @@ export async function runK6Hikari({
   const thresholds = collectScriptThresholds(readFile);
   const baseline = loadBaseline(readFile(K6_BASELINE_REL));
   const hikari = hikariNotes(readFile);
-  let smoke = null;
-  let comparison = null;
+  const smoke = target.mode === 'staging' ? await runSmoke(target.url, smokeFn) : null;
 
-  if (target.mode === 'staging') {
-    smoke = await runSmoke(target.url, smokeFn);
-    comparison = compareToBaseline(smoke, baseline);
-  } else if (target.mode === 'mock') {
-    const mock = await startMockHealthServer();
-    try {
-      smoke = await runSmoke(mock.url, smokeFn);
-      smoke.tool = smoke.tool || 'mock';
-      comparison = compareToBaseline(smoke, baseline);
-    } finally {
-      mock.server.close();
-    }
-  }
+  // Sin una sola respuesta correcta, p95 y error_rate no describen a la aplicación.
+  const measured = Boolean(smoke) && smoke.requests !== 0 && smoke.error_rate < 1;
+  const comparison = measured ? compareToBaseline(smoke, baseline) : null;
+  const notMeasuredWhy = smoke
+    ? `ninguna respuesta correcta de ${safeHost(target.url)}`
+    : target.reason;
 
-  const shouldIssue = target.mode !== 'staging' || Boolean(comparison?.over);
   return {
     skipped: false,
-    shouldIssue,
+    measured,
+    shouldIssue: !measured || comparison.over,
     target,
     thresholds,
     baseline,
     hikari,
     smoke,
     comparison,
-    reason: shouldIssue
-      ? (target.mode === 'staging' ? comparison.reason : target.reason)
-      : comparison?.reason,
+    reason: measured ? comparison.reason : `NO SE MIDIÓ: ${notMeasuredWhy}`,
   };
 }
 
 async function runSmoke(url, smokeFn) {
   if (smokeFn) return smokeFn(url);
   const k6 = runK6Smoke(url);
-  if (k6.ok && k6.metrics) return { tool: 'k6', ...k6.metrics, hikari_awaiting: 0 };
+  if (k6.ok && k6.metrics) return { tool: 'k6', ...k6.metrics };
   return runNodeSmoke(url);
 }
 
 async function main() {
   const result = await runK6Hikari();
   if (result.skipped) {
-    console.log(`S6 skip: ${result.reason}`);
+    console.log(`::warning title=S6 no midió::Omitido por ${result.reason}`);
     writeGithubOutput({ skipped: 'true' });
     return;
   }
   const body = buildS6IssueBody({ ...result, ranAt: new Date().toISOString() });
   console.log(`S6 ${result.shouldIssue ? 'ISSUE' : 'OK'} ${result.reason}`);
+  if (!result.measured) {
+    console.log(`::error title=S6 no midió la aplicación::${result.reason}`);
+    process.exitCode = 1;
+  }
   writeGithubOutput({
     skipped: 'false',
     issue: result.shouldIssue ? 'true' : 'false',
     mode: result.target.mode,
+    measured: result.measured ? 'true' : 'false',
   });
   if (result.shouldIssue) {
     upsertIssue({

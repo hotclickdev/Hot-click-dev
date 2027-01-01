@@ -31,6 +31,15 @@ public class SecurityController {
     @Autowired private SecurityAlertsHandler    alertsHandler;
     @Autowired private SecurityUsuariosHandler  usuariosHandler;
     @Autowired private SecurityIpHandler          ipHandler;
+    @Autowired private com.hotclick.service.EstadoSeguridadService estadoSeguridad;
+
+    /** Estado del respaldo de la base y de la última revisión de dependencias. */
+    @GetMapping("/estado")
+    public ResponseEntity<Map<String, Object>> getEstado() {
+        return ResponseEntity.ok(Map.of(
+            "respaldo", estadoSeguridad.respaldo(),
+            "dependencias", estadoSeguridad.dependencias()));
+    }
 
     @GetMapping("/dashboard")
     public ResponseEntity<Map<String, Object>> getDashboard(

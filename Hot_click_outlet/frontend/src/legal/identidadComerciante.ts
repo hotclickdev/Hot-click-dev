@@ -2,15 +2,11 @@ import { SOPORTE_TELEFONO, SOPORTE_WA } from '@/config/soporteTelefono'
 
 /**
  * Identidad del comerciante (art. 247 del Reglamento a la Ley N.° 7472).
- * Razón social, cédula, domicilio y cantón se completan cuando Andres los confirme.
- * No inventar esos datos.
+ * Nombre, cédula y domicilio del titular NO van aquí (repositorio público): salen de GET /api/legal/titular,
+ * configurado con HOTCLICK_LEGAL_TITULAR_* en el servidor. No inventar esos datos.
  */
 type IdentidadComerciante = {
   nombreComercial: string
-  razonSocial: string | null
-  cedula: string | null
-  domicilio: string | null
-  canton: string | null
   /** Vacío si VITE_SOPORTE_TELEFONO no está configurado: la UI oculta la fila. */
   telefono: string
   telefonoWa: string
@@ -21,10 +17,6 @@ type IdentidadComerciante = {
 
 export const IDENTIDAD_COMERCIANTE: IdentidadComerciante = {
   nombreComercial: 'HotClick',
-  razonSocial: null,
-  cedula: null,
-  domicilio: null,
-  canton: null,
   telefono: SOPORTE_TELEFONO,
   telefonoWa: SOPORTE_WA,
   correo: 'hotclick.cr@gmail.com',
@@ -32,8 +24,8 @@ export const IDENTIDAD_COMERCIANTE: IdentidadComerciante = {
   sitio: 'https://hotclick.lat',
 }
 
-export const POLITICAS_ACTUALIZADAS = '22 de diciembre de 2026'
-export const POLITICAS_ACTUALIZADAS_ISO = '2026-12-22'
+export const POLITICAS_ACTUALIZADAS = '28 de diciembre de 2026'
+export const POLITICAS_ACTUALIZADAS_ISO = '2026-12-28'
 
 /** Fecha de actualización de las políticas en el idioma de la interfaz; en español es `POLITICAS_ACTUALIZADAS`. */
 export function fechaPoliticas(idioma: string): string {

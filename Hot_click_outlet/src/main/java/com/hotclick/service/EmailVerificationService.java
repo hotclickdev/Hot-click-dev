@@ -22,6 +22,11 @@ public class EmailVerificationService {
         return s == null || s.isBlank();
     }
 
+    /** Solo un alta sin verificar puede pedir código o activarse; los demás estados los decide un administrador. */
+    private static boolean esAltaPendiente(Usuario u) {
+        return u.getEstado() != null && u.getEstado() == Constants.ESTADO_PENDIENTE;
+    }
+
     @Autowired private OtpService otpService;
     @Autowired private UsuarioService usuarioService;
 
@@ -41,7 +46,7 @@ public class EmailVerificationService {
         if (pendiente != null) {
             if (pendiente.getEstado() != null && pendiente.getEstado() == Constants.ESTADO_ELIMINADO) {
                 pendiente = null; // cuenta eliminada → permitir nuevo registro con ese correo
-            } else if (pendiente.getEstado() != null && pendiente.getEstado() == Constants.ESTADO_ACTIVO) {
+            } else if (!esAltaPendiente(pendiente)) {
                 throw new IllegalArgumentException("El correo ya está registrado");
             } else {
                 // Cuenta existe pero está PENDIENTE → reenviar código. Si quedó sin hash (alta anterior al
@@ -69,7 +74,7 @@ public class EmailVerificationService {
         Usuario usuario = usuarioService.buscarPorCorreo(correo.trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new RecursoNoEncontradoException(MSG_CUENTA_NO_ENCONTRADA));
 
-        if (usuario.getEstado() != null && usuario.getEstado() == Constants.ESTADO_ACTIVO) {
+        if (!esAltaPendiente(usuario)) {
             throw new IllegalStateException("La cuenta ya está verificada. Podés iniciar sesión.");
         }
 

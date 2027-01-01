@@ -44,6 +44,7 @@ class ReporteProductoPorPersonaTest {
     @Mock InputSanitizer sanitizer;
     @Mock ModeracionAdminAvisoService moderacionAdminAvisoService;
     @Mock ModeracionAvisoService moderacionAvisoService;
+    @Mock com.hotclick.service.producto.ProductoCacheEvictor cacheEvictor;
     @InjectMocks ReporteProductoService service;
 
     private final List<ReporteProducto> filas = new ArrayList<>();
@@ -129,6 +130,7 @@ class ReporteProductoPorPersonaTest {
         crearComo(usuario(3L));
 
         verify(productoRepository).pausarCatalogoSiVisible(10L);
+        verify(cacheEvictor).evictProducto(producto);
         verify(moderacionAvisoService).avisarProductoModerado(
             eq(44L), eq("Audífonos QA"), eq(true),
             contains("3 personas con reporte pendiente"));

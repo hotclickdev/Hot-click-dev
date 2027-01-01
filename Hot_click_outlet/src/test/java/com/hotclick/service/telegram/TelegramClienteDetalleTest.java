@@ -57,6 +57,7 @@ class TelegramClienteDetalleTest {
         ReflectionTestUtils.setField(builder, "bot", bot);
         ReflectionTestUtils.setField(builder, "usuarioRepository", usuarioRepository);
         ReflectionTestUtils.setField(builder, "jdbc", jdbc);
+        ReflectionTestUtils.setField(builder, "pedidoRepository", mock(com.hotclick.repository.PedidoRepository.class));
 
         when(v.getChatId()).thenReturn(CHAT_ID);
         c.setNombre("Ana");

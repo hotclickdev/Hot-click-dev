@@ -85,6 +85,7 @@ class ProductoServiceOptimisticLockTest {
         assertThat(result).isNotNull();
         verify(productoRepository, times(1)).findByIdForUpdate(1L);
         verify(productoRepository, times(1)).save(any());
+        verify(cacheEvictor).evictProducto(producto);
     }
 
     // ── Caso concurrencia: falla 1 vez, éxito en el 2do intento ──────────────

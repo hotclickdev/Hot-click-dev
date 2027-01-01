@@ -60,7 +60,8 @@ class EsPruebaFiltroSqlTest {
     void copilotIa() throws IOException {
         verificar("copilot/AiCopilotVentasQueries.java", "copilot/AiCopilotReporteQueries.java",
             "copilot/AiCopilotPedidosQueries.java", "copilot/AiCopilotStockQueries.java",
-            "copilot/AiCopilotClientesQueries.java", "copilot/AiCopilotProyeccionQueries.java");
+            "copilot/AiCopilotClientesQueries.java", "copilot/AiCopilotProyeccionQueries.java",
+            "copilot/AiCopilotAliasClientes.java");
     }
 
     @Test
