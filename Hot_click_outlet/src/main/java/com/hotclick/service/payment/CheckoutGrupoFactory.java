@@ -98,6 +98,8 @@ public class CheckoutGrupoFactory {
             pedido.setStockReservadoEn(java.time.LocalDateTime.now(com.hotclick.utils.Constants.ZONA_CR));
             // Invitado: la cuenta se llama «Invitado», el nombre que escribió va en el pedido (con sesión llega null).
             pedido.setClienteNombre(req.getGuestName());
+            String tel = req.getGuestName() != null ? req.getGuestPhone() : null;
+            pedido.setClienteTel(tel != null && tel.length() > 30 ? tel.substring(0, 30) : tel);
             checkoutOrderFactory.addItemSnapshots(pedido, paquete.items(), reservation.productosMap());
             subpedidos.add(new Subpedido(pedido, pricing));
             totalCobro = MontoExacto.aInt((long) totalCobro + pricing.total());

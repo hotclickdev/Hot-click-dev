@@ -187,9 +187,10 @@ class CheckoutNombreInvitadoTest {
 
     @Test
     void clienteViejoSinNombreSigueComprando() throws Exception {
-        tarjeta.checkout(pedidoWeb("ONVO", ""), null);
+        tarjeta.checkout(pedidoWeb("ONVO", "\"guestPhone\":\"70000000\","), null);
 
-        assertThat(pedidoGuardado().getClienteNombre()).isNull();
+        assertThat(pedidoGuardado().getClienteNombre()).isEqualTo("Invitado");
+        assertThat(pedidoGuardado().getClienteTel()).isEqualTo("70000000");
     }
 
     @Test

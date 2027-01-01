@@ -97,7 +97,7 @@ public class PedidoDetailMapper {
 
     static String telefonoCliente(Pedido p) {
         if (p.getClienteTel() != null && !p.getClienteTel().isBlank()) return p.getClienteTel();
-        String tel = p.getUsuarioFinal() != null ? p.getUsuarioFinal().getTelefono() : null;
+        String tel = p.telefonoContacto();
         return tel != null ? tel : "";
     }
 

@@ -26,6 +26,15 @@ public class UsuarioContactoSerializer extends StdSerializer<Usuario> {
             gen.writeEndObject();
             return;
         }
+        if (gen.currentValue() instanceof com.hotclick.model.Pedido p && p.contactoEscritoPorInvitado()) {
+            gen.writeStartObject();
+            gen.writeObjectField("id", u.getId());
+            gen.writeObjectField("nombre", p.nombreComprador());
+            gen.writeObjectField("correo", u.getCorreo());
+            gen.writeObjectField("telefono", p.getClienteTel());
+            gen.writeEndObject();
+            return;
+        }
         gen.writeStartObject();
         gen.writeObjectField("id", u.getId());
         gen.writeObjectField("nombre", u.getNombre());

@@ -108,6 +108,7 @@ public class SinpeCheckoutService {
         Usuario usuario = guestUserResolver.resolve(emailEfectivo, req.getGuestPhone());
         boolean invitado = correoUsuario == null || "anonymousUser".equals(correoUsuario);
         if (!invitado) req.setGuestName(null);
+        else if (req.getGuestName() == null) req.setGuestName("Invitado");
 
         Bodega bodegaDefault = checkoutValidator.resolverBodegaDefault(req.getBodegaId());
 

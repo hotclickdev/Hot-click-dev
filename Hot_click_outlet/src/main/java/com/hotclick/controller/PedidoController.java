@@ -72,6 +72,7 @@ public class PedidoController {
     @Autowired private PedidoTenantResponder pedidoTenantResponder;
     @Autowired private AuditoriaAdminRegistroService auditoriaAdminRegistroService;
     @Autowired private DespachoPaqueteService despachoPaqueteService;
+    @Autowired private com.hotclick.security.RateLimiter rateLimiter;
 
     @PostMapping("/manual")
     @PreAuthorize("hasAnyRole('ADMIN','EMPRENDEDOR')")
@@ -440,6 +441,10 @@ public class PedidoController {
     @PostMapping("/{id}/notificar")
     public ResponseEntity<ResponseDTO> notificarCliente(@PathVariable Long id) {
         return pedidoTenantResponder.conAcceso(id, "Email enviado al cliente", existente -> {
+            // Tope por pedido: el aviso manual va a una persona que pudo no haber hecho el pedido.
+            if (!rateLimiter.tryAcquire("pedido-notificar:" + existente.getId(), 3, 86400)) {
+                throw new IllegalStateException("Ya enviaste 3 avisos de este pedido hoy. Probá de nuevo mañana.");
+            }
             notificacionEmailService.enviarSeguimientoEstadoSync(existente, null);
             return null;
         });

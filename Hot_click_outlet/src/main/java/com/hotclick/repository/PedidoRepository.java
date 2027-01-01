@@ -124,7 +124,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     Optional<Pedido> findByIdWithDetails(@Param("id") Long id);
 
     /** F29 CRM tenant check — verifica si un cliente tiene pedidos en una empresa específica. */
-    @Query("SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END FROM Pedido p WHERE p.usuarioFinal.id = :usuarioFinalId AND p.empresa.id = :empresaId")
+    @Query("SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END FROM Pedido p WHERE p.usuarioFinal.id = :usuarioFinalId AND p.empresa.id = :empresaId AND (p.origen IS NULL OR p.origen <> 'ONLINE' OR p.clienteNombre IS NULL OR p.usuarioFinal.identificacion LIKE 'GUEST-%')")
     boolean existsByUsuarioFinalIdAndEmpresaId(@Param("usuarioFinalId") Long usuarioFinalId, @Param("empresaId") Long empresaId);
 
     Page<Pedido> findByUsuarioFinalIdOrderByFechaPedidoDesc(Long usuarioId, Pageable pageable);

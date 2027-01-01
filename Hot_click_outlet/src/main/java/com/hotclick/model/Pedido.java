@@ -439,6 +439,15 @@ public class Pedido extends BaseEntity {
         if (clienteNombre != null && !clienteNombre.isBlank()) return clienteNombre.trim();
         return usuarioFinal != null ? usuarioFinal.getNombre() : null;
     }
+    /** Pedido web sin sesión: la cuenta se ligó solo por el correo, así que el negocio ve lo escrito en el pedido. */
+    public boolean contactoEscritoPorInvitado() {
+        return clienteNombre != null && !clienteNombre.isBlank() && OrigenPedido.ONLINE.codigo().equals(origen);
+    }
+    /** Teléfono que puede ver el negocio. Sin prefijo «get» para que no salga en el JSON. */
+    public String telefonoContacto() {
+        if (contactoEscritoPorInvitado()) return clienteTel;
+        return usuarioFinal != null ? usuarioFinal.getTelefono() : null;
+    }
     public String getClienteTel() { return clienteTel; }
     public void setClienteTel(String v) { this.clienteTel = v; }
     public String getDireccionEntrega() { return direccionEntrega; }
