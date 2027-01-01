@@ -28,6 +28,7 @@ class ContactoPedidoWebTest {
     @Autowired PedidoRepository pedidos;
     @Autowired EmpresaRepository empresas;
     @Autowired BodegaRepository bodegas;
+    @Autowired RolRepository roles;
 
     @Test
     void cuentaExistenteNoPasaASerClienteYElInvitadoSi() {
@@ -44,6 +45,25 @@ class ContactoPedidoWebTest {
         pedido(negocio, cuenta, null, "ONLINE"); // compra con sesión
         assertThat(usuarios.esClienteDeEmpresa(cuenta.getId(), negocio.getId())).isTrue();
         assertThat(pedidos.existsByUsuarioFinalIdAndEmpresaId(cuenta.getId(), negocio.getId())).isTrue();
+    }
+
+    @Test
+    void invitadoConLoginSocialNoCuentaYElTelefonoDeInvitadoNoSirveParaBuscar() {
+        Usuario social = usuario("GUEST-3", "social@example.test");
+        social.setClerkUserId("user_prueba");
+        usuarios.saveAndFlush(social);
+        Usuario invitado = usuario("GUEST-4", "compartida@example.test");
+        com.hotclick.model.Rol rol = new com.hotclick.model.Rol();
+        rol.setNombreRol("USUARIO_FINAL");
+        invitado.setRoles(new java.util.ArrayList<>(java.util.List.of(roles.saveAndFlush(rol))));
+        usuarios.saveAndFlush(invitado);
+        Empresa negocio = negocio(social);
+        pedido(negocio, social, "Nombre escrito", "ONLINE");
+        pedido(negocio, invitado, "Invitado escrito", "ONLINE");
+
+        assertThat(usuarios.esClienteDeEmpresa(social.getId(), negocio.getId())).isFalse();
+        assertThat(usuarios.buscarClientesByEmpresa("compartida", negocio.getId())).hasSize(1);
+        assertThat(usuarios.buscarClientesByEmpresa("61111", negocio.getId())).isEmpty();
     }
 
     @Test

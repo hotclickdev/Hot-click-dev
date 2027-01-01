@@ -270,7 +270,7 @@ public class EncargoService {
             encargo.setUsuario(usuario);
             encargo.setNombreCliente(nombreDeUsuario(usuario, pedido));
             encargo.setEmail(emailDeUsuario(usuario, pedido));
-            encargo.setTelefono(usuario != null ? usuario.getTelefono() : null);
+            encargo.setTelefono(pedido.telefonoContacto());
             encargo.setNotas(pers.getNotas());
             encargo.setTallaSeleccionada(pers.getTallaSeleccionada());
             validarRutasImagen(pers.getImagenes());
