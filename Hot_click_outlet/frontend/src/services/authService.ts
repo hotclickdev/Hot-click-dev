@@ -21,6 +21,13 @@ export const authService = {
     api.post('/auth/cerrar-todas-sesiones', {},
       accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined),
 
+  /** Sesiones abiertas de la propia cuenta. Van bajo /auth/refresh para que viaje la cookie y se marque este equipo. */
+  listarSesiones: () =>
+    api.get('/auth/refresh/sesiones'),
+
+  cerrarSesionDeEquipo: (id: number) =>
+    api.post(`/auth/refresh/sesiones/${id}/cerrar`, {}),
+
   verify2FA: (tempToken: string, code: string | undefined, recoveryCode: string | undefined, method = 'TOTP') => {
     const body: Record<string, string> = { tempToken, method }
     if (recoveryCode) body.recoveryCode = recoveryCode

@@ -5524,3 +5524,6 @@ ALTER TABLE hot_click_pos_qr_sesion_tb
 ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_bodega BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_existencias BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE hot_click_empresa_tb ADD COLUMN IF NOT EXISTS empleado_ve_costos BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- Nombre corto del equipo de cada sesión (pantalla «Sesiones abiertas»). Aditiva.
+ALTER TABLE hot_click_refresh_token_tb ADD COLUMN IF NOT EXISTS dispositivo VARCHAR(60) NULL;

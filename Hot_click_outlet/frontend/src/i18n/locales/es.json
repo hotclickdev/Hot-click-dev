@@ -5908,6 +5908,22 @@
     "error": "No pudimos cerrar las sesiones. Probá de nuevo.",
     "avisoLogin": "Cerraste la sesión en todos tus dispositivos. Iniciá sesión de nuevo."
   },
+  "sesionesAbiertas": {
+    "titulo": "Sesiones abiertas",
+    "cargando": "Cargando…",
+    "vacio": "No hay sesiones abiertas en la lista.",
+    "errorCargar": "No pudimos cargar las sesiones.",
+    "reintentar": "Reintentar",
+    "sinNombre": "Equipo sin identificar",
+    "ultimaVez": "Última actividad: {{fecha}}",
+    "esteEquipo": "Este equipo",
+    "cerrar": "Cerrar",
+    "tituloDialogo": "¿Cerrar esta sesión?",
+    "mensajeDialogo": "Ese equipo va a tener que iniciar sesión de nuevo. Puede tardar hasta 15 minutos en salir.",
+    "confirmar": "Sí, cerrar",
+    "cancelar": "Cancelar",
+    "errorCerrar": "No pudimos cerrar esa sesión. Probá de nuevo."
+  },
   "categoriasPlataforma": {
     "ropa-y-moda": "Ropa y Moda",
     "calzado": "Calzado",

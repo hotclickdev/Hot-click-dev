@@ -43,6 +43,13 @@ public class RefreshToken {
     @Column(name = "motivo_revocacion", length = 30)
     private String motivoRevocacion;
 
+    /** Nombre corto del equipo ("Chrome · Android"). Null en sesiones anteriores a V311. */
+    @Column(name = "dispositivo", length = 60)
+    private String dispositivo;
+
+    public String getDispositivo()               { return dispositivo; }
+    public void setDispositivo(String v)         { this.dispositivo = v; }
+
     public String getMotivoRevocacion()          { return motivoRevocacion; }
     public void setMotivoRevocacion(String v)    { this.motivoRevocacion = v; }
 

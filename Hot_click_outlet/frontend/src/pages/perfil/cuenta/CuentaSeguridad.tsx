@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IcoCandado, IcoChevron, IcoEscudo, IcoSalir, IcoSobre, IcoTelefono, IcoUsuario } from './iconosCuenta'
 import CerrarTodasSesiones from './CerrarTodasSesiones'
+import SesionesAbiertas from './SesionesAbiertas'
 
 type FilaProps = { icono: ReactNode; etiqueta: string; valor: string; final?: ReactNode; onClick?: () => void }
 
@@ -95,6 +96,8 @@ export default function CuentaSeguridad(props: CuentaSeguridadProps) {
         />
         {onCerrarTodas && <CerrarTodasSesiones onConfirmar={onCerrarTodas} onError={onErrorCerrarTodas ?? (() => undefined)} />}
       </Tarjeta>
+
+      <SesionesAbiertas />
 
       {extra}
 

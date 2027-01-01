@@ -5908,6 +5908,22 @@
     "error": "We couldn't close your sessions. Please try again.",
     "avisoLogin": "You signed out of all your devices. Please sign in again."
   },
+  "sesionesAbiertas": {
+    "titulo": "Open sessions",
+    "cargando": "Loading…",
+    "vacio": "There are no open sessions in the list.",
+    "errorCargar": "We couldn't load your sessions.",
+    "reintentar": "Try again",
+    "sinNombre": "Unidentified device",
+    "ultimaVez": "Last activity: {{fecha}}",
+    "esteEquipo": "This device",
+    "cerrar": "Sign out",
+    "tituloDialogo": "Close this session?",
+    "mensajeDialogo": "That device will need to sign in again. It can take up to 15 minutes to be signed out.",
+    "confirmar": "Yes, close it",
+    "cancelar": "Cancel",
+    "errorCerrar": "We couldn't close that session. Please try again."
+  },
   "categoriasPlataforma": {
     "ropa-y-moda": "Clothing & Fashion",
     "calzado": "Footwear",

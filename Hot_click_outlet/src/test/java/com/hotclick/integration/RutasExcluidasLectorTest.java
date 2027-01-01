@@ -49,6 +49,8 @@ class RutasExcluidasLectorTest extends BaseIntegrationTest {
         "POST /api/auth/cambiar-negocio",
         // H-41/#814: cuenta propia (como logout); revoca solo las sesiones del usuario del token. Un LECTOR puede cerrar las suyas.
         "POST /api/auth/cerrar-todas-sesiones",
+        // Cuenta propia: cierra una sesión del usuario del token. Un LECTOR puede cerrar las suyas.
+        "POST /api/auth/refresh/sesiones/{id}/cerrar",
         "POST /api/auth/change-password",
         "POST /api/auth/clerk-sync",
         "POST /api/auth/forgot-password",
