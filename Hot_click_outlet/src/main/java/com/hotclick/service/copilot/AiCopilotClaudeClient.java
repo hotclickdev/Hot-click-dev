@@ -22,8 +22,14 @@ public class AiCopilotClaudeClient {
     private static final int    MAX_TOOL_ROUNDS    = 4;
     private static final long   TOOL_LOOP_BUDGET_MS = 40_000;
 
-    @Value("${anthropic.model:claude-haiku-4-5-20251001}")
-    private String claudeModel;
+    /**
+     * Modelo del copiloto y del Asesor: Claude Haiku 5.5 por defecto, con su propia propiedad para no mover los
+     * demás usos de {@code anthropic.model} (chat público, contador, catálogo…).
+     */
+    static final String MODELO_POR_DEFECTO = "claude-haiku-5-5";
+
+    @Value("${hotclick.ia.copilot.modelo:" + MODELO_POR_DEFECTO + "}")
+    private String claudeModel = MODELO_POR_DEFECTO;
 
     /** Tope de salida por ronda. Con modelos que razonan por defecto, el razonamiento cuenta dentro de este tope. */
     @Value("${hotclick.ia.copilot.max-tokens:2048}")
@@ -31,6 +37,11 @@ public class AiCopilotClaudeClient {
 
     @Autowired private ObjectMapper objectMapper;
     @Autowired private AiCopilotClaudeLoopHelper loopHelper;
+
+    /** Modelo que usan el copiloto y el Asesor (también el clasificador de tema). */
+    public String modelo() {
+        return claudeModel;
+    }
 
     public record ResultadoLoopClaude(String texto, int tokensIn, int tokensOut,
                                       long tokensCacheLectura, long tokensCacheEscritura,

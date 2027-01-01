@@ -111,6 +111,15 @@ public class AiCopilotStreamProcessor {
         }
     }
 
+    /** Evento SSE con nombre propio (p. ej. «paso», «accion», «tema»). Si el cliente ya se fue, se ignora. */
+    public void enviarEvento(SseEmitter emitter, String nombre, Map<String, Object> datos) {
+        try {
+            enviar(emitter, SseEmitter.event().name(nombre).data(objectMapper.writeValueAsString(datos)));
+        } catch (IOException | IllegalStateException e) {
+            log.debug("[AI] cliente desconectado, evento {} omitido: {}", nombre, e.getMessage());
+        }
+    }
+
     public void sendError(SseEmitter emitter, String msg) {
         try {
             enviar(emitter, SseEmitter.event().name("error")

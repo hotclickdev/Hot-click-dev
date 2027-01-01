@@ -24,7 +24,9 @@ public class CajeroSoloPosInterceptor implements HandlerInterceptor {
     static final String MSG = "Tu rol de Cajero solo opera el punto de venta.";
     private static final Set<String> LECTURAS = Set.of("GET", "HEAD", "OPTIONS");
     private static final List<String> SIEMPRE = List.of("/api/pos", "/api/pos/**", "/api/cuenta", "/api/cuenta/**",
-        "/api/consentimiento", "/api/consentimiento/**");
+        "/api/consentimiento", "/api/consentimiento/**",
+        // Asesor: el cajero solo recibe ayuda de caja (el rol lo recorta AsesorAccesoResolver/AsesorHerramientas)
+        "/api/negocio/asesor", "/api/negocio/asesor/**");
     private static final List<String> SOLO_LECTURA = List.of("/api/productos", "/api/productos/**",
         "/api/categorias", "/api/categorias/**", "/api/bodegas", "/api/bodegas/**",
         // ClienteSelector / POSPaymentPanel buscan al cliente de la venta (solo lectura; crear cliente no)
