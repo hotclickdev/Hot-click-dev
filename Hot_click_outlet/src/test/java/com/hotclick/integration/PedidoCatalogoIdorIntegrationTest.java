@@ -75,7 +75,8 @@ class PedidoCatalogoIdorIntegrationTest extends BaseIntegrationTest {
     void productoDeOtroNegocioRechazadoSinFiltrar() throws Exception {
         var res = crear(prodB.getId()).andReturn().getResponse();
         assertThat(res.getStatus()).isIn(400, 404);
-        assertThat(res.getContentAsString()).doesNotContain("777");
+        // sin la marca de hora: sus nanosegundos a veces contienen "777"
+        assertThat(res.getContentAsString().replaceFirst("\"timestamp\":\"[^\"]*\"", "")).doesNotContain("777");
         assertThat(pedidoRepository.count()).isZero();
     }
 

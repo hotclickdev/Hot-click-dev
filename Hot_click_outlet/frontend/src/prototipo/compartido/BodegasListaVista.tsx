@@ -112,15 +112,14 @@ function TarjetaEmp({ bodega }: { bodega: BodegaListaItem }) {
 function TarjetaSeller({ bodega }: { bodega: BodegaListaItem }) {
   const { t } = useTranslation()
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-hc-surface-2 p-3.5">
+    <div className="rounded-xl bg-hc-surface-2 p-3.5">
+    <div className="flex items-start gap-3">
       <span className="flex size-11 items-center justify-center rounded-full bg-hc-surface text-sm font-bold">
         {bodega.nombre.slice(0, 1)}
       </span>
       <div className="flex-1">
         <p className="text-sm font-medium">{bodega.nombre}</p>
         <p className="text-xs text-hc-muted">{bodega.ubicacion || t('admin.vendedor.bodegas.sinUbicacion')}</p>
-        <PinBodegaLista bodega={bodega} />
-        <div className="mt-3"><EnvioPropioBodegaLista bodegaId={bodega.id} envioPropio={bodega.envioPropio} tarifa={bodega.envioPropioTarifa} /></div>
       </div>
       {bodega.principal ? (
         <span
@@ -130,6 +129,12 @@ function TarjetaSeller({ bodega }: { bodega: BodegaListaItem }) {
           {t('admin.vendedor.bodegas.principal')}
         </span>
       ) : null}
+    </div>
+      {/* En celular el mapa y el envío usan todo el ancho; desde md siguen alineados con el nombre. */}
+      <div className="md:pl-14">
+        <PinBodegaLista bodega={bodega} />
+        <div className="mt-3"><EnvioPropioBodegaLista bodegaId={bodega.id} envioPropio={bodega.envioPropio} tarifa={bodega.envioPropioTarifa} /></div>
+      </div>
     </div>
   )
 }

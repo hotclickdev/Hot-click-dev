@@ -56,9 +56,13 @@ export const adminService = {
   /** Con motivo, la sesión de soporte entra directo en modo escritura. */
   impersonarEmpresa: (id: Id, motivo: string) => api.post(`/admin/empresas/${id}/impersonar`, { motivo }),
   invitarMiembroEmpresa: (id: Id, body: JsonBody) => api.post(`/admin/empresas/${id}/equipo`, body),
-  cambiarRolMiembroEmpresa: (id: Id, miembroId: Id, rolEnEmpresa: string) =>
-    api.put(`/admin/empresas/${id}/equipo/${miembroId}/rol`, { rolEnEmpresa }),
-  eliminarMiembroEmpresa: (id: Id, miembroId: Id) => api.delete(`/admin/empresas/${id}/equipo/${miembroId}`),
+  cambiarRolMiembroEmpresa: (id: Id, miembroId: Id, rolEnEmpresa: string, motivo: string) =>
+    api.put(`/admin/empresas/${id}/equipo/${miembroId}/rol`, { rolEnEmpresa, motivo }),
+  eliminarMiembroEmpresa: (id: Id, miembroId: Id, motivo: string) =>
+    api.delete(`/admin/empresas/${id}/equipo/${miembroId}`, { data: { motivo } }),
+  /** Dueño del negocio: un miembro (usuarioId) queda en el acto; un correo de afuera recibe una invitación. */
+  asignarPropietarioEmpresa: (id: Id, body: { usuarioId?: number; correo?: string; nombre?: string; motivo: string }) =>
+    api.put(`/admin/empresas/${id}/propietario`, body),
   // Fuera de /admin/** a propósito: quien cierra la sesión está autenticado como
   // el usuario impersonado, no como ADMIN (ver ImpersonacionController en el backend).
   finalizarImpersonacion: (id: Id) => api.post(`/impersonacion/${id}/finalizar`),

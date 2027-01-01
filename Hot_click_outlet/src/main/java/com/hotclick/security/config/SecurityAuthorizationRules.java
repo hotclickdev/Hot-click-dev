@@ -123,6 +123,8 @@ final class SecurityAuthorizationRules {
             .requestMatchers(GET, "/api/categorias/**").permitAll()
             .requestMatchers(GET, "/api/convenios/publicos").permitAll()
             .requestMatchers(GET, "/api/homepage/publico").permitAll()
+            // Identificación del titular que la ley obliga a publicar en /privacidad y /terminos (solo lectura).
+            .requestMatchers(GET, "/api/legal/titular").permitAll()
             .requestMatchers(GET, "/api/marcas/publicas").permitAll()
             .requestMatchers(GET, "/api/planes").permitAll()
             .requestMatchers(GET, "/api/billing/planes").permitAll()
@@ -382,7 +384,9 @@ final class SecurityAuthorizationRules {
                 // Caja registradora (POS) fuera de /admin: /caja, /caja/caja y /caja/historial. Solo el HTML del SPA
                 // (QA B-10: abrir o recargar /caja daba 401 y pantalla en blanco); los datos van por /api/pos/**.
                 "/caja", "/caja/**",
-                "/nosotros", "/productos", "/productos/**", "/descubri", "/categorias", "/categoria/*", "/marca/*", "/buscar/foto", "/informacion", "/contacto",
+                // Direcciones viejas de la caja: solo redirigen a /caja (SpaController).
+                "/pos", "/pos/", "/pos/caja", "/pos/caja/", "/pos/historial", "/pos/historial/",
+                "/nosotros", "/productos", "/productos/**", "/descubri", "/categorias", "/categoria/*", "/marca/*", "/ocasion/*", "/buscar/foto", "/informacion", "/contacto",
                 "/carrito", "/login", "/logout", "/recuperar-contrasena", "/equipo/invitacion", "/equipo/invitacion/*", "/registro", "/registro-empresa", "/perfil", "/perfil/**", "/mis-pedidos",
                 "/wishlist", "/blog", "/blog/**", "/emprende",
                 "/para-emprendedores", "/para-emprendedores/", "/para-pymes", "/negocio-plus-plan", "/planes", "/vender",

@@ -51,7 +51,7 @@ export default function AIChat({
   variante = 'clasica',
 }: AIChatProps) {
   const { t } = useTranslation()
-  const chat = useAiChat({
+  const { inputRef, historyRef, ...chat } = useAiChat({
     empresaSlug,
     context,
     productoId,
@@ -140,7 +140,7 @@ export default function AIChat({
 
   const inputBar = (
     <AIChatInputBar
-      inputRef={chat.inputRef}
+      inputRef={inputRef}
       input={chat.input}
       setInput={chat.setInput}
       onKeyDown={chat.onKeyDown}
@@ -156,7 +156,7 @@ export default function AIChat({
   if (fullHeight && variante === 'hoja') {
     return (
       <div className="flex h-full flex-col bg-hc-n-0">
-        <div ref={chat.historyRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 pt-1">
+        <div ref={historyRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 pt-1">
           {afterHoursBanner}
           {greetingEl}
           <MensajesHoja
@@ -171,7 +171,7 @@ export default function AIChat({
         </div>
         <div className="shrink-0 border-t border-hc-n-200 px-4 pb-6 pt-[10px]">
           <BarraEscribirHoja
-            inputRef={chat.inputRef}
+            inputRef={inputRef}
             input={chat.input}
             setInput={chat.setInput}
             onKeyDown={chat.onKeyDown}
@@ -190,7 +190,7 @@ export default function AIChat({
     return (
       <div className="h-full flex flex-col" style={{ background: 'var(--hc-n-0)' }}>
         <div
-          ref={chat.historyRef}
+          ref={historyRef}
           className="flex-1 overflow-y-auto min-h-0 flex flex-col gap-3 px-4 pt-4 pb-2"
           style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--hc-n-200) transparent' }}
         >
@@ -220,7 +220,7 @@ export default function AIChat({
 
       {chat.mensajes.length > 0 && (
         <div
-          ref={chat.historyRef}
+          ref={historyRef}
           className="space-y-4 overflow-y-auto"
           style={{
             maxHeight: maxHistoryHeight,

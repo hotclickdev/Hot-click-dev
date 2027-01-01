@@ -482,6 +482,9 @@ public class InventarioPaqueteService {
     private PaqueteLineaDTO sumarStockExistente(PaqueteLinea linea, Integer stockExtra) {
         int extra = stockExtra != null ? stockExtra : 0;
         int actual = linea.getStock() != null ? linea.getStock() : 0;
+        if ((long) actual + extra > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("El stock es demasiado grande");
+        }
         linea.setStock(actual + extra);
         return PaqueteLineaDTO.from(lineaRepo.save(linea));
     }

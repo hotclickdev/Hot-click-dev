@@ -3153,6 +3153,10 @@
       "rechazar": "Reject",
       "motivo": "Reason if you reject",
       "contenidoCambio": "The seller changed this content; review it again",
+      "porRevisar": "To review",
+      "publicados": "Published",
+      "retirar": "Take down",
+      "vacioPublicados": "There is no published content.",
       "errorDecision": "Could not save the decision.",
       "enRevisionConteo": "{{count}} in review"
     }
@@ -4343,7 +4347,11 @@
       "csvCliente": "Customer",
       "csvItems": "Items",
       "csvMetodo": "Method",
-      "csvTotal": "Total"
+      "csvTotal": "Total",
+      "fueraCierreTitulo": "QR payments received after closing",
+      "fueraCierreDetalle": "They were paid after their shift was closed, so they are not part of that closing. Check them when you reconcile.",
+      "fueraCierreCerrado": "shift closed {{fecha}}",
+      "fueraCierreError": "Could not check for payments received after closing."
     },
     "cierreModal": {
       "title": "Close shift",
@@ -4777,6 +4785,7 @@
       "confirmar": "Confirm",
       "enviando": "Sending…",
       "reenviarCodigo": "Resend code",
+      "reenviarEn": "Resend in {{s}} s",
       "codigoNuevoEnviado": "We sent a new code to {{correo}}. It expires in 5 minutes.",
       "vuelta": {
         "hoy": "Welcome back!",
@@ -4881,6 +4890,7 @@
           "propiedad": "Intellectual Property",
           "conducta": "Content and Conduct on the Platform",
           "ia": "Artificial intelligence assistants",
+          "cierre": "Closing the account",
           "modificacion": "Changes to the Terms",
           "jurisdiccion": "Applicable Law and Disputes"
         }
@@ -4893,22 +4903,19 @@
         "seoDesc": "HotClick privacy policy. Personal data protection under Costa Rica's Law No. 8968. Learn how we use your information.",
         "ogTitulo": "Privacy Policy — HotClick",
         "pregunta": "Do you want to exercise your ARCO rights?",
-        "plazoFoto": {
-          "titulo": "Requests made from photo search:",
-          "texto": "for now they are not deleted automatically; you can ask us to delete them at any time through the contact channel. Once automatic deletion is active, they will be deleted ninety (90) days after they are resolved, or one hundred eighty (180) days after we receive them if nobody handled them; requests in progress are kept until they are resolved. The photo is deleted together with the request, except photos rejected by the image filter, which are kept privately as a moderation record."
-        },
         "secciones": {
-          "responsable": "Identity of the Data Controller",
-          "datos": "Data Collected and Purposes",
-          "consentimiento": "Consent",
+          "responsable": "Data Controller",
+          "aplica": "Who It Applies To",
+          "datos": "Data Collected",
+          "finalidades": "What the Data Is Used For",
           "transferencia": "Who Receives the Data",
           "exterior": "Data Outside Costa Rica",
-          "derechos": "User Rights",
+          "ia": "Artificial intelligence assistants",
+          "derechos": "Your Rights",
+          "retencion": "How Long Data Is Kept",
           "cookies": "Cookies and Similar Technologies",
-          "retencion": "Data Retention",
           "seguridad": "Security",
           "menores": "Minors",
-          "ia": "Artificial intelligence assistants",
           "cambios": "Changes to this Policy",
           "autoridad": "Supervisory Authority"
         }
@@ -7072,6 +7079,35 @@
     "paginaDe": "Page {{pagina}} of {{total}}",
     "seoTitulo": "{{name}}: products from Costa Rican businesses | HotClick",
     "seoDescripcion": "Products and businesses from Costa Rica for the occasion \"{{name}}\", paying by card, SINPE Móvil or WhatsApp."
+  },
+  "equipoConsola": {
+    "titulo": "Owner and team",
+    "detalle": "Every change needs a reason and is kept in the business history.",
+    "sinDueno": "This business has no owner registered in its team. Choose who it is.",
+    "errorCarga": "We could not load the team.",
+    "rolDe": "Role of {{nombre}}",
+    "hacerDueno": "Make owner",
+    "quitar": "Remove",
+    "invitarTitulo": "Add a person",
+    "invitarDetalle": "They get an email and join the business when they accept. If you choose Owner, the current owner stays until then.",
+    "nombre": "Name",
+    "correo": "Email",
+    "rol": "Role",
+    "invitar": "Invite",
+    "confirmarTitulo": "Confirm change",
+    "confirmar": {
+      "dueno": "{{nombre}} will be the owner of the business. The current owner becomes a team administrator.",
+      "rol": "{{nombre}} will have the role \"{{rol}}\".",
+      "quitar": "{{nombre}} leaves the team and loses access right away.",
+      "invitar": "We will invite {{nombre}} with the role \"{{rol}}\".",
+      "invitarDueno": "We will invite {{nombre}} as owner. When they accept, the current owner becomes a team administrator. If they are already in the team, the change happens now."
+    },
+    "motivo": "Reason (at least {{min}} characters)",
+    "confirmarBoton": "Confirm",
+    "cancelar": "Cancel",
+    "guardado": "Change saved.",
+    "invitado": "Done. If the person was not in the team, the change applies when they accept the invitation.",
+    "errorGuardar": "We could not save the change. Try again."
   },
   "ocasionesAdmin": {
     "titulo": "Occasions of a product",

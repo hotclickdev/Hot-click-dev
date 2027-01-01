@@ -153,7 +153,18 @@ final class SentryTopeEventos {
         }
         List<SentryStackFrame> frames = e.getStacktrace().getFrames();
         SentryStackFrame origen = frames.get(frames.size() - 1);
-        return "@" + origen.getModule() + ":" + origen.getLineno();
+        // En errores de base el origen es el traductor de Spring: el punto nuestro más cercano los distingue.
+        for (int i = frames.size() - 1; i >= 0; i--) {
+            String modulo = frames.get(i).getModule();
+            if (modulo != null && modulo.startsWith("com.hotclick.")) {
+                return punto(origen) + punto(frames.get(i));
+            }
+        }
+        return punto(origen);
+    }
+
+    private static String punto(SentryStackFrame frame) {
+        return "@" + frame.getModule() + ":" + frame.getLineno();
     }
 
     private static String hash(String s) {

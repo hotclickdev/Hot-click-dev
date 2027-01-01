@@ -78,6 +78,13 @@ class SecurityAuthorizationRulesMarcaSpaTest {
         mockMvc.perform(get(ruta).accept("text/html")).andExpect(status().isOk());
     }
 
+    /** Con el interruptor apagado (valor por defecto) responde 404, no 401: la página carga sin sesión. */
+    @ParameterizedTest(name = "{0} sin sesión -> 404 con las ocasiones apagadas")
+    @ValueSource(strings = {"/ocasion/navidad"})
+    void paginaDeOcasionNoPideSesion(String ruta) throws Exception {
+        mockMvc.perform(get(ruta).accept("text/html")).andExpect(status().isNotFound());
+    }
+
     @ParameterizedTest(name = "{0} no es una marca válida: nunca 200")
     @ValueSource(strings = {"/marca/abc", "/marca/1/otra"})
     void rutasQueNoSonDeMarcaNoSirvenLaSpa(String ruta) throws Exception {

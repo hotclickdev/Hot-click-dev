@@ -37,7 +37,8 @@ describe('cerrar sesión: el POST /auth/logout lleva Authorization en los tres c
     const { orden, pedidos } = capturar()
     await cerrarSesionPorUrl({ token: ACCESO_PRUEBA, cerrarLocal: () => orden.push('local'), avisar: () => {}, navegar: () => {} })
     expect(pedidos).toHaveLength(1)
-    expect(pedidos[0].url).toBe('/auth/logout')
+    // La cookie hotclick_refresh tiene Path=/api/auth/refresh: fuera de ahí el servidor cerraría todas las sesiones.
+    expect(pedidos[0].url).toBe('/auth/refresh/logout')
     expect(autorizacion(pedidos[0])).toBe(`Bearer ${ACCESO_PRUEBA}`)
     expect(orden).toEqual(['respuesta', 'local'])
   })

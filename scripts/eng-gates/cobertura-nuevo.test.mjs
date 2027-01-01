@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { leerJacoco, leerLcov, lineasNuevas, medir, resumen, resumenTotal, unirReportes } from './cobertura-nuevo.mjs';
+import { cumple, leerJacoco, leerLcov, lineasNuevas, medir, resumen, resumenTotal, unirReportes } from './cobertura-nuevo.mjs';
+
+test('sin mínimo no exige nada', () => {
+  assert.equal(cumple({ total: 100, cubiertas: 0 }, undefined), true);
+});
+
+test('con mínimo exige solo a partir de 20 líneas medibles', () => {
+  assert.equal(cumple({ total: 10, cubiertas: 2 }, 60), true);
+  assert.equal(cumple({ total: 20, cubiertas: 11 }, 60), false);
+  assert.equal(cumple({ total: 20, cubiertas: 12 }, 60), true);
+  assert.equal(cumple({ total: 10, cubiertas: 2 }, 60, 5), false);
+  assert.equal(cumple({ total: 0, cubiertas: 0 }, 60, 0), true);
+});
 
 test('el total cuenta todas las líneas del reporte unido', () => {
   const reporte = new Map([['A.java', new Map([[1, true], [2, false]])], ['B.java', new Map([[1, true]])]]);

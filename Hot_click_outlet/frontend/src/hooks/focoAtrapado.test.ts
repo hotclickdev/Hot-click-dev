@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { destinoTab } from './focoAtrapado'
+import { destinoTab, esOtraCapa } from './focoAtrapado'
+
+describe('esOtraCapa', () => {
+  const panel = {} as Node
+  const capa = (envuelve: boolean) => ({ contains: (n: Node) => envuelve && n === panel })
+
+  it('el diálogo que envuelve al panel atrapado es el mismo diálogo (hoja de la factura en celular)', () => {
+    expect(esOtraCapa(capa(true), panel)).toBe(false)
+  })
+
+  it('un diálogo aparte encima sí es otra capa', () => {
+    expect(esOtraCapa(capa(false), panel)).toBe(true)
+  })
+
+  it('sin diálogo, o siendo el propio panel, no hay otra capa', () => {
+    expect(esOtraCapa(null, panel)).toBe(false)
+    const propio = capa(false)
+    expect(esOtraCapa(propio, propio as unknown as Node)).toBe(false)
+  })
+})
 
 describe('destinoTab', () => {
   it('sin controles no mueve el foco', () => {

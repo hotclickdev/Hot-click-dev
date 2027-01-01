@@ -155,11 +155,13 @@ export function NuevaBodegaPage({
 
   function fijarPunto(latitud: number, longitud: number, origen: OrigenPunto) {
     cancelarCentrado()
-    setForm((prev) => ({ ...prev, ubicacion: { ...prev.ubicacion, latitud, longitud } }))
     if (origen === 'ubicacion') {
       divisionManual.current = false
       setAvisoPinDivision(false)
     }
+    // La zona del punto anterior no sirve para este: si la búsqueda falla, «Guardar» debe pedirla.
+    const vaciar = divisionManual.current ? {} : { provincia: '', canton: '', distrito: '' }
+    setForm((prev) => ({ ...prev, ubicacion: { ...prev.ubicacion, ...vaciar, latitud, longitud } }))
     if (!divisionManual.current) {
       setAvisoPinDivision(false)
       void direccion.buscar({ latitud, longitud })

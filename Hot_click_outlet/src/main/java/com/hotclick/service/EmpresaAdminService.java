@@ -11,6 +11,7 @@ import com.hotclick.repository.PlanRepository;
 import com.hotclick.repository.ProductoRepository;
 import com.hotclick.repository.SancionPlataformaRepository;
 import com.hotclick.repository.UsuarioRepository;
+import com.hotclick.service.consola.MotivoConsola;
 import com.hotclick.utils.Constants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
@@ -33,7 +34,9 @@ public class EmpresaAdminService {
     // Mismo set que EquipoController.ROLES_PERMITIDOS (equipo propio) — se
     // duplica acá porque ese campo es privado y este es un camino distinto
     // (ADMIN operando sobre una empresa ajena, sin impersonar).
-    private static final Set<String> ROLES_EQUIPO_VALIDOS = Set.of("EDITOR", "LECTOR", "ADMIN");
+    private static final Set<String> ROLES_EQUIPO_VALIDOS = Set.of("EDITOR", "LECTOR", "ADMIN", "CAJERO");
+    private static final String MIEMBRO_EMPRESA = "MIEMBRO_EMPRESA";
+    private static final String MOTIVO = ". Motivo: ";
     private static final String ALFABETO_PASSWORD_TEMPORAL =
         "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
     private static final SecureRandom RNG = new SecureRandom();
@@ -173,45 +176,57 @@ public class EmpresaAdminService {
     }
 
     /**
-     * ADMIN invita a un miembro a nombre de una empresa ajena, sin impersonar.
-     * La contraseña se genera acá (nunca la ve/tipea el ADMIN) y viaja por
-     * correo al invitado vía el mismo flujo que ya usa EquipoService para
-     * altas nuevas — enviarInvitacionMiembro() ya adjunta la clave cuando
-     * el usuario es nuevo.
+     * ADMIN invita a un miembro a nombre de una empresa ajena, sin impersonar. La persona recibe un enlace de un solo
+     * uso y define su propia contraseña. Como en los otros cambios de equipo, la auditoría se guarda antes y en la
+     * misma transacción: si falla, no se cambia nada.
      */
-    public void invitarMiembro(Long id, String nombre, String correo, String telefono, String rolEnEmpresa) {
+    @Transactional
+    public void invitarMiembro(Long id, String nombre, String correo, String telefono, String rolEnEmpresa, String motivo) {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre es requerido");
         }
         if (correo == null || correo.isBlank()) {
             throw new IllegalArgumentException("El correo es requerido");
         }
-        if (rolEnEmpresa == null || !ROLES_EQUIPO_VALIDOS.contains(rolEnEmpresa)) {
-            throw new IllegalArgumentException("Rol inválido. Valores aceptados: EDITOR, LECTOR");
-        }
-        empresa(id);   // 404 si no existe
+        exigirRolEquipo(rolEnEmpresa);
+        String porque = MotivoConsola.exigir(motivo);
+        empresaBloqueada(id);   // 404 si no existe
         String correoNorm = correo.trim().toLowerCase(java.util.Locale.ROOT);
         String telefonoNorm = (telefono != null && !telefono.isBlank()) ? telefono : "00000000";
+        auditoriaAdminRegistroService.registrar("EQUIPO_INVITAR", MIEMBRO_EMPRESA, null, id,
+            "Invitación a " + correoNorm + " como " + rolEnEmpresa + MOTIVO + porque);
         equipoService.invitar(id, nombre, correoNorm, telefonoNorm, rolEnEmpresa);
-        auditoriaAdminRegistroService.registrarSiAdmin("EQUIPO_INVITAR", "MIEMBRO_EMPRESA", null, id,
-            "Invitación a " + correoNorm + " como " + rolEnEmpresa);
     }
 
-    public Map<String, Object> cambiarRolMiembro(Long id, Long miembroId, String nuevoRol) {
-        if (nuevoRol == null || !ROLES_EQUIPO_VALIDOS.contains(nuevoRol)) {
-            throw new IllegalArgumentException("Rol inválido. Valores aceptados: EDITOR, LECTOR");
-        }
-        empresa(id);
-        Map<String, Object> resultado = equipoService.cambiarRol(miembroId, id, nuevoRol);
-        auditoriaAdminRegistroService.registrarSiAdmin("EQUIPO_CAMBIO_ROL", "MIEMBRO_EMPRESA", miembroId, id,
-            "Rol cambiado a " + nuevoRol);
-        return resultado;
+    @Transactional
+    public Map<String, Object> cambiarRolMiembro(Long id, Long miembroId, String nuevoRol, String motivo) {
+        exigirRolEquipo(nuevoRol);
+        String porque = MotivoConsola.exigir(motivo);
+        empresaBloqueada(id);
+        auditoriaAdminRegistroService.registrar("EQUIPO_CAMBIO_ROL", MIEMBRO_EMPRESA, miembroId, id,
+            "Rol de " + rolActual(miembroId, id) + " a " + nuevoRol + MOTIVO + porque);
+        return equipoService.cambiarRol(miembroId, id, nuevoRol);
     }
 
-    public void eliminarMiembro(Long id, Long miembroId, Long actorUserId) {
-        empresa(id);
+    @Transactional
+    public void eliminarMiembro(Long id, Long miembroId, Long actorUserId, String motivo) {
+        String porque = MotivoConsola.exigir(motivo);
+        empresaBloqueada(id);
+        auditoriaAdminRegistroService.registrar("EQUIPO_ELIMINAR", MIEMBRO_EMPRESA, miembroId, id,
+            "Quitado del equipo (era " + rolActual(miembroId, id) + ")" + MOTIVO + porque);
         equipoService.eliminar(miembroId, id, actorUserId);
-        auditoriaAdminRegistroService.registrarSiAdmin("EQUIPO_ELIMINAR", "MIEMBRO_EMPRESA", miembroId, id, null);
+    }
+
+    private String rolActual(Long miembroId, Long empresaId) {
+        return miembroEmpresaRepository.findByUsuarioIdAndEmpresaIdAndEstado(miembroId, empresaId, 1)
+            .map(com.hotclick.model.MiembroEmpresa::getRolEnEmpresa)
+            .orElseThrow(() -> new RecursoNoEncontradoException("Miembro no encontrado en el equipo"));
+    }
+
+    private static void exigirRolEquipo(String rol) {
+        if (rol == null || !ROLES_EQUIPO_VALIDOS.contains(rol)) {
+            throw new IllegalArgumentException("Rol inválido. Valores aceptados: ADMIN, EDITOR, LECTOR, CAJERO");
+        }
     }
 
     private static final String LETRAS_MAYUSCULAS = "ABCDEFGHJKLMNPQRSTUVWXYZ";

@@ -1,5 +1,4 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
-import { cuerpoMarca, validarMarca } from '../src/pages/admin/configuracion/sistemaMarcaHelpers.ts'
 import { VENDEDOR_WA_FAKE } from './helpers/soporteFake'
 
 test.use(process.env.CI ? {} : { channel: 'chrome' })
@@ -101,29 +100,4 @@ test.describe('Sistema — marca de la tienda', () => {
     expect(puts[0].nombreComercial).toBe('Café de Ana y Juan')
     expect(puts[0].numeroWhatsapp).toBe(VENDEDOR_WA_FAKE.slice(3))
   })
-})
-
-test('la marca de Sistema no usa localStorage ni el formulario de Admin IT', () => {
-  expect(validarMarca({
-    nombreComercial: '',
-    tagline: '',
-    numeroWhatsapp: '',
-    colorPrimario: '#E73B33',
-    colorSecundario: '#152B5E',
-    colorAcento: '#1747A8',
-    logoUrl: '',
-    footerTexto: '',
-  }).nombreComercial).toBeTruthy()
-  const cuerpo = cuerpoMarca({
-    nombreComercial: '  Café  ',
-    tagline: 'Hola',
-    numeroWhatsapp: '5068',
-    colorPrimario: '#E73B33',
-    colorSecundario: '#152B5E',
-    colorAcento: '#0EA5E9',
-    logoUrl: '',
-    footerTexto: ' Pie ',
-  })
-  expect(cuerpo.nombreComercial).toBe('Café')
-  expect(cuerpo.colorAcento).toBe('#0EA5E9')
 })

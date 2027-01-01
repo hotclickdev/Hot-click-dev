@@ -100,6 +100,19 @@ public class TurnoCajaController {
         }
     }
 
+    /** D-738: aviso de cobros QR que no entraron en el cierre de su turno. Mismo permiso que el historial. */
+    @GetMapping("/fuera-de-cierre")
+    @PreAuthorize("hasAuthority('pos.usar') or hasAnyRole('ADMIN','EMPRENDEDOR')")
+    public ResponseEntity<?> getFueraDeCierre(HttpServletRequest request) {
+        Long empresaId = extractEmpresaId(request);
+        try {
+            return ResponseEntity.ok(ResponseDTO.success("OK",
+                turnoCajaService.getVentasFueraDeCierre(empresaId)));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(ResponseDTO.error("Error al consultar cobros fuera de cierre"));
+        }
+    }
+
     private Long extractUserId(HttpServletRequest request) {
         return jwtUtil.extractUserId(request.getHeader("Authorization").substring(7));
     }

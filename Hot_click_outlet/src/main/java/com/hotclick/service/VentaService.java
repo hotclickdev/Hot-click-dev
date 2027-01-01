@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.hotclick.service.hacienda.MontoExacto;
 import com.hotclick.controller.crm.CrmAccessGuard;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.dto.VentaRequestDTO;
@@ -39,6 +40,7 @@ public class VentaService {
     @Autowired private MovimientoStockRepository   movimientoStockRepository;
     @Autowired private EmpresaRepository           empresaRepository;
     @Autowired private CrmAccessGuard              crmAccessGuard;
+    @Autowired private com.hotclick.repository.PedidoRepository pedidoRepository;
 
     /**
      * Crea una venta validando y descontando stock con bloqueo pesimista (SELECT FOR UPDATE).
@@ -107,8 +109,8 @@ public class VentaService {
 
             int precioUnit = producto.getPrecioVenta()  != null ? producto.getPrecioVenta()  : 0;
             int costoUnit  = producto.getPrecioCompra() != null ? producto.getPrecioCompra() : 0;
-            int subItem    = precioUnit * cantidad;
-            int costoItem  = costoUnit  * cantidad;
+            int subItem    = MontoExacto.aInt((long) precioUnit * cantidad);
+            int costoItem  = MontoExacto.aInt((long) costoUnit * cantidad);
 
             PedidoItem item = new PedidoItem();
             item.setPedido(pedido);
@@ -122,14 +124,14 @@ public class VentaService {
             item.setEstado(Constants.ESTADO_ACTIVO);
 
             items.add(item);
-            subtotal += subItem;
-            costo    += costoItem;
+            subtotal = MontoExacto.aInt((long) subtotal + subItem);
+            costo    = MontoExacto.aInt((long) costo + costoItem);
         }
 
         pedido.setSubtotal(subtotal);
         pedido.setCostoTotalProductos(costo);
         pedido.setUtilidadBruta(subtotal - costo);
-        pedido.setTotalPedido(subtotal + costoEnvio);
+        pedido.setTotalPedido(MontoExacto.aInt((long) subtotal + costoEnvio));
         pedido.setMargenGananciaPedido(
             costo > 0
                 ? BigDecimal.valueOf((subtotal - costo) * 100.0 / costo).setScale(2, RoundingMode.HALF_UP)
@@ -142,6 +144,7 @@ public class VentaService {
             pedido.setOrigen(origen.codigo());
         }
 
+        pedido.setClienteTel(pedidoRepository.telefonoClienteVisible(usuario, empresaId));
         Pedido nuevo = pedidoService.crearPedido(pedido);
 
         // Ahora que tenemos el número de pedido real, actualizamos la referencia en los movimientos

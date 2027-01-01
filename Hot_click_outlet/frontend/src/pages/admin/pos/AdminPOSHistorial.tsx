@@ -8,6 +8,7 @@ import ThemeToggle from '@/components/ui/ThemeToggle'
 import type { Id } from '@/types/api'
 import type { PosVenta } from './posHelpers'
 import PosReporteModal from './PosReporteModal'
+import AvisoFueraDeCierre from './AvisoFueraDeCierre'
 import { filasHistorialPos } from './historialPos'
 import { formatMiles } from '@/utils/format'
 import { exportCSV } from '@/utils/importExport'
@@ -125,6 +126,8 @@ export default function AdminPOSHistorial() {
         onClose={() => setReporteAbierto(false)}
         pasoActual="historial"
       />
+
+      <AvisoFueraDeCierre fmtFecha={fmtDate} />
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-3">
