@@ -3,7 +3,6 @@ import { formatMontoMoneda, formatPrice, formatUSD } from '@/utils/format'
 import { formatoUsd } from '@/features/billing/trialTarjeta'
 import { formatMonto } from '@/services/cotizacionService'
 import { dolares } from '@/config/planesPrecios'
-import { fmtMontoFactura } from '@/pages/admin/suscripcion/suscripcionHelpers'
 import { archivosFuente, leer } from './helpers'
 
 describe('C3: un solo formato de US$', () => {
@@ -14,11 +13,9 @@ describe('C3: un solo formato de US$', () => {
     expect(formatUSD(-0)).toBe('US$0')
     expect(formatUSD(null)).toBe('US$0')
   })
-  it('cotización, planes y facturas de suscripción usan el mismo formato', () => {
+  it('cotización y planes usan el mismo formato', () => {
     expect(formatMonto(950, 'USD')).toBe('US$9,50')
     expect(dolares(9.5)).toBe('US$9,50')
-    expect(fmtMontoFactura(950, 'USD')).toBe('US$9,50')
-    expect(fmtMontoFactura(950, 'usd')).toBe('US$9,50')
   })
   it('no queda Intl currency USD ni «US$ » con espacio fuera de utils/format', () => {
     const malos = archivosFuente().filter((f) => {

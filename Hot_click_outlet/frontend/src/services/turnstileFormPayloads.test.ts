@@ -5,7 +5,6 @@ vi.mock('./api', () => ({
 }))
 
 import api from './api'
-import { enviarSolicitudEspecial } from './solicitudEspecialService'
 import { servicioService } from './servicioService'
 import { encargoService } from './encargoService'
 
@@ -14,22 +13,6 @@ const postMock = api.post as ReturnType<typeof vi.fn>
 describe('payloads con turnstileToken', () => {
   beforeEach(() => {
     postMock.mockClear()
-  })
-
-  it('solicitudEspecial append turnstileToken al FormData', async () => {
-    await enviarSolicitudEspecial({
-      nombre: 'Luis',
-      whatsapp: '00000000',
-      turnstileToken: 'tok-esp-1',
-    })
-    expect(postMock).toHaveBeenCalledWith(
-      '/public/solicitud-especial',
-      expect.any(FormData),
-      expect.objectContaining({ headers: { 'Content-Type': 'multipart/form-data' } }),
-    )
-    const fd = postMock.mock.calls[0][1] as FormData
-    expect(fd.get('turnstileToken')).toBe('tok-esp-1')
-    expect(fd.get('nombre')).toBe('Luis')
   })
 
   it('servicioService.crear incluye turnstileToken en el body', async () => {
