@@ -4785,6 +4785,7 @@
       "confirmar": "Confirm",
       "enviando": "Sending…",
       "reenviarCodigo": "Resend code",
+      "reenviarEn": "Resend in {{s}} s",
       "codigoNuevoEnviado": "We sent a new code to {{correo}}. It expires in 5 minutes.",
       "vuelta": {
         "hoy": "Welcome back!",

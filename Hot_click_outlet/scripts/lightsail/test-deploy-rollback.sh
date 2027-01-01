@@ -21,6 +21,7 @@ S
 cat > "$T/bin/docker" <<'S'
 #!/usr/bin/env bash
 echo "docker $*" >> "$LOG"
+case "$*" in *" up -d "*) echo "release=${SENTRY_RELEASE:-}" >> "$LOG" ;; esac
 if [ "$1 $2" = "image inspect" ]; then [ ! -f "$T/noimg" ]; fi
 S
 cat > "$T/bin/curl" <<'S'
@@ -54,6 +55,7 @@ grep -q "compose -f docker-compose.lightsail.yml up -d --no-deps --no-build app"
 [ "$(cat "$T/app/.deploy/prev-commit")" = aaaaaaaaaaaa ] && ok "prev-commit guardado" || ko "prev-commit guardado"
 echo "$out" | grep -q SECRETO && ko "no imprime .env" || ok "no imprime .env"
 grep -Eq "push|login" "$LOG" && ko "no publica imágenes" || ok "no publica imágenes"
+grep -q "^release=bbbbbbbbbbbb$" "$LOG" && ok "versión para Sentry" || ko "versión para Sentry"
 
 # 2) árbol sucio: no despliega
 reset; echo " M x" > "$T/dirty"
@@ -69,6 +71,7 @@ reset; bash "$DIR/deploy.sh" >/dev/null 2>&1; : > "$LOG"
 bash "$DIR/rollback.sh" >/dev/null 2>&1 && ok "rollback exit 0" || ko "rollback exit 0"
 grep -Eq "docker tag hot_click_outlet-app:rollback-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-aaaaaaaaaaaa hot_click_outlet-app:latest" "$LOG" && ok "rollback retag" || ko "rollback retag"
 grep -q "up -d --no-deps --no-build app" "$LOG" && ok "rollback sin build" || ko "rollback sin build"
+grep -q "^release=aaaaaaaaaaaa$" "$LOG" && ok "versión tras rollback" || ko "versión tras rollback"
 
 # 5) rollback sin estado ni argumento: error
 reset

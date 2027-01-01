@@ -349,7 +349,7 @@ export default function RegistroEmpresaPage() {
 
             <p className="text-center text-xs mt-6" style={{ color: 'var(--hc-muted)' }}>
               © {new Date().getFullYear()} HotClick · Costa Rica ·{' '}
-              <Link to="/informacion" className="hover:underline" style={{ color: 'var(--hc-accent)' }}>{t('footer.terminosShort')}</Link>
+              <Link to="/terminos" className="hover:underline" style={{ color: 'var(--hc-accent)' }}>{t('footer.terminosShort')}</Link>
             </p>
           </div>
         </div>

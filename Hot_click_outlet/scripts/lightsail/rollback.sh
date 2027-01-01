@@ -43,6 +43,9 @@ if ! docker image inspect "$target" >/dev/null 2>&1; then
 fi
 
 echo "Rollback a $target"
+# Los errores posteriores se atribuyen en Sentry a la versión a la que se vuelve.
+version="${target##*:}"
+export SENTRY_RELEASE="${version##*-}" # el commit va al final: rollback-<fecha>-<hora>-<commit>
 docker tag "$target" "$IMAGE:latest"
 "${compose[@]}" up -d --no-deps --no-build "$SERVICE"
 

@@ -62,6 +62,22 @@ class SesionesCincoDispositivosTest extends BaseIntegrationTest {
         refrescar(b).andExpect(status().isOk());
     }
 
+    @Test
+    @DisplayName("la ruta que usa la app queda bajo el Path de la cookie y cierra solo ese equipo")
+    void logoutPorCookie() throws Exception {
+        String a = mapper.readTree(doLogin(CORREO, CLAVE)).path("refreshToken").asText();
+        String b = mapper.readTree(doLogin(CORREO, CLAVE)).path("refreshToken").asText();
+        String ruta = "/api/auth/refresh/logout";
+        org.assertj.core.api.Assertions.assertThat(ruta).startsWith(RefreshTokenService.COOKIE_PATH + "/");
+
+        mockMvc.perform(post(ruta)
+                .cookie(new jakarta.servlet.http.Cookie(RefreshTokenService.COOKIE_NAME, a)))
+            .andExpect(status().isOk());
+
+        refrescar(a).andExpect(status().isUnauthorized());
+        refrescar(b).andExpect(status().isOk());
+    }
+
     private String doLogin(String correo, String pass) throws Exception {
         return mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)

@@ -51,7 +51,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
 
     /** Rutas de escritura permitidas en modo solo lectura de «Ver como el negocio». */
     private static final Pattern RUTAS_PERMITIDAS_SOLO_LECTURA =
-        Pattern.compile("^/api/impersonacion/\\d+/(finalizar|escritura)$|^/api/auth/logout$");
+        Pattern.compile("^/api/impersonacion/\\d+/(finalizar|escritura)$|^/api/auth/(refresh/)?logout$");
     private static final Set<String> METODOS_ESCRITURA = Set.of("POST", "PUT", "PATCH", "DELETE");
     private static final String RUTA_CLERK_SYNC = "/api/auth/clerk-sync";
     static final String MSG_SOLO_LECTURA =

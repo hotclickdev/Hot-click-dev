@@ -13,7 +13,8 @@ export const authService = {
    * leía localStorage ya vacío y el POST salía sin Bearer (no se revocaba nada).
    */
   logout: (refreshToken?: string | null, accessToken?: string | null) =>
-    api.post('/auth/logout', refreshToken ? { refreshToken } : {},
+    // Bajo /auth/refresh para que viaje la cookie de sesión y se cierre solo este equipo.
+    api.post('/auth/refresh/logout',refreshToken ? { refreshToken } : {},
       accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined),
 
   /** Cierra la sesión en todos los dispositivos (incluido este). El servidor responde 204. */

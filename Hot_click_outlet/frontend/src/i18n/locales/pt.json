@@ -4785,6 +4785,7 @@
       "confirmar": "Confirmar",
       "enviando": "Enviando…",
       "reenviarCodigo": "Reenviar código",
+      "reenviarEn": "Reenviar em {{s}} s",
       "codigoNuevoEnviado": "Enviamos um novo código para {{correo}}. Ele vence em 5 minutos.",
       "vuelta": {
         "hoy": "Bem-vindo de volta!",
