@@ -39,7 +39,7 @@ public class WhatsAppService {
     @Async
     public void enviarConfirmacionPedido(Pedido pedido) {
         Usuario u = pedido.getUsuarioFinal();
-        if (u == null || u.getTelefono() == null) return;
+        if (!puedeAvisarALaCuenta(pedido, u)) return;
 
         Map<String, String> ctx = new LinkedHashMap<>();
         ctx.put("nombre",       pedido.nombreComprador());
@@ -55,7 +55,7 @@ public class WhatsAppService {
     @Async
     public void enviarGuiaAsignada(Pedido pedido) {
         Usuario u = pedido.getUsuarioFinal();
-        if (u == null || u.getTelefono() == null) return;
+        if (!puedeAvisarALaCuenta(pedido, u)) return;
 
         Map<String, String> ctx = new LinkedHashMap<>();
         ctx.put("nombre",       pedido.nombreComprador());
@@ -71,7 +71,7 @@ public class WhatsAppService {
     @Async
     public void enviarSolicitudResena(Pedido pedido) {
         Usuario u = pedido.getUsuarioFinal();
-        if (u == null || u.getTelefono() == null) return;
+        if (!puedeAvisarALaCuenta(pedido, u)) return;
 
         Map<String, String> ctx = new LinkedHashMap<>();
         ctx.put("nombre",    pedido.nombreComprador());
@@ -81,6 +81,18 @@ public class WhatsAppService {
 
         messageSender.enviar(u, pedido.getEmpresaId(), pedido.getNumeroPedido(),
                WaPlantilla.varianteAleatoria("POST_ENTREGA_RESENA"), ctx);
+    }
+
+    /**
+     * Los avisos de un pedido salen al teléfono de la cuenta. En una compra web sin sesión (lleva nombre escrito)
+     * solo se envían si el teléfono escrito en el pedido es ese mismo.
+     */
+    private static boolean puedeAvisarALaCuenta(Pedido pedido, Usuario u) {
+        if (u == null || u.getTelefono() == null) return false;
+        boolean compraSinSesion = pedido.getClienteNombre() != null
+            && com.hotclick.model.OrigenPedido.ONLINE.codigo().equals(pedido.getOrigen());
+        return !compraSinSesion || WhatsAppHelpers.normalizarTelefono(u.getTelefono())
+            .equals(WhatsAppHelpers.normalizarTelefono(pedido.getClienteTel()));
     }
 
     @Async
