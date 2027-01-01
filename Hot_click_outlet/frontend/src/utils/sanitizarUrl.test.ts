@@ -39,6 +39,21 @@ describe('sanitizarUrl / sanitizarPath', () => {
     expect(sanitizarUrl('/')).toBe('/')
   })
 
+  it('enmascara el token del cobro QR en páginas y APIs', () => {
+    expect(sanitizarPath(`/pos/pago/${TOK}`)).toBe('/pos/pago/[token]')
+    expect(sanitizarUrl(`https://hotclick.lat/checkout/qr/${TOK}?x=1`)).toBe('https://hotclick.lat/checkout/qr/[token]?x=1')
+    expect(sanitizarPath(`/api/pos/qr/${TOK}/confirmar-sinpe`)).toBe('/api/pos/qr/[token]/confirmar-sinpe')
+    expect(sanitizarPath(`/api/pos/qr/pago/${TOK}/estado`)).toBe('/api/pos/qr/pago/[token]/estado')
+    expect(sanitizarPath(`/api/qr/${TOK}/pedido`)).toBe('/api/qr/[token]/pedido')
+    expect(llevaTokenInvitacion(`https://hotclick.lat/pos/pago/${TOK}`)).toBe(true)
+  })
+
+  it('no altera las rutas del cobro QR que no llevan token', () => {
+    for (const ruta of ['/api/pos/qr', '/api/pos/qr/pago', '/api/pos/qr/pago/', '/checkout/qr', '/api/qr']) {
+      expect(sanitizarPath(ruta)).toBe(ruta)
+    }
+  })
+
   it('ubicacionSegura devuelve page_path y page_location sin token ni hash', () => {
     const u = ubicacionSegura({
       pathname: `/equipo/invitacion/${TOK}`, search: `?t=${TOK}`,

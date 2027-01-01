@@ -186,9 +186,24 @@ class SentryLogsDeLaAppTest {
         var res = new com.hotclick.config.GlobalExceptionHandler().handleGeneral(ex);
 
         assertThat(res.getStatusCode().value()).isEqualTo(500);
-        var eventos = CUERPOS.stream().filter(c -> c.contains("marca-sentry-db")).toList();
-        assertThat(eventos).isNotEmpty().allSatisfy(cuerpo -> assertThat(cuerpo)
-                .doesNotContain(correo, cedula, telefono, "8765-4321", "Ana Prueba"));
+        var eventos = CUERPOS.stream()
+                .filter(c -> c.contains("Unhandled exception [DataIntegrityViolationException]"))
+                .toList();
+        assertThat(eventos).singleElement().asString()
+                .doesNotContain(correo, cedula, telefono, "Ana Prueba");
+        // La excepción original (con su mensaje) no sale por ningún otro evento.
+        assertThat(CUERPOS).noneMatch(c -> c.contains("marca-sentry-db"));
+    }
+
+    @Test
+    void errorNoManejadoEnElHandlerEsUnSoloEvento() {
+        new com.hotclick.config.GlobalExceptionHandler().handleGeneral(new RuntimeException("marca-no-manejada"));
+        new com.hotclick.config.GlobalExceptionHandler().handleIllegalState(
+                new IllegalStateException("marca-estado", new RuntimeException("causa")));
+
+        // Por mensaje del evento: el segundo lleva el primero como rastro.
+        assertThat(conTexto("marca-no-manejada")).hasSize(1);
+        assertThat(conTexto("marca-estado")).hasSize(1);
     }
 
     @Test

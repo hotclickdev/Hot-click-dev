@@ -320,12 +320,12 @@ describe('E5 playwright-area', () => {
     } finally {
       if (prev === undefined) delete process.env.E5_EXECUTE; else process.env.E5_EXECUTE = prev;
     }
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     assert.match(wf, /E5_EXECUTE: \$\{\{ github\.event_name == 'pull_request' && '1'/);
   });
 
   it('workflow E5 ejecuta de verdad las specs mock (no solo lista) y es bloqueante', () => {
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     assert.match(wf, /E5_EXECUTE:/);
     const m = wf.match(/- name: Specs Playwright mock \(E5\)[\s\S]*?(?=\n      - name:|\n*$)/);
     assert.ok(m, 'falta el paso de ejecución de specs mock');
@@ -339,7 +339,7 @@ describe('E5 playwright-area', () => {
   });
 
   it('workflow E5: actions fijadas a SHA (sin tags flotantes) y SHAs exactos', () => {
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     const PIN = {
       'pnpm/action-setup': ['73e46992e05b19abd31f2f3c20e0e7370d762115', 'v6', 2],
       'actions/setup-node': ['249970729cb0ef3589644e2896645e5dc5ba9c38', 'v6', 1],
@@ -359,7 +359,7 @@ describe('E5 playwright-area', () => {
   });
 
   it('workflow E5: «Comentar fallo specs mock» usa failure() && steps.run.outcome == failure', () => {
-    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replace(/\r\n/g, '\n');
+    const wf = readFileSync(join(REPO_ROOT, '.github/workflows/playwright-area.yml'), 'utf8').replaceAll('\r\n', '\n'); // checkout en Windows
     const m = wf.match(/- name: Comentar fallo specs mock[\s\S]*?(?=\n      - name:|\n*$)/);
     assert.ok(m, 'falta el paso Comentar fallo specs mock');
     assert.match(m[0], /\n        if: \$\{\{ failure\(\) && steps\.run\.outcome == 'failure' \}\}\n/);

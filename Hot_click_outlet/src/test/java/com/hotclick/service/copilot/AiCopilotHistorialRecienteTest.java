@@ -27,6 +27,8 @@ class AiCopilotHistorialRecienteTest {
         AiMensaje m = new AiMensaje();
         m.setRol(rol);
         m.setContenido(texto);
+        // Del tramo que sí se reenvía al proveedor: desde el corte de privacidad del historial.
+        ReflectionTestUtils.setField(m, "fechaCreacion", AiCopilotRequestBuilder.HISTORIAL_ENVIABLE_DESDE.plusSeconds(60));
         return m;
     }
 

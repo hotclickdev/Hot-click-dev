@@ -1,5 +1,6 @@
 package com.hotclick.service.payment;
 
+import com.hotclick.service.hacienda.MontoExacto;
 import com.hotclick.dto.PaymentCheckoutRequest;
 import com.hotclick.model.Bodega;
 import com.hotclick.model.Producto;
@@ -79,8 +80,8 @@ public class CheckoutPaquetesPlanner {
                 Producto p = productos.get(item.getProductoId());
                 int precio = item.getPrecioUnitarioOverride() != null ? item.getPrecioUnitarioOverride() : OrderPricingService.precioEfectivo(p);
                 int costo = p.getPrecioCompra() != null ? p.getPrecioCompra() : 0;
-                subtotal += precio * item.getCantidad();
-                costoTotal += costo * item.getCantidad();
+                subtotal = MontoExacto.aInt(subtotal + (long) precio * item.getCantidad());
+                costoTotal = MontoExacto.aInt(costoTotal + (long) costo * item.getCantidad());
                 lineasIva.add(new com.hotclick.service.hacienda.CalculadoraIva.Linea(
                     precio, item.getCantidad(), p.getPorcentajeIva()));
             }

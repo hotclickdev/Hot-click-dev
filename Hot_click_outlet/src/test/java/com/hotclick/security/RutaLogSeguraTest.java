@@ -66,4 +66,28 @@ class RutaLogSeguraTest {
         // t= en una ruta que no es de invitación no se toca
         assertThat(RutaLogSegura.enmascarar("/api/productos?t=abcdefghij")).isEqualTo("/api/productos?t=abcdefghij");
     }
+
+    @Test
+    void enmascaraTokenDelCobroQr() {
+        String t = "AbCd" + "EfGhIjKlMnOpQrStUvWxYz012345";
+        assertThat(RutaLogSegura.enmascarar("/api/pos/qr/" + t)).isEqualTo("/api/pos/qr/AbCd…");
+        assertThat(RutaLogSegura.enmascarar("/api/pos/qr/" + t + "/confirmar-sinpe"))
+            .isEqualTo("/api/pos/qr/AbCd…/confirmar-sinpe");
+        assertThat(RutaLogSegura.enmascarar("/api/pos/qr/pago/" + t)).isEqualTo("/api/pos/qr/pago/AbCd…");
+        assertThat(RutaLogSegura.enmascarar("/api/pos/qr/pago/" + t + "/estado?x=1"))
+            .isEqualTo("/api/pos/qr/pago/AbCd…/estado?x=1");
+        assertThat(RutaLogSegura.enmascarar("/pos/pago/" + t)).isEqualTo("/pos/pago/AbCd…");
+        assertThat(RutaLogSegura.enmascarar("/checkout/qr/" + t)).isEqualTo("/checkout/qr/AbCd…");
+        assertThat(RutaLogSegura.enmascarar("/api/qr/" + t + "/pedido")).isEqualTo("/api/qr/AbCd…/pedido");
+        assertThat(RutaLogSegura.enmascarar("/api/repartidor/" + t + "/pedidos/12/cobro-qr"))
+            .isEqualTo("/api/repartidor/AbCd…/pedidos/12/cobro-qr");
+    }
+
+    @Test
+    void lasRutasDelCobroQrSinTokenNoSeAlteran() {
+        for (String ruta : new String[] {"/api/pos/qr", "/api/pos/qr/pago", "/api/pos/qr/pago/",
+                "/api/pos/qr/pago?x=1", "/checkout/qr", "/api/qr"}) {
+            assertThat(RutaLogSegura.enmascarar(ruta)).isEqualTo(ruta);
+        }
+    }
 }

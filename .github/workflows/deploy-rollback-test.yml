@@ -1,0 +1,32 @@
+name: Despliegue — prueba de los scripts
+
+# Corre test-deploy-rollback.sh: git, docker y curl falsos; no toca Docker, la nube ni la red.
+on:
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'Hot_click_outlet/scripts/lightsail/**'
+      - '.github/workflows/deploy-rollback-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-rollback-test-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deploy-rollback:
+    name: Despliegue y vuelta atrás (simulados)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Probar deploy.sh y rollback.sh
+        run: bash Hot_click_outlet/scripts/lightsail/test-deploy-rollback.sh

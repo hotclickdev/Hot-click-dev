@@ -1,6 +1,7 @@
 package com.hotclick.controller;
 
 import com.hotclick.dto.ResponseDTO;
+import com.hotclick.legal.BorradoDatosCierre;
 import com.hotclick.legal.CuentaTitularService;
 import com.hotclick.model.Usuario;
 import com.hotclick.service.auth.AuthSupport;
@@ -35,7 +36,11 @@ public class CuentaTitularController {
     @PostMapping("/cierre")
     public ResponseEntity<ResponseDTO> cierre(HttpServletRequest request) {
         Usuario yo = authSupport.usuarioFromRequest(request);
-        cuentaTitularService.cerrar(yo);
-        return ResponseEntity.ok(ResponseDTO.success("Cuenta cerrada. Los pedidos se conservan por obligación fiscal.", null));
+        try {
+            cuentaTitularService.cerrar(yo);
+        } catch (BorradoDatosCierre.PedidosEnCursoException e) {
+            return ResponseEntity.status(409).body(ResponseDTO.error(e.getMessage()));
+        }
+        return ResponseEntity.ok(ResponseDTO.success(cuentaTitularService.mensajeCierre(), null));
     }
 }

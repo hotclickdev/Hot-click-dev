@@ -13,6 +13,7 @@ import CampoGuiaCorreos from '@/prototipo/compartido/CampoGuiaCorreos'
 import PasoSiguientePedido from '@/prototipo/compartido/PasoSiguientePedido'
 import { etapaEntrega, modoEntrega, puedePedirHotclick } from '@/prototipo/compartido/entregasPasos'
 import { entregasPasosActivo } from '@/config/featureFlags'
+import { usePuede } from '@/utils/capacidades'
 import { RUTA_EMPRENDEDOR } from '../constants'
 import type { PedidoEmprendedor } from '../types'
 
@@ -47,6 +48,8 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
   const pendiente = puedeDespachar(pedido.estado) && !entregar
   const esperandoPago = pedido.estado === 'Esperando pago'
   const pasos = entregasPasosActivo()
+  // El lector del equipo solo mira: sin botones de entrega (el backend responde 403).
+  const puedeEditar = usePuede('editar')
   const [porConfirmar, setPorConfirmar] = useState<'pago' | 'entrega' | null>(null)
   const volver = () => setPorConfirmar(null)
   const confirmar = (accion?: () => void) => { setPorConfirmar(null); accion?.() }
@@ -122,7 +125,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
         </section>
       )}
 
-      {pasos && (
+      {pasos && puedeEditar && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           <PasoSiguientePedido
             key={pedido.id}
@@ -133,7 +136,7 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
         </section>
       )}
 
-      {!pasos && entregar && (
+      {!pasos && puedeEditar && entregar && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}
           {porConfirmar === 'entrega' ? (
@@ -158,13 +161,13 @@ export default function DespacharPedidoVista({ pedido, guia, onGuia, marcando, e
         </section>
       )}
 
-      {!pasos && !entregar && onEntregado && puedeMarcarEntregado(pedido) && (
+      {!pasos && puedeEditar && !entregar && onEntregado &&puedeMarcarEntregado(pedido) && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           <MarcarEntregadoNegocio pedidoId={pedido.id} onListo={onEntregado} />
         </section>
       )}
 
-      {!pasos && pendiente && (
+      {!pasos && puedeEditar && pendiente && (
         <section className="flex flex-col gap-[10px] rounded-[14px] border border-hc-n-200 bg-hc-n-0 p-[14px]">
           {pedido.entregaPropia ? null : <CampoGuiaCorreos guia={guia} onGuia={onGuia} />}
           {error && <p role="alert" className="text-[12px] leading-4 text-hc-danger">{error}</p>}

@@ -2,6 +2,9 @@ package com.hotclick.service.producto;
 
 import com.hotclick.model.Categoria;
 import com.hotclick.model.Producto;
+import com.hotclick.utils.Constants;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -77,6 +80,63 @@ class ProductoCacheEvictorSelectivoTest {
         otro.getCache("productos-publicos").put("cat-8-0-12", "x");
         new ProductoCacheEvictor(otro).evictProducto(producto(1L, 5L));
         assertThat(otro.getCache("productos-publicos").get("cat-8-0-12")).isNull();
+    }
+
+    @Test
+    @DisplayName("carrusel: solo cae si el producto está en el carrusel")
+    void carruselSoloSiLeToca() {
+        cache.put("carrusel", List.of(producto(99L, 8L)));
+        evictor.evictProducto(producto(1L, 5L));
+        assertThat(cache.get("carrusel")).isNotNull();
+
+        Producto enCarrusel = producto(1L, 5L);
+        enCarrusel.setEnCarrusel(true);
+        evictor.evictProducto(enCarrusel);
+        assertThat(cache.get("carrusel")).isNull();
+    }
+
+    @Test
+    @DisplayName("vendido o inactivo: no vacía listas donde no aparecía")
+    void vendidoOInactivoNoTocaListasAjenas() {
+        Producto vendido = producto(1L, 5L);
+        vendido.setVendido(true);
+        evictor.evictProducto(vendido);
+        assertThat(cache.get("todos-0-12")).isNotNull();
+
+        Producto inactivo = producto(1L, 5L);
+        inactivo.setEstado(Constants.ESTADO_INACTIVO);
+        evictor.evictProducto(inactivo);
+        assertThat(cache.get("cat-5-0-12")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("cambio de categoría: caen la página anterior que lo mostraba y las de la nueva")
+    void cambioDeCategoria() {
+        cache.put("cat-8-0-12", new PageImpl<>(List.of(producto(1L, 8L))));
+        cache.put("cat-8-1-12", new PageImpl<>(List.of(producto(99L, 8L))));
+
+        evictor.evictProducto(producto(1L, 5L));
+
+        assertThat(cache.get("cat-8-0-12")).isNull();
+        assertThat(cache.get("cat-5-0-12")).isNull();
+        assertThat(cache.get("cat-8-1-12")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("dentro de una transacción, la limpieza selectiva espera al commit")
+    void selectivaEsperaAlCommit() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            evictor.evictProducto(producto(1L, 5L));
+            assertThat(cache.get("todos-0-12")).isNotNull();
+
+            TransactionSynchronizationManager.getSynchronizations()
+                .forEach(TransactionSynchronization::afterCommit);
+            assertThat(cache.get("todos-0-12")).isNull();
+            assertThat(cache.get("cat-8-0-12")).isNotNull();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     private static Producto producto(Long id, Long categoriaId) {

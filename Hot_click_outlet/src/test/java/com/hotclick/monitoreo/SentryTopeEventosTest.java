@@ -2,6 +2,9 @@ package com.hotclick.monitoreo;
 
 import io.sentry.SentryEvent;
 import io.sentry.protocol.Message;
+import io.sentry.protocol.SentryException;
+import io.sentry.protocol.SentryStackFrame;
+import io.sentry.protocol.SentryStackTrace;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -9,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -124,6 +128,32 @@ class SentryTopeEventosTest {
         }
         assertThat(enviados).isEqualTo(SentryTopeEventos.POR_PUNTO_HORA);
         assertThat(tope.textosRecordados()).isLessThanOrEqualTo(SentryTopeEventos.MAX_CLAVES);
+    }
+
+    private static SentryStackFrame frame(String modulo, int linea) {
+        SentryStackFrame f = new SentryStackFrame();
+        f.setModule(modulo);
+        f.setLineno(linea);
+        return f;
+    }
+
+    private boolean enviarErrorDeBase(String claseNuestra) {
+        SentryException ex = new SentryException();
+        ex.setType("ExcepcionSaneada");
+        ex.setValue("DataIntegrityViolationException");
+        // Sentry ordena de la llamada más externa al origen.
+        ex.setStacktrace(new SentryStackTrace(List.of(
+                frame(claseNuestra, 10), frame("org.springframework.orm.jpa.Traductor", 99))));
+        SentryEvent e = new SentryEvent();
+        e.setExceptions(List.of(ex));
+        return tope.permitir(e);
+    }
+
+    @Test
+    void dosErroresDeBaseDeOrigenesDistintosNoSeTapan() {
+        assertThat(enviarErrorDeBase("com.hotclick.service.Productos")).isTrue();
+        assertThat(enviarErrorDeBase("com.hotclick.service.Pedidos")).isTrue();
+        assertThat(enviarErrorDeBase("com.hotclick.service.Pedidos")).isFalse();
     }
 
     @Test

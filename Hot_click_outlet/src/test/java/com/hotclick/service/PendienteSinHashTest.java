@@ -117,6 +117,23 @@ class PendienteSinHashTest {
         verifyNoInteractions(otpService);
     }
 
+    @Test
+    @DisplayName("cuenta que no está PENDIENTE: ni código nuevo ni activación")
+    void otrosEstadosNoSeTocan() {
+        for (int estado : new int[] {Constants.ESTADO_ACTIVO, Constants.ESTADO_INACTIVO, Constants.ESTADO_SUSPENDIDO}) {
+            Usuario existente = pendiente("$2a$original");
+            existente.setEstado(estado);
+            when(usuarioService.buscarPorCorreo("p@test.cr")).thenReturn(Optional.of(existente));
+
+            assertThatThrownBy(() -> service.iniciarRegistro(alta("$2a$nuevo")))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> service.verificarYRegistrar("p@test.cr", "123456"))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+        verifyNoInteractions(otpService);
+        verify(usuarioService, never()).activarUsuario(any());
+    }
+
     private String catchMsg(String correo) {
         Throwable t = org.assertj.core.api.Assertions.catchThrowable(() -> service.verificarYRegistrar(correo, "123456"));
         assertThat(t).isNotNull();
