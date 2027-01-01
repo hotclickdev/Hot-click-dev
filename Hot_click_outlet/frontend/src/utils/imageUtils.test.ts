@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ANCHOS_PROXY, extractBucketPath, getOptimizedUrl, getResponsiveImage, urlMiniatura, urlMiniaturaBucket } from './imageUtils'
@@ -90,6 +90,17 @@ describe('urlMiniatura', () => {
     expect(urlMiniaturaBucket(`${OCI}/productos/${UUID}_t.webp`)).toBeNull()
     expect(urlMiniaturaBucket(`${OCI}/Empredimientos/${UUID}.webp`)).toBeNull()
     expect(urlMiniaturaBucket(`${OCI}/productos/${UUID}.webp/../x.webp`)).toBeNull()
+  })
+
+  it('con VITE_FF_MINIATURAS_ANTIGUAS las JPG/PNG de productos usan la miniatura', () => {
+    vi.stubEnv('VITE_FF_MINIATURAS_ANTIGUAS', 'true')
+    try {
+      expect(urlMiniaturaBucket(`${OCI}/productos/${UUID}.jpg?v=2`)).toBe(`${OCI}/productos/${UUID}_t.webp?v=2`)
+      expect(urlMiniaturaBucket(`${OCI}/productos/${UUID}.PNG`)).toBe(`${OCI}/productos/${UUID}_t.webp`)
+      expect(urlMiniaturaBucket(`${OCI}/Empredimientos/${UUID}.jpg`)).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('Unsplash: añade fm=webp, w, q=70, auto=format y fit=crop sin pisar lo que ya trae', () => {

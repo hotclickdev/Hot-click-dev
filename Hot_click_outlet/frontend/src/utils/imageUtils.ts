@@ -169,19 +169,32 @@ const SUFIJO_MINIATURA = '_t.webp'
 const CLAVE_CON_MINIATURA = /^productos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i
 
 /**
- * Miniatura por convención de nombre para una foto del bucket subida en WebP: `<clave>.webp` → `<clave>_t.webp`.
- * Devuelve `null` si la URL no es del bucket propio o es una foto antigua (JPG/PNG), que no tiene miniatura.
- * Conserva la URL pública directa (el bucket está en la CSP); no pasa por /api/img.
+ * Fotos JPG/PNG (antiguas, o nuevas de un navegador sin WebP, capturas e importaciones): solo tienen miniatura después
+ * de correr `scripts/miniaturas-fotos-antiguas.sh`, que hay que repetir de vez en cuando.
+ */
+const CLAVE_ANTIGUA = /^productos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpe?g|png)$/i
+
+/** Apagado por defecto: encenderlo sin haber generado las miniaturas solo suma un pedido fallido por foto. */
+function tieneMiniatura(key: string): boolean {
+  if (CLAVE_CON_MINIATURA.test(key)) return true
+  return import.meta.env.VITE_FF_MINIATURAS_ANTIGUAS === 'true' && CLAVE_ANTIGUA.test(key)
+}
+
+/**
+ * Miniatura por convención de nombre para una foto del bucket: `<clave>.<ext>` → `<clave>_t.webp`.
+ * Devuelve `null` si la URL no es del bucket propio o la foto no tiene miniatura (las antiguas JPG/PNG, salvo con
+ * `VITE_FF_MINIATURAS_ANTIGUAS`). Conserva la URL pública directa (el bucket está en la CSP); no pasa por /api/img.
  */
 export function urlMiniaturaBucket(url?: string | null): string | null {
   if (!url) return null
   const key = extractBucketPath(url)
-  if (!key || !CLAVE_CON_MINIATURA.test(key)) return null
+  if (!key || !tieneMiniatura(key)) return null
   const corte = url.search(/[?#]/)
   const base = corte === -1 ? url : url.substring(0, corte)
   const resto = corte === -1 ? '' : url.substring(corte)
-  if (!/\.webp$/i.test(base)) return null
-  return base.slice(0, -'.webp'.length) + SUFIJO_MINIATURA + resto
+  const extension = /\.(?:webp|jpe?g|png)$/i.exec(base)
+  if (!extension) return null
+  return base.slice(0, extension.index) + SUFIJO_MINIATURA + resto
 }
 
 /**
