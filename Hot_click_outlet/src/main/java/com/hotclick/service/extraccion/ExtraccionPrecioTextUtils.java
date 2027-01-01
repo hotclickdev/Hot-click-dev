@@ -15,7 +15,7 @@ final class ExtraccionPrecioTextUtils {
     private ExtraccionPrecioTextUtils() {}
 
     private static final java.util.regex.Pattern GRUPO_NUMERICO =
-        java.util.regex.Pattern.compile("\\d++(?:[.,]\\d++)*+");
+        java.util.regex.Pattern.compile("(?:(?<![\\p{L}\\d.,])[.,])?\\d++(?:[.,]\\d++)*+");
 
     static Integer parsearPrecio(String texto) {
         if (texto == null) return null;
@@ -23,6 +23,7 @@ final class ExtraccionPrecioTextUtils {
         if (!m.find()) return null;
         // Se toma el primer monto (soporta rangos "12.99 - 24.99") en vez de juntar todos los números.
         String grupo = m.group();
+        if (grupo.startsWith(".") || grupo.startsWith(",")) return 0; // "$.99": solo centavos
         try {
             int corte = indiceDecimal(grupo);
             String entero = corte >= 0 ? grupo.substring(0, corte).replaceAll("[.,]", "") : grupo.replaceAll("[.,]", "");
@@ -36,7 +37,7 @@ final class ExtraccionPrecioTextUtils {
     /**
      * Índice del separador decimal en el monto, o -1 si todos los separadores son de miles.
      * Reglas: con punto y coma el último es decimal; con un solo tipo, si se repite son miles y
-     * si aparece una vez son miles solo cuando le siguen exactamente 3 cifras y lo anterior no es 0.
+     * si aparece una vez son miles solo cuando le siguen exactamente 3 cifras y antes hay 1 a 3 que no son puros ceros.
      */
     private static int indiceDecimal(String grupo) {
         int ultimoPunto = grupo.lastIndexOf('.');
@@ -48,8 +49,8 @@ final class ExtraccionPrecioTextUtils {
         if (primero < 0) return -1;
         if (primero != sinEsp.lastIndexOf(separador)) return -1;
         boolean tresCifras = sinEsp.length() - primero - 1 == 3;
-        boolean anteriorDistintoDeCero = !sinEsp.substring(0, primero).equals("0");
-        return (tresCifras && anteriorDistintoDeCero) ? -1 : primero;
+        boolean anteriorDeMiles = primero <= 3 && !sinEsp.substring(0, primero).matches("0+");
+        return (tresCifras && anteriorDeMiles) ? -1 : primero;
     }
 
     static String extraerNombreFuente(String url) {

@@ -67,6 +67,23 @@ class ExtraccionPrecioTextoTest {
     }
 
     @Test
+    void soloCentavosYCerosRepetidos() {
+        assertEquals(0, p("$.99"));
+        assertEquals(0, p(".50"));
+        assertEquals(0, p("00.999"));
+        assertEquals(1234, p("1234.567"));
+        assertEquals(500, p("Rs.500"));
+    }
+
+    @Test
+    void extractorNoCapturaMontosAMedias() {
+        ExtraccionPrecioRegexExtractor extractor = new ExtraccionPrecioRegexExtractor();
+        assertNull(extractor.extraerTextoPrecio("$1234567"));
+        assertNull(extractor.extraerTextoPrecio("1234567 USD"));
+        assertEquals("1.299", extractor.extraerTextoPrecio("1.299 USD"));
+    }
+
+    @Test
     void numeroEnorme() {
         assertNull(p("99999999999999999999999"));
     }

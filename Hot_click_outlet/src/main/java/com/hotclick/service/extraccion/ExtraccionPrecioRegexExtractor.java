@@ -12,8 +12,8 @@ class ExtraccionPrecioRegexExtractor {
     // Primero la forma con grupos de miles; si no hay ninguno, el número seguido ($1500 no puede quedar en 150).
     private static final String MONTO = "(?:\\d{1,3}(?:[.,]\\d{3})++|\\d{1,6})(?:[.,]\\d{1,2})?";
     private static final Pattern PRECIO_USD = Pattern.compile(
-        "(?:USD|US\\$|\\$)\\s*(" + MONTO + ")|" +
-        "(" + MONTO + ")\\s*(?:USD|US\\$)"
+        "(?:USD|US\\$|\\$)\\s*(" + MONTO + ")(?!\\d)|" +
+        "(?<![\\d.,])(" + MONTO + ")\\s*(?:USD|US\\$)"
     );
 
     String extraerTextoPrecio(String texto) {
