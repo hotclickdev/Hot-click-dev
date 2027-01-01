@@ -1,6 +1,9 @@
 package com.hotclick.security;
 
 import com.hotclick.service.SecurityAuditService;
+import com.hotclick.service.TokenRevocadoService;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,10 +15,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.lang.NonNull;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.dao.DataAccessException;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Distributed IP-level rate limiter (fixed-window, per POST / GET / HEAD).
@@ -94,6 +99,12 @@ import java.util.Map;
  *   /api/public/**                 →  60 / 60s
  *   /api/tienda/**                 → 120 / 60s
  *   /api/productos/**              → 120 / 60s
+ *
+ * Además, tope por DÍA (hotclick.ratelimit.catalogo-dia.max; 0 = apagado, el valor por defecto) para las
+ * lecturas PÚBLICAS del catálogo SIN sesión (RUTAS_CATALOGO): un solo bucket por IP. Con un token de sesión
+ * propio vigente no aplica; los temporales (2FA, selección de empresa) cuentan como sin sesión. Agotado el
+ * tope, un token propio vencido recibe 401 (para que el navegador lo renueve) en vez de 429.
+ * No cubre el feed de Google, el sitemap ni el HTML de las fichas: son públicos a propósito.
  */
 public class RateLimitingFilter extends OncePerRequestFilter {
 
@@ -102,6 +113,27 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     @Autowired private SecurityAuditService auditService;
     @Autowired private RateLimiter          rateLimiter;
     @Autowired private ClientIpResolver     clientIpResolver;
+    @Autowired(required = false) private JwtUtil jwtUtil;
+    @Autowired(required = false) private TokenRevocadoService tokenRevocadoService;
+
+    // Tope por día y por IP del catálogo sin sesión. 0 = apagado: se enciende con RL_CATALOGO_DIA_MAX.
+    @Value("${hotclick.ratelimit.catalogo-dia.max:0}") private int catalogoDiaMax;
+    private static final int CATALOGO_DIA_VENTANA = 86_400;
+    // Solo lecturas públicas: las rutas protegidas bajo /api/productos no cuentan (su 401 debe llegar intacto)
+    // y el stream de stock, que se reconecta solo, tampoco.
+    private static final List<Pattern> RUTAS_CATALOGO = List.of(
+        Pattern.compile("/api/productos(/(destacados|carrusel|en-oferta|buscar))?"),
+        Pattern.compile("/api/productos/marca/\\d+"),
+        Pattern.compile("/api/productos/\\d+(/(recomendaciones|imagenes|variantes))?"),
+        Pattern.compile("/api/tienda/.+"),
+        Pattern.compile("/api/marketplace/(buscar|productos/\\d+)"),
+        Pattern.compile("/api/public/ocasiones/[^/]+/productos"));
+    // Un registro de auditoría por IP y hora para el tope diario: agotado el día, cada petición se rechaza.
+    private final com.github.benmanes.caffeine.cache.Cache<String, Boolean> avisoTopeDiario =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(java.time.Duration.ofHours(1))
+            .maximumSize(10_000)
+            .build();
 
     // Topes de /2fa/setup|activate|disable por IP. Configurables en application.properties
     // (hotclick.ratelimit.2fa-*); el valor del inicializador aplica si el filtro se crea sin Spring.
@@ -315,6 +347,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         "Demasiados intentos. Esperá un momento antes de volver a intentar.";
     private static final String MSG_SOLICITUDES =
         "Demasiadas solicitudes. Esperá un momento antes de volver a intentar.";
+    private static final String MSG_TOPE_DIARIO =
+        "Llegaste al límite de consultas del día. Volvé a intentar más tarde o iniciá sesión.";
+    private static final String MSG_SESION_VENCIDA = "La sesión venció. Volvé a iniciar sesión.";
 
     // Configuración pública de solo lectura (igual para todos, sin datos de usuario): el checkout y cada página
     // las piden, y una IP compartida (CGNAT móvil) agotaba el tope de /api/public. Bucket propio y generoso;
@@ -403,6 +438,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                     break; // first prefix wins
                 }
             }
+            // Después del tope por minuto: lo ya rechazado no gasta el cupo del día.
+            if (!permiteCatalogoDelDia(request, response, path, ip)) return;
         } else if ("DELETE".equalsIgnoreCase(method)) {
             String ip = clientIpResolver.resolve(request);
             for (PrefixLimit pl : DELETE_PREFIX_LIMITS) {
@@ -418,17 +455,81 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+    private boolean permiteCatalogoDelDia(HttpServletRequest request, HttpServletResponse response,
+                                          String path, String ip) throws IOException {
+        if (catalogoDiaMax <= 0 || !esRutaCatalogo(path)) return true;
+        Sesion sesion = sesionDe(request);
+        if (sesion == Sesion.VIGENTE) return true;
+        String llaveIp = IpParaLlave.clave(ip);
+        String key = "ip:" + llaveIp + ":GET:dia:catalogo";
+        if (rateLimiter.tryAcquire(key, catalogoDiaMax, CATALOGO_DIA_VENTANA)) return true;
+        if (sesion == Sesion.VENCIDA) {
+            escribirRechazo(response, 401, MSG_SESION_VENCIDA);
+            return false;
+        }
+        if (avisoTopeDiario.asMap().putIfAbsent(llaveIp, Boolean.TRUE) == null) {
+            auditarRechazo(ip, path, "GET dia ");
+        }
+        response.setHeader("Retry-After",
+            String.valueOf(rateLimiter.segundosParaReinicio(key, CATALOGO_DIA_VENTANA)));
+        escribirRechazo(response, 429, MSG_TOPE_DIARIO);
+        return false;
+    }
+
+    private static boolean esRutaCatalogo(String path) {
+        return RUTAS_CATALOGO.stream().anyMatch(p -> p.matcher(path).matches());
+    }
+
+    private enum Sesion { VIGENTE, VENCIDA, NINGUNA }
+
+    /** Firma, vigencia y revocación del token propio; este filtro corre antes que JwtRequestFilter. */
+    private Sesion sesionDe(HttpServletRequest request) {
+        String cabecera = request.getHeader("Authorization");
+        if (jwtUtil == null || cabecera == null || !cabecera.startsWith("Bearer ")) return Sesion.NINGUNA;
+        String token = cabecera.substring(7);
+        try {
+            boolean completo = jwtUtil.extractUsername(token) != null
+                && !jwtUtil.isTempToken(token) && !jwtUtil.isEmpresaSelectionToken(token);
+            if (!completo) return Sesion.NINGUNA;
+            // Revocado (cierre de sesión): deja de eximir y, sin cupo, recibe 401 igual que un vencido.
+            return estaRevocado(token) ? Sesion.VENCIDA : Sesion.VIGENTE;
+        } catch (ExpiredJwtException e) {
+            return Sesion.VENCIDA; // la firma ya se comprobó: es un token propio
+        } catch (JwtException | IllegalArgumentException e) {
+            return Sesion.NINGUNA;
+        }
+    }
+
+    /** Si la base no responde no se castiga a una sesión con firma válida; JwtRequestFilter decide el acceso. */
+    private boolean estaRevocado(String token) {
+        if (tokenRevocadoService == null) return false;
+        try {
+            return tokenRevocadoService.estaRevocado(jwtUtil.extractJti(token));
+        } catch (DataAccessException e) {
+            log.warn("[RATE-LIMIT] no se pudo consultar la revocación: {}", e.getClass().getName());
+            return false;
+        }
+    }
+
     /** True si la petición cabe en el tope; si no, deja escrita la respuesta 429 y la auditoría. */
     private boolean permite(HttpServletResponse response, String key, Limit limit,
                             String ip, String path, String metodo, String mensaje) throws IOException {
         if (rateLimiter.tryAcquire(key, limit.maxRequests(), limit.windowSeconds())) return true;
+        auditarRechazo(ip, path, metodo);
+        escribirRechazo(response, 429, mensaje);
+        return false;
+    }
+
+    private void auditarRechazo(String ip, String path, String metodo) {
         String ruta = RutaLogSegura.enmascarar(path);
         log.warn("[RATE-LIMIT] {}ip={} path={}", metodo, com.hotclick.utils.IpEnmascarada.enmascarar(ip), ruta);
         try { auditService.logRateLimitTriggered(ip, ruta); } catch (Exception e) { log.warn("audit error: {}", e.getMessage()); }
-        response.setStatus(429);
+    }
+
+    private static void escribirRechazo(HttpServletResponse response, int estado, String mensaje) throws IOException {
+        response.setStatus(estado);
         response.setCharacterEncoding("UTF-8"); // ESC-8: sin mojibake en «Esperá»
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.getWriter().write("{\"success\":false,\"message\":\"" + mensaje + "\"}");
-        return false;
     }
 }

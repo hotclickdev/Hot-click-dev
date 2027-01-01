@@ -211,6 +211,22 @@ public class RateLimiter {
         return Math.max(0, expira - now);
     }
 
+    /**
+     * Segundos hasta que se reinicie la ventana vigente del bucket (para {@code Retry-After}). Se calcula desde
+     * {@code window_start}: {@code expires_at} se corre con cada petición. Sin fila o sin BD: la ventana completa.
+     */
+    public long segundosParaReinicio(String key, int windowSeconds) {
+        long now = Instant.now().getEpochSecond();
+        try {
+            var filas = jdbc.queryForList(SELECT_WINDOW_SQL, Long.class, key);
+            if (filas.isEmpty()) return windowSeconds;
+            return Math.max(1, filas.get(0) + windowSeconds - now);
+        } catch (Exception e) {
+            log.warn("[RATE-LIMIT] DB unavailable al leer: {}", e.getClass().getName());
+            return windowSeconds;
+        }
+    }
+
     /** FAIL-CLOSED: true si el bucket tiene {@code max} o más eventos en su ventana vigente. Si la BD no responde LANZA. */
     public boolean alcanzoLimiteEstricto(String key, int max, int windowSeconds) {
         long now = Instant.now().getEpochSecond();
