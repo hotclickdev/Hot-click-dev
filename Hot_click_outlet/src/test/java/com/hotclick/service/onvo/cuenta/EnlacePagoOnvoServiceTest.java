@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -47,6 +48,8 @@ class EnlacePagoOnvoServiceTest {
         when(empresaRepo.existsById(7L)).thenReturn(true);
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(repo.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
+        when(repo.marcarPagado(anyLong(), any())).thenReturn(1);
+        when(repo.marcarCancelado(anyLong(), any())).thenReturn(1);
         when(repo.findByEmpresaIdAndEstado(7L, EnlacePagoOnvo.CREADO)).thenReturn(List.of());
         when(onvo.crearCheckoutSession(anyInt(), anyString(), anyString(), anyString(), any(), anyMap()))
             .thenReturn(new OnvoService.OnvoCheckoutSession("sess_1", "https://pay.test/s1"));
@@ -260,5 +263,46 @@ class EnlacePagoOnvoServiceTest {
         svc.confirmarPorWebhook("sess_1");
         svc.confirmarPorWebhook("sess_1"); // duplicado: no vuelve a publicar
         verify(publicador, times(1)).publishEvent(any(com.hotclick.service.fiscal.obligacion.EnlacePagoPagadoEvent.class));
+    }
+
+    @Test
+    @DisplayName("Dos entregas simultáneas del webhook: la que pierde el UPDATE responde DUPLICADO y no publica")
+    void webhookDobleEntregaSimultanea() {
+        abierto();
+        // Cada entrega lee su propia copia (otra transacción): ambas ven CREADO y solo una gana el UPDATE.
+        var copias = new java.util.ArrayList<EnlacePagoOnvo>();
+        for (int i = 0; i < 2; i++) {
+            EnlacePagoOnvo copia = new EnlacePagoOnvo();
+            org.springframework.test.util.ReflectionTestUtils.setField(copia, "id", 1L);
+            copia.setEmpresaId(7L);
+            copia.setMontoCrc(50_000);
+            copia.setOnvoSessionId("sess_1");
+            copias.add(copia);
+        }
+        when(repo.findByOnvoSessionId("sess_1")).thenReturn(Optional.of(copias.get(0)), Optional.of(copias.get(1)));
+        when(repo.marcarPagado(anyLong(), any())).thenReturn(1).thenReturn(0);
+        var publicador = mock(org.springframework.context.ApplicationEventPublisher.class);
+        svc.setPublicadorParaTest(publicador);
+        doReturn(pagada()).when(onvo).obtenerCheckoutSession("sess_1");
+        assertThat(svc.confirmarPorWebhook("sess_1")).isEqualTo(ResultadoWebhook.PAGADO);
+        assertThat(svc.confirmarPorWebhook("sess_1")).isEqualTo(ResultadoWebhook.DUPLICADO);
+        verify(publicador, times(1)).publishEvent(any(com.hotclick.service.fiscal.obligacion.EnlacePagoPagadoEvent.class));
+        verify(repo, times(2)).marcarPagado(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("Carrera cancelar/pagar: si otro hilo ya lo marcó PAGADO, cancelar no lo pisa a CANCELADO")
+    void cancelarNoPisaPagado() {
+        EnlacePagoOnvo e = abierto();
+        when(provider.expirarSesionParaCancelar("sess_1")).thenReturn(true);
+        when(repo.marcarCancelado(anyLong(), any())).thenReturn(0);
+        // El releo encuentra que la otra transacción ya lo cerró como PAGADO.
+        when(repo.findById(1L)).thenAnswer(inv -> {
+            e.setEstado(EnlacePagoOnvo.PAGADO);
+            return Optional.of(e);
+        });
+        assertThatThrownBy(() -> svc.cancelar(1L))
+            .isInstanceOf(EnlaceConflictoException.class).hasMessage("El enlace ya está PAGADO");
+        assertThat(e.getEstado()).isEqualTo(EnlacePagoOnvo.PAGADO);
     }
 }
