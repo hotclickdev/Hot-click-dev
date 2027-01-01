@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hotclick.model.EnlacePagoOnvo;
 import com.hotclick.payment.OnvoPaymentProvider;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.PropietarioGuard;
 import com.hotclick.service.OnvoService;
 import com.hotclick.service.onvo.cuenta.EnlacePagoOnvoService;
 import com.hotclick.service.onvo.cuenta.EnlacePagoOnvoService.ResultadoWebhook;
@@ -107,7 +108,9 @@ class OnvoCobroControllersTest {
         e.setMotivo("Factura tardía");
         e.setUrl("https://pay.test/s1");
         when(enlaces.abiertosDe(7L)).thenReturn(List.of(e));
-        var r = new EmpresaEnlacePagoController(scope, enlaces).abiertos();
+        PropietarioGuard guard = mock(PropietarioGuard.class);
+        when(guard.puedeLeerDatosDueno(7L)).thenReturn(true);
+        var r = new EmpresaEnlacePagoController(scope, enlaces, guard).abiertos();
         assertThat(r.getStatusCode().value()).isEqualTo(200);
         verify(enlaces).abiertosDe(7L);
         verify(enlaces, never()).abiertosDe(8L);
@@ -115,5 +118,15 @@ class OnvoCobroControllersTest {
         for (Method m : EmpresaEnlacePagoController.class.getDeclaredMethods()) {
             if (Modifier.isPublic(m.getModifiers())) assertThat(m.getParameterCount()).isZero();
         }
+    }
+
+    @Test
+    @DisplayName("Un miembro del equipo que no ve el dinero del dueño recibe 403 y no se consultan enlaces")
+    void miembroSinPermiso() {
+        CompanyScope scope = mock(CompanyScope.class);
+        when(scope.requireEmpresaId()).thenReturn(7L);
+        var r = new EmpresaEnlacePagoController(scope, enlaces, mock(PropietarioGuard.class)).abiertos();
+        assertThat(r.getStatusCode().value()).isEqualTo(403);
+        verifyNoInteractions(enlaces);
     }
 }
