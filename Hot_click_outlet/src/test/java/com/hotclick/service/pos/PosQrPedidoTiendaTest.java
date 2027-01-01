@@ -41,7 +41,42 @@ class PosQrPedidoTiendaTest {
     @Mock ConfirmadorDistintoGuard confirmadorDistintoGuard;
     @Mock com.hotclick.repository.PosSinpeConfirmacionRepository confirmacionRepo;
     @Mock com.hotclick.service.AuditoriaAdminRegistroService auditoria;
+    @Mock PosQrStockReserva stockReserva;
     @InjectMocks PosQrVentaService service;
+
+    @Test
+    @DisplayName("Al pagarse el pedido de tienda suelta lo que el QR tenía apartado")
+    void pagoDeTiendaSueltaReservaDelQr() {
+        PosQrSesion sesion = sesionPendiente();
+        sesion.setPedidoId(88L);
+        sesion.setStockReservado(true);
+        sesion.setItemsJson("[{\"productoId\":3,\"cantidad\":2}]");
+        when(posQrRepo.findByPedidoId(88L)).thenReturn(Optional.of(sesion));
+        when(posQrRepo.reclamarParaCompletar(sesion.getId())).thenReturn(1);
+
+        service.marcarPagadoPorPedidoTienda(88L);
+
+        verify(stockReserva).liberar(sesion, java.util.List.of(Map.of("productoId", 3, "cantidad", 2)));
+    }
+
+    @Test
+    @DisplayName("Sin reserva vigente, o sin reclamar la sesión, no suelta stock")
+    void sinReservaOSinReclamoNoSueltaStock() {
+        PosQrSesion sinReserva = sesionPendiente();
+        sinReserva.setId(1L);
+        when(posQrRepo.findByPedidoId(88L)).thenReturn(Optional.of(sinReserva));
+        when(posQrRepo.reclamarParaCompletar(1L)).thenReturn(1);
+        PosQrSesion deOtraTransaccion = sesionPendiente();
+        deOtraTransaccion.setId(2L);
+        deOtraTransaccion.setStockReservado(true);
+        when(posQrRepo.findByPedidoId(89L)).thenReturn(Optional.of(deOtraTransaccion));
+        when(posQrRepo.reclamarParaCompletar(2L)).thenReturn(0);
+
+        service.marcarPagadoPorPedidoTienda(88L);
+        service.marcarPagadoPorPedidoTienda(89L);
+
+        verify(stockReserva, never()).liberar(any(), any());
+    }
 
     @Test
     @DisplayName("Al vincular guarda pedidoId sin marcar PAGADO")
