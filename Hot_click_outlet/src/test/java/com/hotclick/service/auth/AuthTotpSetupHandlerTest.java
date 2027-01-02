@@ -25,6 +25,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -89,6 +92,7 @@ class AuthTotpSetupHandlerTest {
 
         when(encoder.matches(CLAVE, "hash-fict")).thenReturn(true);
         when(twoFactor.verifyCode(anyString(), anyString())).thenReturn(true);
+        when(twoFactor.reclamarTotpPendiente(any(Usuario.class), anyString(), any())).thenReturn(true);
         when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111"));
         when(twoFactor.codesToJson(any())).thenReturn("[\"hash\"]");
         when(otpService.verificarOtp(any(), anyString(), eq(CODIGO_CORREO))).thenReturn(new CodigoOtp());
@@ -128,7 +132,20 @@ class AuthTotpSetupHandlerTest {
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
         assertThat(u.getTotpLastUsedAt()).isAfter(ahora.minusSeconds(5));
         assertThat(u.getTotpLastUsedAt()).isBefore(ahora.plusSeconds(5));
-        verify(usuarioService).guardar(u);
+        // El reclamo ya guardó: guardar la copia leída al inicio podría revivir un código gastado.
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("si no se regeneran códigos, el reclamo va con null y la lista de la fila no se reescribe")
+    void sinCodigosNuevosElReclamoNoLlevaLaListaLeida() throws Exception {
+        Usuario u = cuenta(Constants.ROL_EMPRENDEDOR);
+        u.setRecoveryCodes("[\"hash-leido\"]");
+
+        assertThat(activar(u, CODIGO).getStatusCode().value()).isEqualTo(200);
+
+        verify(twoFactor).reclamarTotpPendiente(u, CODIGO, null);
+        verify(usuarioService, never()).guardar(any(Usuario.class));
     }
 
     @Test
@@ -153,6 +170,17 @@ class AuthTotpSetupHandlerTest {
                 u.setTotpLastUsedAt(inv.getArgument(2));
             }
             return nuevo ? 1 : 0;
+        });
+        // Emula el UPDATE condicional de UsuarioRepository.activarTotpPendiente: el reclamo atómico del pendiente.
+        when(repo.activarTotpPendiente(any(), any(), any(), any(), any(), any())).thenAnswer(inv -> {
+            u.setTwoFactorSecret(inv.getArgument(1));
+            u.setTwoFactorPendingSecret(null);
+            u.setTwoFactorEnabled(true);
+            u.setTwoFactorMethods(inv.getArgument(2));
+            u.setRecoveryCodes(inv.getArgument(3));
+            u.setTotpLastUsedOtp(inv.getArgument(4));
+            u.setTotpLastUsedAt(inv.getArgument(5));
+            return 1;
         });
         ReflectionTestUtils.setField(real, "usuarioRepository", repo);
         ReflectionTestUtils.setField(setup, "twoFactorService", real);
@@ -186,6 +214,39 @@ class AuthTotpSetupHandlerTest {
         assertThat(r.getBody().getMessage()).isEqualTo("Código incorrecto o expirado");
         verify(authSupport).registrarFalloCredencial(u.getId(), req);
         verify(usuarioService, never()).guardar(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("con la lista de códigos de recuperación agotada se generan nuevos al activar")
+    void codigosAgotadosSeRegeneran() throws Exception {
+        Usuario u = cuenta(Constants.ROL_ADMIN);
+        u.setRecoveryCodes("[]");
+        u.setTwoFactorPendingSecret("pendiente-fict");
+
+        ResponseEntity<ResponseDTO> r = setup.activate2FA(Map.of("code", CODIGO, "contrasena", CLAVE), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(((Map<?, ?>) r.getBody().getData()).containsKey("recoveryCodes")).isTrue();
+    }
+
+    @Test
+    @DisplayName("si el corte de sesiones falla, la activación se revierte entera")
+    void falloAlCortarSesionesRevierte() throws Exception {
+        politica.activo = true;
+        Usuario u = cuenta(Constants.ROL_ADMIN);
+        PlatformTransactionManager tx = mock(PlatformTransactionManager.class);
+        TransactionStatus estado = mock(TransactionStatus.class);
+        when(tx.getTransaction(any())).thenReturn(estado);
+        ReflectionTestUtils.setField(setup, "txManager", tx);
+        doThrow(new IllegalStateException("base caída")).when(sesiones).cortarSesiones(any(Usuario.class));
+
+        u.setTwoFactorPendingSecret("pendiente-fict");
+        ResponseEntity<ResponseDTO> r = setup.activate2FA(
+            Map.of("code", CODIGO, "contrasena", CLAVE, "codigoCorreo", CODIGO_CORREO), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(500);
+        verify(tx).rollback(estado);
+        verify(tx, never()).commit(any());
     }
 
     @Test

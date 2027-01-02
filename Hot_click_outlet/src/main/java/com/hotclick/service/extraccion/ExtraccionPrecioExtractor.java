@@ -78,6 +78,7 @@ public class ExtraccionPrecioExtractor {
         resultado.tcUsado = bccrService.getTipoCambioVenta();
 
         if (!visionResult.tieneResultados()) {
+            resultado.proveedorIaFallo = visionResult.fallo || !vision.estaConfigurada();
             resultado.error = "Vision API no identificó el producto";
             return resultado;
         }

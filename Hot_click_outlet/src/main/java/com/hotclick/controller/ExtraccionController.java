@@ -109,7 +109,9 @@ public class ExtraccionController {
             String base64 = Base64.getEncoder().encodeToString(
                 com.hotclick.service.moderacion.ImagenSinMetadatos.limpiar(imagen.getBytes(), 1568, 0.85));
             cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
-            ResultadoExtraccion resultado = extraccionService.extraer(base64, visionService);
+            ResultadoExtraccion resultado = devolviendoSiFalla(empresaId,
+                () -> extraccionService.extraer(base64, visionService));
+            if (resultado != null && resultado.proveedorIaFallo) cupoIa.devolver(empresaId);
 
             if (producto != null) {
                 precioService.guardarPrecios(producto, resultado);
@@ -213,7 +215,9 @@ public class ExtraccionController {
                 return ResponseEntity.badRequest().body(ResponseDTO.error("Ninguna imagen válida recibida"));
 
             cupoIa.reservar(empresaId, CupoIaHerramientas.Herramienta.EXTRACCION);
-            var detalles = extraccionService.extraerDetallesProducto(base64List, visionService, empresaId);
+            var detalles = devolviendoSiFalla(empresaId,
+                () -> extraccionService.extraerDetallesProducto(base64List, visionService, empresaId));
+            if (detalles != null && detalles.proveedorIaFallo) cupoIa.devolver(empresaId);
             return ResponseEntity.ok(ResponseDTO.success("Detalles extraídos", detalles));
         } catch (PlanLimitException e) {
             throw e;
@@ -226,6 +230,16 @@ public class ExtraccionController {
                 e.getClass().getSimpleName(), mensajePublico);
             return ResponseEntity.status(500)
                 .body(ResponseDTO.error(mensajePublico));
+        }
+    }
+
+    /** Ya reservada la consulta: si la extracción revienta, no se entrega nada y se devuelve. */
+    private <T> T devolviendoSiFalla(Long empresaId, java.util.function.Supplier<T> extraccion) {
+        try {
+            return extraccion.get();
+        } catch (RuntimeException e) {
+            cupoIa.devolver(empresaId);
+            throw e;
         }
     }
 
