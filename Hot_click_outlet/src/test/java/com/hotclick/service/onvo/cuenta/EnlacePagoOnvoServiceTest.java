@@ -48,6 +48,7 @@ class EnlacePagoOnvoServiceTest {
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(repo.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
         when(repo.findByEmpresaIdAndEstado(7L, EnlacePagoOnvo.CREADO)).thenReturn(List.of());
+        when(repo.reclamarPago(anyString(), any())).thenReturn(1);
         when(onvo.crearCheckoutSession(anyInt(), anyString(), anyString(), anyString(), any(), anyMap()))
             .thenReturn(new OnvoService.OnvoCheckoutSession("sess_1", "https://pay.test/s1"));
     }
@@ -259,6 +260,23 @@ class EnlacePagoOnvoServiceTest {
         doReturn(pagada()).when(onvo).obtenerCheckoutSession("sess_1");
         svc.confirmarPorWebhook("sess_1");
         svc.confirmarPorWebhook("sess_1"); // duplicado: no vuelve a publicar
+        verify(publicador, times(1)).publishEvent(any(com.hotclick.service.fiscal.obligacion.EnlacePagoPagadoEvent.class));
+    }
+
+    @Test
+    @DisplayName("Dos entregas simultáneas del mismo enlace: el claim lo cierra una sola vez; el perdedor responde DUPLICADO sin publicar ni guardar")
+    void claimSimultaneo() {
+        EnlacePagoOnvo e = abierto();
+        var publicador = mock(org.springframework.context.ApplicationEventPublisher.class);
+        svc.setPublicadorParaTest(publicador);
+        doReturn(pagada()).when(onvo).obtenerCheckoutSession("sess_1");
+        when(repo.reclamarPago(anyString(), any())).thenReturn(1).thenReturn(0);
+        assertThat(svc.confirmarPorWebhook("sess_1")).isEqualTo(ResultadoWebhook.PAGADO);
+        // Segunda entrega con lectura vieja (aún CREADO en memoria): el claim pierde y no publica ni guarda.
+        e.setEstado(EnlacePagoOnvo.CREADO);
+        assertThat(svc.confirmarPorWebhook("sess_1")).isEqualTo(ResultadoWebhook.DUPLICADO);
+        assertThat(e.getEstado()).isEqualTo(EnlacePagoOnvo.CREADO);
+        verify(repo, times(1)).save(any());
         verify(publicador, times(1)).publishEvent(any(com.hotclick.service.fiscal.obligacion.EnlacePagoPagadoEvent.class));
     }
 }
