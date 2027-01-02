@@ -108,9 +108,7 @@ class BlogControllerTest {
         when(repo.existsBySlug("mi-titulo")).thenReturn(true);
         when(repo.existsBySlug("mi-titulo-2")).thenReturn(false);
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> controller.crear(datos("Mi Título", null, true)))
-            .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
-        ResponseEntity<ResponseDTO> r = controller.slugEnUso();
+        ResponseEntity<ResponseDTO> r = controller.crear(datos("Mi Título", null, true));
         BlogEntrada creada = (BlogEntrada) r.getBody().getData();
 
         assertThat(r.getStatusCode().value()).isEqualTo(200);
@@ -224,7 +222,9 @@ class BlogControllerTest {
         when(repo.save(any(BlogEntrada.class)))
             .thenThrow(new org.springframework.dao.DataIntegrityViolationException("dup"));
 
-        ResponseEntity<ResponseDTO> r = controller.crear(datos("Mi Título", null, true));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> controller.crear(datos("Mi Título", null, true)))
+            .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        ResponseEntity<ResponseDTO> r = controller.slugEnUso();
 
         assertThat(r.getStatusCode().value()).isEqualTo(400);
         assertThat(r.getBody().getMessage()).contains("slug");
