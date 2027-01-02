@@ -249,7 +249,9 @@ public class AuthTotpSetupHandler {
             List<String> codigosNuevos = generaCodigos ? nuevosCodigosRecuperacion(usuario) : null;
             // Reclamo, guardado y corte de sesiones van en una sola transacción: si algo falla, no queda ni la app
             // ni códigos sin mostrar, el pendiente sigue y se puede reintentar.
-            if (!enTransaccion(() -> activarPendiente(usuario, code, porActivar, primeraAppAdmin))) {
+            // Sin tanda nueva va null: la lista leída al inicio puede traer un código gastado desde entonces.
+            String codigos = generaCodigos ? usuario.getRecoveryCodes() : null;
+            if (!enTransaccion(() -> activarPendiente(usuario, code, porActivar, codigos, primeraAppAdmin))) {
                 return ResponseEntity.status(409).body(ResponseDTO.error("Código incorrecto o expirado"));
             }
             Map<String, Object> datos = new HashMap<>();
@@ -270,13 +272,12 @@ public class AuthTotpSetupHandler {
      * Activa la app sobre la cuenta y la persiste. De varias activaciones simultáneas del mismo pendiente, solo la
      * que cambia la fila sigue: false para las demás.
      */
-    private boolean activarPendiente(Usuario usuario, String code, String porActivar, boolean primeraAppAdmin) {
-        if (usuario.getTwoFactorPendingSecret() != null
-                && !twoFactorService.reclamarTotpPendiente(usuario, code, usuario.getRecoveryCodes())) {
-            return false;
-        }
+    private boolean activarPendiente(Usuario usuario, String code, String porActivar, String codigos,
+                                     boolean primeraAppAdmin) {
+        boolean conPendiente = usuario.getTwoFactorPendingSecret() != null;
+        if (conPendiente && !twoFactorService.reclamarTotpPendiente(usuario, code, codigos)) return false;
         // Camino legado (setup anterior a existir el secreto pendiente): la activación va en memoria y se guarda.
-        // Con pendiente, el reclamo ya dejó la copia en memoria igual a la fila: repetirlo es inocuo.
+        // Con pendiente, el reclamo ya guardó todo: la copia en memoria no se vuelve a escribir sobre la fila.
         usuario.setTwoFactorSecret(porActivar);
         usuario.setTwoFactorPendingSecret(null);
         // El código de activación queda como usado: no se puede reutilizar en la ventana de reuso.
@@ -284,7 +285,7 @@ public class AuthTotpSetupHandler {
         usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
         usuario.addMethod(Constants.METODO_2FA_TOTP);
         if (primeraAppAdmin) sesionesUsuarioService.cortarSesiones(usuario);
-        else usuarioService.guardar(usuario);
+        else if (!conPendiente) usuarioService.guardar(usuario);
         return true;
     }
 

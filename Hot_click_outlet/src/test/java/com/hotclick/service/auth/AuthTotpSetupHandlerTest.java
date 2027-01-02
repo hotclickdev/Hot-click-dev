@@ -132,7 +132,20 @@ class AuthTotpSetupHandlerTest {
         LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
         assertThat(u.getTotpLastUsedAt()).isAfter(ahora.minusSeconds(5));
         assertThat(u.getTotpLastUsedAt()).isBefore(ahora.plusSeconds(5));
-        verify(usuarioService).guardar(u);
+        // El reclamo ya guardó: guardar la copia leída al inicio podría revivir un código gastado.
+        verify(usuarioService, never()).guardar(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("si no se regeneran códigos, el reclamo va con null y la lista de la fila no se reescribe")
+    void sinCodigosNuevosElReclamoNoLlevaLaListaLeida() throws Exception {
+        Usuario u = cuenta(Constants.ROL_EMPRENDEDOR);
+        u.setRecoveryCodes("[\"hash-leido\"]");
+
+        assertThat(activar(u, CODIGO).getStatusCode().value()).isEqualTo(200);
+
+        verify(twoFactor).reclamarTotpPendiente(u, CODIGO, null);
+        verify(usuarioService, never()).guardar(any(Usuario.class));
     }
 
     @Test
