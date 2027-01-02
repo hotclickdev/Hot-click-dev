@@ -204,6 +204,19 @@ class AuthTotpSetupHandlerTest {
     }
 
     @Test
+    @DisplayName("con la lista de códigos de recuperación agotada se generan nuevos al activar")
+    void codigosAgotadosSeRegeneran() throws Exception {
+        Usuario u = cuenta(Constants.ROL_ADMIN);
+        u.setRecoveryCodes("[]");
+        u.setTwoFactorPendingSecret("pendiente-fict");
+
+        ResponseEntity<ResponseDTO> r = setup.activate2FA(Map.of("code", CODIGO, "contrasena", CLAVE), req);
+
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(((Map<?, ?>) r.getBody().getData()).containsKey("recoveryCodes")).isTrue();
+    }
+
+    @Test
     @DisplayName("si el corte de sesiones falla, la activación se revierte entera")
     void falloAlCortarSesionesRevierte() throws Exception {
         politica.activo = true;

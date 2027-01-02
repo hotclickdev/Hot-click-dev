@@ -329,13 +329,12 @@ public class AuthElevarAdminHandler {
 
     /**
      * H6: la app ya quedó activa. Si falla la emisión de la sesión, se responde igual con los códigos de recuperación,
-     * que no se pueden volver a mostrar, y sin {@code auth}: la persona vuelve a entrar. Apagada, el fallo sigue su curso.
+     * que no se pueden volver a mostrar, y sin {@code auth}: la persona vuelve a entrar.
      */
     private void agregarSesionNueva(Usuario usuario, HttpServletRequest request, Map<String, Object> datos) {
         try {
             datos.put("auth", exito(usuario, request, METODO_AUDITORIA_TOTP).getBody());
         } catch (RuntimeException e) {
-            if (!adminDosPasosPolicy.encendida()) throw e;
             log.error("[ElevarAdmin] app activada sin sesión nueva userId={}: {}", usuario.getId(), e.getClass().getSimpleName());
         }
     }

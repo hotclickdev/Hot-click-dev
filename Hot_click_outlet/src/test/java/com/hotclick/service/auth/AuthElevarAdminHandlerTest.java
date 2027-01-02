@@ -484,16 +484,11 @@ class AuthElevarAdminHandlerTest {
     }
 
     @Test
-    @DisplayName("H6: si falla la sesión nueva tras activar, encendida devuelve igual los códigos; apagada sigue el 500")
+    @DisplayName("H6: si falla la sesión nueva tras activar, se devuelven igual los códigos")
     void falloDeSesionNoPierdeCodigos() {
         when(authSupport.buildAuthResponse(any(Usuario.class))).thenThrow(new IllegalStateException("bd"));
         codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
-        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(500);
-
-        politica.activo = true;
-        conWebAuthn();
-        codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
-        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321", "codigoCorreo", "111111"), req);
+        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321"), req);
         assertThat(r.getStatusCode().value()).isEqualTo(200);
         assertThat(r.getBody().getData()).isEqualTo(Map.of("recoveryCodes", List.of("AAAA-1111")));
     }

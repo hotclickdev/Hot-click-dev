@@ -243,7 +243,8 @@ public class AuthTotpSetupHandler {
             // Códigos de recuperación: al activar por primera vez y, en la primera app de un ADMIN, siempre (H6): si
             // conservaba unos viejos, quien enrola tiene que ver códigos que sirvan y los anteriores dejan de valer.
             boolean generaCodigos = primeraAppAdmin
-                || usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank();
+                || usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank()
+                || "[]".equals(usuario.getRecoveryCodes()); // lista agotada: el último código ya se gastó
             // Los códigos se generan antes (el hash es lento) para que el reclamo los guarde junto con el secreto.
             List<String> codigosNuevos = generaCodigos ? nuevosCodigosRecuperacion(usuario) : null;
             // Reclamo, guardado y corte de sesiones van en una sola transacción: si algo falla, no queda ni la app
