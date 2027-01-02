@@ -279,12 +279,14 @@ public class AuthElevarAdminHandler {
                     return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO, DATOS_PIDE_CORREO));
                 }
             }
-            usuario.setTwoFactorSecret(pendiente);
-            usuario.setTwoFactorPendingSecret(null);
-            // El código de activación queda como usado: no se puede reutilizar en /elevar/verificar.
-            usuario.setTotpLastUsedOtp(code);
-            usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
-            usuario.addMethod(Constants.METODO_2FA_TOTP);
+            // El código validó: el secreto pendiente se reclama de forma atómica (guarda secreto, limpia pendiente,
+            // activa el método, fija códigos y último código usado en una sola sentencia). De varias activaciones
+            // simultáneas del mismo pendiente, solo la que cambia la fila sigue; las demás quedan sin el 2FA activo.
+            if (!twoFactorService.reclamarTotpPendiente(usuario, code, usuario.getRecoveryCodes())) {
+                authSupport.registrarFalloCredencial(usuario.getId(), request);
+                AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_TOTP));
+                return ResponseEntity.status(409).body(ResponseDTO.error(MSG_CODIGO));
+            }
             // Se muestran una sola vez: se regeneran siempre acá, porque quien enrola la app tiene que verlos.
             List<String> planos = twoFactorService.generateRecoveryCodes();
             List<String> hashes = planos.stream()
