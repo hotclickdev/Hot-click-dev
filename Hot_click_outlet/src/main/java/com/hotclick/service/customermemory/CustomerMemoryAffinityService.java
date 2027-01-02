@@ -101,7 +101,8 @@ public class CustomerMemoryAffinityService {
         // Sin repetidas: "ropa ropa" no puede contar como igual a "ropa deportiva".
         Set<String> out = new LinkedHashSet<>();
         for (String w : norm.split("[\\s,;/]+")) {
-            if (!w.isEmpty() && !STOP_WORDS.contains(w)) out.add(w);
+            // Un "&" o un "-" sueltos no son palabra: sin letras ni números no cuentan.
+            if (w.codePoints().anyMatch(Character::isLetterOrDigit) && !STOP_WORDS.contains(w)) out.add(w);
         }
         return List.copyOf(out);
     }

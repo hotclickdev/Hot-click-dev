@@ -80,6 +80,13 @@ class CustomerMemoryGustosTest {
     }
 
     @Test
+    void signosSueltosNoSonPalabra() {
+        assertThat(CustomerMemoryAffinityService.words("Hogar & Cocina - 2")).containsExactly("hogar", "cocina", "2");
+        List<Categoria> categorias = List.of(cat(1L, "Moda & Belleza"), cat(2L, "Hogar"));
+        assertThat(service.matchCategoriaVisible("ropa & hogar", categorias)).isEqualTo(2L);
+    }
+
+    @Test
     void marcaDeDosLetras() {
         List<Marca> marcas = List.of(
             marca(1L, "H&M"),
