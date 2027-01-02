@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Locale;
@@ -56,6 +57,9 @@ class ExtraccionGeminiDetalleExtractor {
                 geminiCompleto = d.descripcionCorta != null && d.especificaciones != null && d.comoUsar != null;
                 log.info("Gemini: nombre={}, completo={}", d.nombre, geminiCompleto);
             }
+        } catch (RestClientException e) {
+            d.proveedorIaFallo = true;
+            log.warn("Claude no respondió, usando fallbacks: {}", e.getClass().getSimpleName());
         } catch (Exception e) {
             log.warn("Gemini falló, usando fallbacks: {}", e.getMessage());
         }
