@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -48,14 +49,16 @@ public class GeminiService {
 
     /**
      * Analiza una o varias imágenes en base64 y devuelve datos del producto.
-     * Devuelve null si Claude no puede identificar el producto o falla la llamada.
+     * Devuelve null si Claude contesta pero no se puede identificar el producto.
      * El consumo se registra a {@code empresaId} (null = plataforma).
+     *
+     * @throws RestClientException si Claude no respondió (sin clave, red o error HTTP): el cupo se puede devolver
      */
     public ProductoIA analizarProducto(List<String> imagenesBase64, Long empresaId) {
         if (imagenesBase64 == null || imagenesBase64.isEmpty()) return null;
         if (apiKey == null || apiKey.isBlank()) {
             log.warn("[GeminiService] anthropic.api-key no configurada — análisis de imágenes deshabilitado");
-            return null;
+            throw new RestClientException("anthropic.api-key no configurada");
         }
         try {
             String prompt = """
@@ -119,6 +122,8 @@ public class GeminiService {
             Map<?, ?> respuesta = resp.getBody();
             if (respuesta != null) usoRegistrador.registrar(empresaId, JSON.valueToTree(respuesta.get("usage")));
             return parsearRespuesta(respuesta);
+        } catch (RestClientException e) {
+            throw e;
         } catch (Exception e) {
             log.warn("[GeminiService] Claude no disponible para análisis de imagen: {}", e.getMessage());
             return null;
