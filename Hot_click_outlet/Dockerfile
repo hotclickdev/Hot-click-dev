@@ -3,7 +3,7 @@
 #   cd Hot_click_outlet/frontend && pnpm build
 # Sin eso, Docker sirve un bundle JS viejo (no hay Node en esta imagen).
 # Render solo necesita compilar Java — sin Node/pnpm en el build.
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM maven:3.9-eclipse-temurin-26 AS builder
 WORKDIR /build
 COPY pom.xml .
 # dependency:go-offline no respeta las <exclusions> del pom (intenta resolver
