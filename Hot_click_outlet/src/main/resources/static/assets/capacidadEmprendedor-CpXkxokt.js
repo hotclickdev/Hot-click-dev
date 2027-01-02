@@ -1,1 +1,0 @@
-import{Kn as e,Y as t,Z as n,rr as r}from"./arranque-pPV7U-Qh.js";function i(n){return t((n.startsWith(`/emprendedor`)?n.slice(e.length):n).replace(/^\/opciones\//,`/`))}function a(){let e=r(e=>e.capacidades);return t=>n(e,i(t))}export{a as t};
