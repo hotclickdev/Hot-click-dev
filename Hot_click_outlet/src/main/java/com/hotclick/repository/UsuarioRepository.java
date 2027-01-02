@@ -236,7 +236,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     /**
      * Reclama el secreto pendiente de TOTP: en una sola sentencia lo guarda como vigente, limpia el pendiente, activa
-     * el método y {@code twoFactorEnabled}, fija los códigos de recuperación y registra el último código usado. Solo
+     * el método y {@code twoFactorEnabled}, fija los códigos de recuperación (null: la fila conserva los suyos) y registra el último código usado. Solo
      * aplica si el pendiente de la fila sigue siendo el que se validó: de varias activaciones simultáneas del mismo
      * pendiente, la primera que llega cambia la fila (1) y las demás ven 0.
      */
@@ -244,7 +244,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Transactional
     @Query("""
         UPDATE Usuario u SET u.twoFactorSecret = :pendiente, u.twoFactorPendingSecret = NULL,
-          u.twoFactorEnabled = true, u.twoFactorMethods = :metodos, u.recoveryCodes = :codigos,
+          u.twoFactorEnabled = true, u.twoFactorMethods = :metodos, u.recoveryCodes = COALESCE(:codigos, u.recoveryCodes),
           u.totpLastUsedOtp = :code, u.totpLastUsedAt = :usedAt
         WHERE u.id = :id AND u.twoFactorPendingSecret = :pendiente
         """)

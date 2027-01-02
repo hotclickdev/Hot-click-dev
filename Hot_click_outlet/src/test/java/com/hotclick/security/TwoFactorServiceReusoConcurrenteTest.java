@@ -143,6 +143,22 @@ class TwoFactorServiceReusoConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("reclamar sin códigos nuevos conserva los de la fila, no los de la copia leída antes")
+    void reclamarSinCodigosNuevos_conservaLosDeLaFila() {
+        testUser.setRecoveryCodes("[\"a\",\"b\"]");
+        testUser.setTwoFactorPendingSecret("pendiente-fict");
+        testUser = usuarioRepository.saveAndFlush(testUser);
+        Usuario vieja = cargar();
+        // Otra petición gasta un código después de esa lectura.
+        assertThat(usuarioRepository.consumirCodigoRecuperacion(testUser.getId(), "[\"a\",\"b\"]", "[\"b\"]"))
+            .isEqualTo(1);
+
+        assertThat(twoFactorService.reclamarTotpPendiente(vieja, codigo, null)).isTrue();
+
+        assertThat(cargar().getRecoveryCodes()).isEqualTo("[\"b\"]");
+    }
+
+    @Test
     @DisplayName("mismo código dentro de la ventana: rechazado, sin renovar la hora de uso")
     void dentroDeLaVentana_rechaza() {
         LocalDateTime uso = LocalDateTime.now(Constants.ZONA_CR).minusSeconds(30).withNano(0);

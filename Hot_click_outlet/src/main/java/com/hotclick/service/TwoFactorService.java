@@ -145,7 +145,7 @@ public class TwoFactorService {
     /**
      * Activa el TOTP reclamando de forma atómica el secreto pendiente: una sola sentencia condicional guarda el
      * secreto como vigente, limpia el pendiente, activa el método y {@code twoFactorEnabled}, fija los códigos de
-     * recuperación ({@code codigosRecuperacion}, los que la petición ya decidió guardar) y registra el código usado.
+     * recuperación ({@code codigosRecuperacion}, los nuevos; null si no se regeneran y la fila conserva los suyos) y registra el código usado.
      * El código ya se validó contra el pendiente: acá solo compite por la fila. false si otra petición se adelantó
      * con el mismo pendiente.
      */
@@ -168,7 +168,7 @@ public class TwoFactorService {
         usuario.setTwoFactorPendingSecret(null);
         usuario.setTwoFactorEnabled(true);
         usuario.setTwoFactorMethods(metodos);
-        usuario.setRecoveryCodes(codigosRecuperacion);
+        if (codigosRecuperacion != null) usuario.setRecoveryCodes(codigosRecuperacion);
         usuario.setTotpLastUsedOtp(trimmed);
         usuario.setTotpLastUsedAt(ahora);
         return true;
