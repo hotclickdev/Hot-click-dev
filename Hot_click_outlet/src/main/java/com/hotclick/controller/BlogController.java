@@ -81,11 +81,7 @@ public class BlogController {
         if (Boolean.TRUE.equals(entrada.getPublicado())) {
             entrada.setFechaPublicacion(LocalDateTime.now(Constants.ZONA_CR));
         }
-        try {
-            return ResponseEntity.ok(ResponseDTO.success("Creado", repo.save(entrada)));
-        } catch (DataIntegrityViolationException dup) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(SLUG_EN_USO));
-        }
+        return ResponseEntity.ok(ResponseDTO.success("Creado", repo.save(entrada)));
     }
 
     @PutMapping("/{id}")
@@ -106,11 +102,13 @@ public class BlogController {
         if (Boolean.TRUE.equals(datos.publicado()) && wasDraft) {
             e.setFechaPublicacion(LocalDateTime.now(Constants.ZONA_CR));
         }
-        try {
-            return ResponseEntity.ok(ResponseDTO.success("Actualizado", repo.save(e)));
-        } catch (DataIntegrityViolationException dup) {
-            return ResponseEntity.badRequest().body(ResponseDTO.error(SLUG_EN_USO));
-        }
+        return ResponseEntity.ok(ResponseDTO.success("Actualizado", repo.save(e)));
+    }
+
+    /** Dos guardados a la vez con el mismo slug: la restricción única responde 400, no 500. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ResponseDTO> slugEnUso() {
+        return ResponseEntity.badRequest().body(ResponseDTO.error(SLUG_EN_USO));
     }
 
     private boolean tituloInvalido(BlogEntradaDatos datos) {
