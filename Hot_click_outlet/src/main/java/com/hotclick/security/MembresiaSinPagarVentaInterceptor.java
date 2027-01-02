@@ -59,7 +59,12 @@ public class MembresiaSinPagarVentaInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(@NonNull HttpServletRequest req, @NonNull HttpServletResponse res, @NonNull Object handler)
             throws Exception {
-        String ruta = req.getRequestURI().substring(req.getContextPath().length());
+        // Misma ruta canónica que usa Spring para enrutar (mismo criterio que SoloPropietarioNegocioInterceptor).
+        String ruta = RutaCanonica.de(req.getRequestURI(), req.getContextPath());
+        if (ruta == null) {
+            res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            return false;
+        }
         if (!esVenta(req.getMethod(), ruta)) return true;
         Long empresaId = companyScope.getCurrentEmpresaIdOrOwn();
         if (empresaId == null) return true;
