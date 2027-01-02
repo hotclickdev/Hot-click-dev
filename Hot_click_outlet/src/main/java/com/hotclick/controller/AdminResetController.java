@@ -38,6 +38,10 @@ public class AdminResetController {
 
     @Autowired private com.hotclick.service.ResetDatosCodigoService resetDatosCodigo;
 
+    /** El borrado de los datos de un negocio está apagado salvo que se encienda a propósito (p. ej. un negocio de prueba). */
+    @org.springframework.beans.factory.annotation.Value("${hotclick.reset-datos.enabled:false}")
+    private boolean borradoDeNegocioHabilitado;
+
     static final String PASSWORD_INCORRECTA = "PASSWORD_INCORRECTA";
     static final String CODIGO_INCORRECTO = "CODIGO_INCORRECTO";
     static final String METODO_PASSWORD = "PASSWORD";
@@ -139,6 +143,7 @@ public class AdminResetController {
         }
         // P9-04: solo el PROPIETARIO (no LECTOR/EDITOR ni sesión de soporte) borra los datos del negocio.
         propietarioGuard.exigirPropietario(empresaId);
+        if (!borradoDeNegocioHabilitado) return noEncontrado();
         ResponseEntity<ResponseDTO> sinPassword = exigirPassword(body);
         if (sinPassword != null) return sinPassword;
         var actor = companyScope.getCurrentUser();
