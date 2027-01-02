@@ -8,6 +8,7 @@ import com.hotclick.repository.EmpresaRepository;
 import com.hotclick.repository.TurnoCajaRepository;
 import com.hotclick.repository.UsuarioRepository;
 import com.hotclick.security.CompanyScope;
+import com.hotclick.security.PropietarioGuard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,8 @@ class TurnoCajaServiceCerrarTenantTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private EmpresaRepository empresaRepository;
     @Mock private CompanyScope companyScope;
+    @Mock private PropietarioGuard propietarioGuard;
+    @Mock private AuditoriaAdminRegistroService auditoriaAdmin;
 
     @InjectMocks private TurnoCajaService service;
 
@@ -85,7 +88,9 @@ class TurnoCajaServiceCerrarTenantTest {
         TurnoCaja cerrado = service.cerrarTurno(1L, 1000, "ok");
 
         assertThat(cerrado.getEstado()).isEqualTo("CERRADO");
+        assertThat(cerrado.getNotas()).isEqualTo("ok");
         verify(turnoCajaRepository).save(turno);
+        verifyNoInteractions(auditoriaAdmin);
     }
 
     @Test
@@ -98,6 +103,33 @@ class TurnoCajaServiceCerrarTenantTest {
         assertThatThrownBy(() -> service.cerrarTurno(1L, 0, null))
             .isInstanceOf(SecurityException.class);
         verify(turnoCajaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("propietario del negocio → cierra la caja de otro cajero")
+    void propietario_cierraTurnoAjeno() {
+        when(companyScope.getCurrentUserId()).thenReturn(99L);
+        when(propietarioGuard.esPropietarioSinSoporte(10L)).thenReturn(true);
+        when(turnoCajaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        TurnoCaja cerrado = service.cerrarTurno(1L, 0, null);
+
+        assertThat(cerrado.getEstado()).isEqualTo("CERRADO");
+        assertThat(cerrado.getUsuario()).isSameAs(cajero);
+        assertThat(cerrado.getNotas()).isEqualTo("Cerrado por el propietario (usuario #99)");
+        verify(auditoriaAdmin).registrar("TURNO_CERRADO_PROPIETARIO", "TurnoCaja", 1L, 10L,
+            "Cerrado por el propietario (usuario #99)");
+    }
+
+    @Test
+    @DisplayName("propietario de otro negocio → rechaza y no deja constancia")
+    void propietarioDeOtroNegocio_rechaza() {
+        doThrow(new TenantAccessDeniedException("denegado"))
+            .when(companyScope).assertCanAccessNullable(10L);
+
+        assertThatThrownBy(() -> service.cerrarTurno(1L, 0, null))
+            .isInstanceOf(TenantAccessDeniedException.class);
+        verifyNoInteractions(propietarioGuard, auditoriaAdmin);
     }
 
     @Test
