@@ -18,6 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /**
@@ -67,6 +70,7 @@ public class AuthElevarAdminHandler {
     @Autowired private EmailLayoutHelper    layout;
     @Autowired private AdminDosPasosPolicy  adminDosPasosPolicy;
     @Autowired private SesionesUsuarioService sesionesUsuarioService;
+    @Autowired(required = false) private PlatformTransactionManager txManager;
 
     /**
      * true si la cuenta ya tiene un 2FA que impide enrolar una app desde acá. Con la política ADMIN encendida, el
@@ -279,25 +283,20 @@ public class AuthElevarAdminHandler {
                     return ResponseEntity.status(401).body(ResponseDTO.error(MSG_CODIGO, DATOS_PIDE_CORREO));
                 }
             }
-            // El código validó: el secreto pendiente se reclama de forma atómica (guarda secreto, limpia pendiente,
-            // activa el método, fija códigos y último código usado en una sola sentencia). De varias activaciones
-            // simultáneas del mismo pendiente, solo la que cambia la fila sigue; las demás quedan sin el 2FA activo.
-            if (!twoFactorService.reclamarTotpPendiente(usuario, code, usuario.getRecoveryCodes())) {
-                authSupport.registrarFalloCredencial(usuario.getId(), request);
-                AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_TOTP));
-                return ResponseEntity.status(409).body(ResponseDTO.error(MSG_CODIGO));
-            }
             // Se muestran una sola vez: se regeneran siempre acá, porque quien enrola la app tiene que verlos.
+            // Se generan antes del reclamo (el hash es lento) para que este los guarde junto con el secreto.
             List<String> planos = twoFactorService.generateRecoveryCodes();
             List<String> hashes = planos.stream()
                 .map(c -> passwordEncoder.encode(twoFactorService.normalizeRecoveryCode(c)))
                 .collect(Collectors.toList());
-            usuario.setRecoveryCodes(twoFactorService.codesToJson(hashes));
-            // Antes de emitir la sesión nueva: las abiertas antes de enrolar nacieron sin este factor y no deben seguir.
-            // cortarSesiones guarda la cuenta (con la app ya puesta) y revoca en una sola transacción: o queda la app
-            // con las sesiones viejas cortadas, o no queda nada y se puede reintentar.
-            if (adminDosPasosPolicy.cortaSesionesAlEnrolar(usuario)) sesionesUsuarioService.cortarSesiones(usuario);
-            else usuarioService.guardar(usuario);
+            String codigos = twoFactorService.codesToJson(hashes);
+            // Reclamo, guardado y corte de sesiones van en una sola transacción: si algo falla, no queda ni la app
+            // ni códigos sin mostrar, el pendiente sigue y se puede reintentar.
+            if (!enTransaccion(() -> activarPendiente(usuario, code, codigos))) {
+                authSupport.registrarFalloCredencial(usuario.getId(), request);
+                AuthAuditSupport.run(log, () -> securityAuditService.log2FAFailed(usuario.getId(), usuario.getCorreo(), request, METODO_AUDITORIA_TOTP));
+                return ResponseEntity.status(409).body(ResponseDTO.error(MSG_CODIGO));
+            }
             avisarPorCorreo(usuario, "Activaste una app de autenticación",
                 "Se activó una app de autenticación (TOTP) en tu cuenta de administración.");
             Map<String, Object> datos = new HashMap<>();
@@ -308,6 +307,24 @@ public class AuthElevarAdminHandler {
             log.error("[ElevarAdmin] activar error: {}", e.getClass().getSimpleName());
             return ResponseEntity.status(500).body(ResponseDTO.error("Error al activar 2FA"));
         }
+    }
+
+    /**
+     * Reclama el pendiente y persiste la cuenta. De varias activaciones simultáneas del mismo pendiente, solo la que
+     * cambia la fila sigue: false para las demás.
+     */
+    private boolean activarPendiente(Usuario usuario, String code, String codigos) {
+        if (!twoFactorService.reclamarTotpPendiente(usuario, code, codigos)) return false;
+        // Antes de emitir la sesión nueva: las abiertas antes de enrolar nacieron sin este factor y no deben seguir.
+        if (adminDosPasosPolicy.cortaSesionesAlEnrolar(usuario)) sesionesUsuarioService.cortarSesiones(usuario);
+        else usuarioService.guardar(usuario);
+        return true;
+    }
+
+    /** Sin gestor de transacciones (tests unitarios) corre directo. */
+    private boolean enTransaccion(BooleanSupplier accion) {
+        if (txManager == null) return accion.getAsBoolean();
+        return Boolean.TRUE.equals(new TransactionTemplate(txManager).execute(st -> accion.getAsBoolean()));
     }
 
     /**

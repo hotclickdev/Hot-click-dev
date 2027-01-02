@@ -21,6 +21,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -532,6 +534,25 @@ class AuthElevarAdminHandlerTest {
         assertThat(r.getStatusCode().value()).isEqualTo(200);
         verify(twoFactor).verifyCode("cifrado-fict", "654321");
         assertThat(u.getTotpLastUsedOtp()).isEqualTo("654321");
+    }
+
+    @Test
+    @DisplayName("activar: los códigos van en el mismo reclamo y, si falla el guardado, todo se revierte")
+    void falloAlGuardarRevierteLaActivacion() {
+        PlatformTransactionManager tx = mock(PlatformTransactionManager.class);
+        TransactionStatus estado = mock(TransactionStatus.class);
+        when(tx.getTransaction(any())).thenReturn(estado);
+        ReflectionTestUtils.setField(h, "txManager", tx);
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        codigoDeAppValido(u);
+        doThrow(new IllegalStateException("base caída")).when(usuarioService).guardar(u);
+
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(500);
+
+        verify(twoFactor).reclamarTotpPendiente(u, "654321", "[]");
+        verify(tx).rollback(estado);
+        verify(tx, never()).commit(any());
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
     }
 
     // ── A1: con la política encendida, ningún secreto pendiente se activa sin el código del correo ──
