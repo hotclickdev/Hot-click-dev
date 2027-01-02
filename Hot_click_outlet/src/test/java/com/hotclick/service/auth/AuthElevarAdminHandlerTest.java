@@ -21,6 +21,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +90,22 @@ class AuthElevarAdminHandlerTest {
         when(authSupport.limite2faLoginUsuario(anyLong(), any())).thenReturn(null);
         when(authSupport.bloqueoPorFallos(anyLong(), any())).thenReturn(null);
         when(authSupport.buildAuthResponse(any(Usuario.class))).thenReturn(mock(AuthResponse.class));
+        // Emula el reclamo atómico del pendiente: actualiza la copia en memoria como el TwoFactorService real.
+        when(twoFactor.reclamarTotpPendiente(any(Usuario.class), anyString(), any())).thenAnswer(inv -> {
+            Usuario u = inv.getArgument(0);
+            String code = ((String) inv.getArgument(1)).replaceAll("\\s+", "");
+            String metodos = u.getTwoFactorMethods();
+            if (metodos == null || metodos.isBlank()) metodos = Constants.METODO_2FA_TOTP;
+            else if (!metodos.contains(Constants.METODO_2FA_TOTP)) metodos = metodos + "," + Constants.METODO_2FA_TOTP;
+            u.setTwoFactorSecret(u.getTwoFactorPendingSecret());
+            u.setTwoFactorPendingSecret(null);
+            u.setTwoFactorEnabled(true);
+            u.setTwoFactorMethods(metodos);
+            u.setRecoveryCodes(inv.getArgument(2));
+            u.setTotpLastUsedOtp(code);
+            u.setTotpLastUsedAt(java.time.LocalDateTime.now());
+            return true;
+        });
     }
 
     private Usuario cuenta(boolean conTotp, String... roles) {
@@ -466,16 +484,11 @@ class AuthElevarAdminHandlerTest {
     }
 
     @Test
-    @DisplayName("H6: si falla la sesión nueva tras activar, encendida devuelve igual los códigos; apagada sigue el 500")
+    @DisplayName("H6: si falla la sesión nueva tras activar, se devuelven igual los códigos")
     void falloDeSesionNoPierdeCodigos() {
         when(authSupport.buildAuthResponse(any(Usuario.class))).thenThrow(new IllegalStateException("bd"));
         codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
-        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(500);
-
-        politica.activo = true;
-        conWebAuthn();
-        codigoDeAppValido(cuenta(false, Constants.ROL_ADMIN));
-        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321", "codigoCorreo", "111111"), req);
+        ResponseEntity<ResponseDTO> r = h.activarTotp(Map.of("code", "654321"), req);
         assertThat(r.getStatusCode().value()).isEqualTo(200);
         assertThat(r.getBody().getData()).isEqualTo(Map.of("recoveryCodes", List.of("AAAA-1111")));
     }
@@ -516,6 +529,25 @@ class AuthElevarAdminHandlerTest {
         assertThat(r.getStatusCode().value()).isEqualTo(200);
         verify(twoFactor).verifyCode("cifrado-fict", "654321");
         assertThat(u.getTotpLastUsedOtp()).isEqualTo("654321");
+    }
+
+    @Test
+    @DisplayName("activar: los códigos van en el mismo reclamo y, si falla el guardado, todo se revierte")
+    void falloAlGuardarRevierteLaActivacion() {
+        PlatformTransactionManager tx = mock(PlatformTransactionManager.class);
+        TransactionStatus estado = mock(TransactionStatus.class);
+        when(tx.getTransaction(any())).thenReturn(estado);
+        ReflectionTestUtils.setField(h, "txManager", tx);
+        Usuario u = cuenta(false, Constants.ROL_ADMIN);
+        codigoDeAppValido(u);
+        doThrow(new IllegalStateException("base caída")).when(usuarioService).guardar(u);
+
+        assertThat(h.activarTotp(Map.of("code", "654321"), req).getStatusCode().value()).isEqualTo(500);
+
+        verify(twoFactor).reclamarTotpPendiente(u, "654321", "[]");
+        verify(tx).rollback(estado);
+        verify(tx, never()).commit(any());
+        verify(authSupport, never()).buildAuthResponse(any(Usuario.class));
     }
 
     // ── A1: con la política encendida, ningún secreto pendiente se activa sin el código del correo ──

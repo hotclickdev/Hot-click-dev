@@ -424,6 +424,31 @@ jobs:
           path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.integration.InvitacionEquipoConcurrentePostgresTest.xml
           if-no-files-found: error
 
+      # Lote 57b (P1 de la revision): /2fa/activate sin codigos nuevos, COALESCE con null en PostgreSQL real.
+      - name: "Marca de inicio TOTP reclamo PG"
+        if: always()
+        run: |
+          rm -f Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.security.TotpReclamoPostgresTest.xml
+          touch "$RUNNER_TEMP/totp-pg-inicio"
+
+      - name: TotpReclamoPostgresTest (reclamo del pendiente con y sin codigos)
+        if: always()
+        run: mvn -f Hot_click_outlet/pom.xml -Dtest=TotpReclamoPostgresTest test --no-transfer-progress
+        env:
+          HC_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/hotclick_qa_alta?user=hotclick_qa&password=hotclick_qa
+
+      - name: "Gate TOTP reclamo PG: corrio, fresco, 2 casos, 0 skipped/fallos/errores"
+        if: always()
+        run: python3 scripts/ci/totp-reclamo-pg-surefire.py Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.security.TotpReclamoPostgresTest.xml "$RUNNER_TEMP/totp-pg-inicio"
+
+      - name: Reporte Surefire TOTP reclamo (sin secretos)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: totp-reclamo-pg-surefire
+          path: Hot_click_outlet/target/surefire-reports/TEST-com.hotclick.security.TotpReclamoPostgresTest.xml
+          if-no-files-found: error
+
       # PR 593 (B1): canje del codigo de vinculacion de Telegram vs revocacion en PostgreSQL real. Paso APARTE, gate
       # fail-on-skip (XML fresco, 4 casos exactos, 0 skipped/fallos/errores). Mismo servicio Postgres del job; schema propio del test.
       - name: "Autotest gate telegram canje PG"

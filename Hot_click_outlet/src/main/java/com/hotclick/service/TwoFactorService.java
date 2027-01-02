@@ -142,6 +142,38 @@ public class TwoFactorService {
         return true;
     }
 
+    /**
+     * Activa el TOTP reclamando de forma atómica el secreto pendiente: una sola sentencia condicional guarda el
+     * secreto como vigente, limpia el pendiente, activa el método y {@code twoFactorEnabled}, fija los códigos de
+     * recuperación ({@code codigosRecuperacion}, los nuevos; null si no se regeneran y la fila conserva los suyos) y registra el código usado.
+     * El código ya se validó contra el pendiente: acá solo compite por la fila. false si otra petición se adelantó
+     * con el mismo pendiente.
+     */
+    @Transactional
+    public boolean reclamarTotpPendiente(Usuario usuario, String code, String codigosRecuperacion) {
+        String pendiente = usuario.getTwoFactorPendingSecret();
+        if (pendiente == null) return false;
+        String trimmed = code.replaceAll("\\s+", "");
+        LocalDateTime ahora = LocalDateTime.now(Constants.ZONA_CR);
+        String metodos = usuario.getTwoFactorMethods();
+        if (metodos == null || metodos.isBlank()) metodos = Constants.METODO_2FA_TOTP;
+        else if (!metodos.contains(Constants.METODO_2FA_TOTP)) metodos = metodos + "," + Constants.METODO_2FA_TOTP;
+        if (usuarioRepository.activarTotpPendiente(usuario.getId(), pendiente, metodos, codigosRecuperacion,
+                trimmed, ahora) != 1) {
+            log.warn("[2FA] pending TOTP secret already claimed for userId={}", usuario.getId());
+            return false;
+        }
+        // Keeps the caller's copy in step: saving it later must not undo the activation.
+        usuario.setTwoFactorSecret(pendiente);
+        usuario.setTwoFactorPendingSecret(null);
+        usuario.setTwoFactorEnabled(true);
+        usuario.setTwoFactorMethods(metodos);
+        if (codigosRecuperacion != null) usuario.setRecoveryCodes(codigosRecuperacion);
+        usuario.setTotpLastUsedOtp(trimmed);
+        usuario.setTotpLastUsedAt(ahora);
+        return true;
+    }
+
     // ── Recovery codes ────────────────────────────────────────────────────────
 
     /** Generates 8 single-use recovery codes in XXXXX-XXXXX format. */

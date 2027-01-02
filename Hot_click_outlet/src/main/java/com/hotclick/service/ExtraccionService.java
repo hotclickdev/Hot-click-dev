@@ -1,5 +1,6 @@
 package com.hotclick.service;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.hotclick.service.extraccion.ExtraccionDetalleExtractor;
 import com.hotclick.service.extraccion.ExtraccionPrecioExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +47,9 @@ public class ExtraccionService {
         public int promedioCrc;
         public int tcUsado;
         public String error;
+        /** El proveedor de IA no respondió: la consulta reservada se devuelve. No sale en el JSON. */
+        @JsonIgnore
+        public boolean proveedorIaFallo;
 
         public boolean tienePrecios() { return !precios.isEmpty(); }
     }
@@ -65,5 +69,7 @@ public class ExtraccionService {
         public int precioSugerido;
         public int tcUsado;
         public String error;
+        @JsonIgnore
+        public boolean proveedorIaFallo;
     }
 }

@@ -106,6 +106,7 @@ class AuthTotpAdminDosPasosTest {
         when(encoder.matches(CLAVE, "hash-fict")).thenReturn(true);
         when(twoFactor.verifyCode(anyString(), eq(CODIGO))).thenReturn(true);
         when(twoFactor.verifyCodeWithReplayProtection(any(), eq(CODIGO))).thenReturn(true);
+        when(twoFactor.reclamarTotpPendiente(any(), eq(CODIGO), any())).thenReturn(true);
         when(twoFactor.generateRecoveryCodes()).thenReturn(List.of("AAAA-1111"));
         when(twoFactor.codesToJson(any())).thenReturn("[\"hash\"]");
         when(authSupport.buildAuthResponse(any(Usuario.class))).thenReturn(sesionAdmin);

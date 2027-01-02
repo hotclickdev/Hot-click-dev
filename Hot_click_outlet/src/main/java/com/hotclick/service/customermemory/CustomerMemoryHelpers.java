@@ -5,9 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 
 final class CustomerMemoryHelpers {
@@ -40,11 +40,20 @@ final class CustomerMemoryHelpers {
     }
 
     static List<String> mergeList(List<String> existing, List<String> incoming, int maxSize) {
-        Set<String> seen = new LinkedHashSet<>(existing);
-        seen.addAll(incoming);
-        List<String> merged = new ArrayList<>(seen);
-        if (merged.size() > maxSize) merged = merged.subList(0, maxSize);
+        Map<String, String> byKey = new LinkedHashMap<>();
+        if (existing != null) existing.forEach(s -> putLast(byKey, s));
+        if (incoming != null) incoming.forEach(s -> putLast(byKey, s));
+        List<String> merged = new ArrayList<>(byKey.values());
+        if (merged.size() > maxSize) merged = new ArrayList<>(merged.subList(merged.size() - maxSize, merged.size()));
         return Collections.unmodifiableList(merged);
+    }
+
+    private static void putLast(Map<String, String> byKey, String s) {
+        if (s == null || s.isBlank()) return;
+        String norm = CustomerMemoryAffinityService.normalize(s);
+        String key = norm.isEmpty() ? s.toLowerCase(java.util.Locale.ROOT).trim() : norm;
+        byKey.remove(key);
+        byKey.put(key, s);
     }
 
     static String truncate(String s, int max) {

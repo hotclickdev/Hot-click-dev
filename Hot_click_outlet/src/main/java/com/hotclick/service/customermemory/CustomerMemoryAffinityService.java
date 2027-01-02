@@ -86,28 +86,82 @@ public class CustomerMemoryAffinityService {
         );
     }
 
-    private Long matchCategoria(String interest, List<Categoria> categorias) {
-        if (interest == null || interest.isBlank()) return null;
-        String norm = interest.toLowerCase(Locale.ROOT).trim();
-        for (Categoria c : categorias) {
-            String name = c.getNombreCategoria().toLowerCase(Locale.ROOT);
-            if (name.contains(norm) || norm.contains(name)) {
-                return c.getId();
-            }
+    static String normalize(String s) {
+        if (s == null) return "";
+        String lowered = s.toLowerCase(Locale.ROOT);
+        String flat = java.text.Normalizer.normalize(lowered, java.text.Normalizer.Form.NFD);
+        return flat.replaceAll("\\p{M}+", "").trim();
+    }
+
+    private static final Set<String> STOP_WORDS = Set.of("de", "la", "para", "con", "el", "los", "las", "y", "en", "del", "al");
+
+    static List<String> words(String s) {
+        String norm = normalize(s);
+        if (norm.isEmpty()) return List.of();
+        // Sin repetidas: "ropa ropa" no puede contar como igual a "ropa deportiva".
+        Set<String> out = new LinkedHashSet<>();
+        for (String w : norm.split("[\\s,;/]+")) {
+            // Un "&" o un "-" sueltos no son palabra: sin letras ni números no cuentan.
+            if (w.codePoints().anyMatch(Character::isLetterOrDigit) && !STOP_WORDS.contains(w)) out.add(w);
         }
-        return null;
+        return List.copyOf(out);
+    }
+
+    static boolean wordMatches(String a, String b) {
+        if (a.equals(b)) return true;
+        for (String cand : pluralVariants(b)) {
+            if (pluralVariants(a).contains(cand)) return true;
+        }
+        return false;
+    }
+
+    private static Set<String> pluralVariants(String w) {
+        Set<String> v = new LinkedHashSet<>();
+        v.add(w);
+        if (w.length() > 3 && w.endsWith("s")) v.add(w.substring(0, w.length() - 1));
+        if (w.length() > 3 && w.endsWith("es")) v.add(w.substring(0, w.length() - 2));
+        return v;
+    }
+
+    Long matchCategoriaVisible(String interest, List<Categoria> categorias) {
+        return matchCategoria(interest, categorias);
+    }
+
+    Long matchMarcaVisible(String brand, List<Marca> marcas) {
+        return matchMarca(brand, marcas);
+    }
+
+    private Long matchCategoria(String interest, List<Categoria> categorias) {
+        return bestMatch(words(interest), categorias, Categoria::getNombreCategoria, Categoria::getId);
     }
 
     private Long matchMarca(String brand, List<Marca> marcas) {
-        if (brand == null || brand.isBlank()) return null;
-        String norm = brand.toLowerCase(Locale.ROOT).trim();
-        for (Marca m : marcas) {
-            String name = m.getNombreMarca().toLowerCase(Locale.ROOT);
-            if (name.equals(norm) || name.contains(norm) || norm.contains(name)) {
-                return m.getId();
+        return bestMatch(words(brand), marcas, Marca::getNombreMarca, Marca::getId);
+    }
+
+    private <T> Long bestMatch(List<String> interestWords, List<T> items,
+                               java.util.function.Function<T, String> nameGetter,
+                               java.util.function.ToLongFunction<T> idGetter) {
+        if (interestWords.isEmpty()) return null;
+        Long bestId = null;
+        int bestScore = 0;
+        for (T item : items) {
+            int score = item == null ? 0 : score(interestWords, words(nameGetter.apply(item)));
+            if (score > bestScore) {
+                bestScore = score;
+                bestId = idGetter.applyAsLong(item);
             }
         }
-        return null;
+        return bestId;
+    }
+
+    /** Palabras compartidas; la igualdad exacta pesa más que cualquier coincidencia parcial. */
+    private static int score(List<String> interestWords, List<String> nameWords) {
+        int shared = (int) interestWords.stream()
+            .filter(iw -> nameWords.stream().anyMatch(nw -> wordMatches(iw, nw)))
+            .count();
+        boolean exact = shared == interestWords.size() && nameWords.size() == shared;
+        return exact ? shared * 2 : shared;
     }
 
     /** Mismas bandas que frontend gustos.ts (₡ enteros). */

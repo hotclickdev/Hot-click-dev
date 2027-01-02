@@ -99,6 +99,66 @@ class TwoFactorServiceReusoConcurrenteTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("dos hilos activan el mismo secreto pendiente: uno solo gana y sus códigos son los que quedan")
+    void dosHilosActivarMismoPendiente_ganaUnoSolo() throws Exception {
+        String semilla = new DefaultSecretGenerator().generate();
+        String pendiente = twoFactorService.encryptForStorage(semilla);
+        testUser.setTwoFactorSecret(null);
+        testUser.setTwoFactorMethods(null);
+        testUser.setRecoveryCodes(null);
+        testUser.setTwoFactorPendingSecret(pendiente);
+        testUser = usuarioRepository.saveAndFlush(testUser);
+        String codigo = new DefaultCodeGenerator().generate(semilla, Math.floorDiv(System.currentTimeMillis() / 1000, 30));
+
+        int hilos = 2;
+        ExecutorService pool = Executors.newFixedThreadPool(hilos);
+        try {
+            CountDownLatch cargadas = new CountDownLatch(hilos);
+            java.util.concurrent.atomic.AtomicInteger serie = new java.util.concurrent.atomic.AtomicInteger();
+            List<Future<String>> resultados = new ArrayList<>();
+            for (int i = 0; i < hilos; i++) {
+                resultados.add(pool.submit(() -> new TransactionTemplate(transacciones).execute(st -> {
+                    Usuario u = cargar();
+                    cargadas.countDown();
+                    esperar(cargadas);
+                    String codigos = "[\"codigos-hilo-" + serie.incrementAndGet() + "\"]";
+                    return twoFactorService.reclamarTotpPendiente(u, codigo, codigos) ? codigos : null;
+                })));
+            }
+            List<String> aceptados = new ArrayList<>();
+            for (Future<String> f : resultados) aceptados.add(f.get(30, TimeUnit.SECONDS));
+            List<String> ganadores = aceptados.stream().filter(java.util.Objects::nonNull).toList();
+
+            assertThat(ganadores).hasSize(1);
+            String codigosDelGanador = ganadores.get(0);
+            Usuario tras = cargar();
+            assertThat(tras.getTwoFactorPendingSecret()).isNull();
+            assertThat(tras.getTwoFactorSecret()).isEqualTo(pendiente);
+            assertThat(tras.hasTotpEnabled()).isTrue();
+            assertThat(tras.getRecoveryCodes()).isEqualTo(codigosDelGanador);
+            assertThat(tras.getTotpLastUsedOtp()).isEqualTo(codigo);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @DisplayName("reclamar sin códigos nuevos conserva los de la fila, no los de la copia leída antes")
+    void reclamarSinCodigosNuevos_conservaLosDeLaFila() {
+        testUser.setRecoveryCodes("[\"a\",\"b\"]");
+        testUser.setTwoFactorPendingSecret("pendiente-fict");
+        testUser = usuarioRepository.saveAndFlush(testUser);
+        Usuario vieja = cargar();
+        // Otra petición gasta un código después de esa lectura.
+        assertThat(usuarioRepository.consumirCodigoRecuperacion(testUser.getId(), "[\"a\",\"b\"]", "[\"b\"]"))
+            .isEqualTo(1);
+
+        assertThat(twoFactorService.reclamarTotpPendiente(vieja, codigo, null)).isTrue();
+
+        assertThat(cargar().getRecoveryCodes()).isEqualTo("[\"b\"]");
+    }
+
+    @Test
     @DisplayName("mismo código dentro de la ventana: rechazado, sin renovar la hora de uso")
     void dentroDeLaVentana_rechaza() {
         LocalDateTime uso = LocalDateTime.now(Constants.ZONA_CR).minusSeconds(30).withNano(0);

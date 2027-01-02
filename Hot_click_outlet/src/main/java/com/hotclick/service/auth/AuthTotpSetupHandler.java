@@ -17,6 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 @Service
@@ -40,6 +43,7 @@ public class AuthTotpSetupHandler {
     @Autowired private SecurityAuditService        securityAuditService;
     @Autowired private ResendEmailService          resendEmailService;
     @Autowired private EmailLayoutHelper           layout;
+    @Autowired(required = false) private PlatformTransactionManager txManager;
 
     private static final Logger log = LoggerFactory.getLogger(AuthTotpSetupHandler.class);
 
@@ -236,30 +240,24 @@ public class AuthTotpSetupHandler {
                 var rechazo = rechazoCodigoCorreo(usuario, codigoCorreo, request);
                 if (rechazo != null) return rechazo;
             }
-            // El código validó: recién ahora el secreto pendiente pasa a ser el vigente.
-            usuario.setTwoFactorSecret(porActivar);
-            usuario.setTwoFactorPendingSecret(null);
-            // El código de activación queda como usado: no se puede reutilizar en la ventana de reuso.
-            usuario.setTotpLastUsedOtp(code.replaceAll("\\s+", ""));
-            usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
-            // Register TOTP as an active method
-            usuario.addMethod(Constants.METODO_2FA_TOTP);
-            Map<String, Object> datos = new HashMap<>();
-            datos.put("methods", usuario.getActiveMethods());
-
             // Códigos de recuperación: al activar por primera vez y, en la primera app de un ADMIN, siempre (H6): si
             // conservaba unos viejos, quien enrola tiene que ver códigos que sirvan y los anteriores dejan de valer.
             boolean generaCodigos = primeraAppAdmin
-                || usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank();
-            if (generaCodigos) datos.put("recoveryCodes", nuevosCodigosRecuperacion(usuario));
-            if (primeraAppAdmin) {
-                // Guarda la cuenta (con la app ya puesta) y revoca las sesiones viejas en una sola transacción: si
-                // falla, no queda ni la app ni códigos sin mostrar, y se puede reintentar.
-                sesionesUsuarioService.cortarSesiones(usuario);
-                cerrarEnrolamientoAdmin(usuario, request, datos);
-            } else {
-                usuarioService.guardar(usuario);
+                || usuario.getRecoveryCodes() == null || usuario.getRecoveryCodes().isBlank()
+                || "[]".equals(usuario.getRecoveryCodes()); // lista agotada: el último código ya se gastó
+            // Los códigos se generan antes (el hash es lento) para que el reclamo los guarde junto con el secreto.
+            List<String> codigosNuevos = generaCodigos ? nuevosCodigosRecuperacion(usuario) : null;
+            // Reclamo, guardado y corte de sesiones van en una sola transacción: si algo falla, no queda ni la app
+            // ni códigos sin mostrar, el pendiente sigue y se puede reintentar.
+            // Sin tanda nueva va null: la lista leída al inicio puede traer un código gastado desde entonces.
+            String codigos = generaCodigos ? usuario.getRecoveryCodes() : null;
+            if (!enTransaccion(() -> activarPendiente(usuario, code, porActivar, codigos, primeraAppAdmin))) {
+                return ResponseEntity.status(409).body(ResponseDTO.error("Código incorrecto o expirado"));
             }
+            Map<String, Object> datos = new HashMap<>();
+            datos.put("methods", usuario.getActiveMethods());
+            if (generaCodigos) datos.put("recoveryCodes", codigosNuevos);
+            if (primeraAppAdmin) cerrarEnrolamientoAdmin(usuario, request, datos);
             return ResponseEntity.ok(ResponseDTO.success(generaCodigos
                 ? "Autenticación de dos factores (App) activada correctamente"
                 : "App de autenticación añadida correctamente", datos));
@@ -268,6 +266,33 @@ public class AuthTotpSetupHandler {
         } catch (Exception e) {
             return ResponseEntity.status(500).body(ResponseDTO.error("Error al activar 2FA"));
         }
+    }
+
+    /**
+     * Activa la app sobre la cuenta y la persiste. De varias activaciones simultáneas del mismo pendiente, solo la
+     * que cambia la fila sigue: false para las demás.
+     */
+    private boolean activarPendiente(Usuario usuario, String code, String porActivar, String codigos,
+                                     boolean primeraAppAdmin) {
+        boolean conPendiente = usuario.getTwoFactorPendingSecret() != null;
+        if (conPendiente && !twoFactorService.reclamarTotpPendiente(usuario, code, codigos)) return false;
+        // Camino legado (setup anterior a existir el secreto pendiente): la activación va en memoria y se guarda.
+        // Con pendiente, el reclamo ya guardó todo: la copia en memoria no se vuelve a escribir sobre la fila.
+        usuario.setTwoFactorSecret(porActivar);
+        usuario.setTwoFactorPendingSecret(null);
+        // El código de activación queda como usado: no se puede reutilizar en la ventana de reuso.
+        usuario.setTotpLastUsedOtp(code.replaceAll("\\s+", ""));
+        usuario.setTotpLastUsedAt(LocalDateTime.now(Constants.ZONA_CR));
+        usuario.addMethod(Constants.METODO_2FA_TOTP);
+        if (primeraAppAdmin) sesionesUsuarioService.cortarSesiones(usuario);
+        else if (!conPendiente) usuarioService.guardar(usuario);
+        return true;
+    }
+
+    /** Sin gestor de transacciones (tests unitarios) corre directo. */
+    private boolean enTransaccion(BooleanSupplier accion) {
+        if (txManager == null) return accion.getAsBoolean();
+        return Boolean.TRUE.equals(new TransactionTemplate(txManager).execute(st -> accion.getAsBoolean()));
     }
 
     public ResponseEntity<ResponseDTO> disable2FA(Map<String, String> body, HttpServletRequest request) {
