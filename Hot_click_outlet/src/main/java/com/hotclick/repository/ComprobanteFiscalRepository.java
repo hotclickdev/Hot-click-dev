@@ -58,4 +58,20 @@ public interface ComprobanteFiscalRepository extends JpaRepository<ComprobanteFi
     boolean existsByPedidoIdAndEstadoIn(Long pedidoId, List<String> estados);
 
     Optional<ComprobanteFiscal> findFirstByCompra_IdAndEstadoIn(Long compraId, Collection<String> estados);
+
+    /**
+     * Comprobantes en esos estados y tipos cuyo pedido, o algún paquete de su compra, quedó en uno de
+     * los estados {@code sinVenta}. Solo lectura, para la revisión del admin de la plataforma.
+     */
+    @Query(value = "SELECT c FROM ComprobanteFiscal c LEFT JOIN FETCH c.pedido p "
+            + "WHERE c.estado IN :estados AND c.tipo IN :tipos AND (p.estadoPedido IN :sinVenta "
+            + "OR EXISTS (SELECT 1 FROM Pedido h WHERE h.compra = c.compra AND h.estadoPedido IN :sinVenta))",
+           countQuery = "SELECT COUNT(c) FROM ComprobanteFiscal c LEFT JOIN c.pedido p "
+            + "WHERE c.estado IN :estados AND c.tipo IN :tipos AND (p.estadoPedido IN :sinVenta "
+            + "OR EXISTS (SELECT 1 FROM Pedido h WHERE h.compra = c.compra AND h.estadoPedido IN :sinVenta))")
+    Page<ComprobanteFiscal> findDeVentasSinEfecto(
+        @Param("estados") Collection<String> estados,
+        @Param("tipos") Collection<String> tipos,
+        @Param("sinVenta") Collection<String> sinVenta,
+        Pageable pageable);
 }

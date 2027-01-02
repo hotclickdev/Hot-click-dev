@@ -2,6 +2,7 @@ package com.hotclick.service.facturacion;
 
 import com.hotclick.exception.RecursoNoEncontradoException;
 import com.hotclick.dto.ComprobanteEmitido;
+import com.hotclick.dto.ComprobantePorRevisar;
 import com.hotclick.model.ComprobanteFiscal;
 import com.hotclick.repository.ComprobanteFiscalRepository;
 import com.hotclick.security.CompanyScope;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class FacturaConsultaService {
@@ -45,6 +47,25 @@ public class FacturaConsultaService {
         return comprobanteRepo.findByEmpresaIdConFiltros(
             empresaId, estado, desde, hasta, pagina(page, size)
         ).map(ComprobanteEmitido::de);
+    }
+
+    /** Mismos estados en los que la emisión ya no admite facturar la venta. */
+    private static final List<String> ESTADOS_SIN_VENTA = List.of(
+        Constants.PEDIDO_CANCELADO, Constants.PEDIDO_REEMBOLSO_PENDIENTE, Constants.PEDIDO_REVISION_SOBREVENTA,
+        "ANULADO", "DEVUELTO");
+
+    /**
+     * Facturas y tiquetes vigentes de ventas que después se cancelaron, anularon o devolvieron.
+     * Solo lista: no emite notas ni cambia estados.
+     */
+    @Transactional(readOnly = true)
+    public Page<ComprobantePorRevisar> porRevisar(int page, int size) {
+        return comprobanteRepo.findDeVentasSinEfecto(
+            FacturacionEmisionSupport.ESTADOS_ACTIVOS,
+            List.of(ComprobanteFiscal.TIPO_FACTURA, ComprobanteFiscal.TIPO_TIQUETE),
+            ESTADOS_SIN_VENTA,
+            pagina(page, size)
+        ).map(ComprobantePorRevisar::de);
     }
 
     @Transactional(readOnly = true)
